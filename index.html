@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visual Notes — Interactive CS &amp; DevOps Visualizers</title>
+  <meta name="description" content="Mobile-first interactive HTML visualizers for Operating Systems (25CS411), Kubernetes & DevOps, and Full Stack Development. Ready for Notion embeds." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    html,
+    body {
+      overflow-x: hidden;
+      max-width: 100%;
+      background-color: #0b0f19;
+      color: #e2e8f0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-image:
+        radial-gradient(60rem 30rem at 15% -5%, rgba(56, 189, 248, 0.11), transparent 60%),
+        radial-gradient(48rem 26rem at 85% 0%, rgba(52, 211, 153, 0.08), transparent 60%);
+      background-repeat: no-repeat;
+    }
+
+    .card-surface {
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card-surface:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card-surface,
+      #toast {
+        transition: none !important;
+      }
+      .card-surface:hover {
+        transform: none;
+      }
+    }
+
+    /* Subtle dark scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200 flex flex-col">
+  <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex-1 space-y-6 sm:space-y-8 min-w-0">
+
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-slate-800/90 pb-6 min-w-0">
+      <div class="space-y-2.5 min-w-0">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400 shrink-0" aria-hidden="true">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+              <path d="M14 17.5h7"></path>
+              <path d="M17.5 14v7"></path>
+            </svg>
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Visual Notes
+          </h1>
+          <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-slate-800/90 border border-slate-700 text-sky-300">
+            Notion-Ready
+          </span>
+        </div>
+        <p class="text-sm sm:text-base text-slate-400 max-w-2xl leading-relaxed">
+          Interactive HTML visualizers for Computer Science teaching and personal DevOps learning. Built to embed inside Notion and run smoothly on phones.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2.5 self-start md:self-auto bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-3.5 py-2.5 text-sm shrink-0">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0" aria-hidden="true"></span>
+        <span id="statsSummary" class="text-emerald-200 font-medium">
+          Loading visualizers…
+        </span>
+      </div>
+    </header>
+
+    <!-- Controls: Subject Filter Tabs + Search -->
+    <section aria-label="Filter and search visualizers" class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 min-w-0">
+      <!-- Subject Filter Tabs -->
+      <div id="filterTabs" role="group" aria-label="Filter by subject" class="flex flex-wrap items-center gap-2 min-w-0">
+        <button type="button" data-subject="All" aria-pressed="true" class="filter-tab min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2 border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+          <span>All</span>
+          <span class="tab-count text-xs font-mono px-1.5 py-0.5 rounded-md bg-white/10">0</span>
+        </button>
+        <button type="button" data-subject="OS" aria-pressed="false" class="filter-tab min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2 border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+          <span>OS</span>
+          <span class="tab-count text-xs font-mono px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400">0</span>
+        </button>
+        <button type="button" data-subject="K8s" aria-pressed="false" class="filter-tab min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2 border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+          <span>K8s</span>
+          <span class="tab-count text-xs font-mono px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400">0</span>
+        </button>
+        <button type="button" data-subject="FSD" aria-pressed="false" class="filter-tab min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2 border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400">
+          <span>FSD</span>
+          <span class="tab-count text-xs font-mono px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400">0</span>
+        </button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="relative w-full md:w-80 shrink-0 min-w-0">
+        <label for="searchInput" class="sr-only">Search visualizers</label>
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Search title, topic, or subject…"
+          autocomplete="off"
+          class="w-full min-h-[44px] pl-10 pr-11 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700/90 text-base sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-400/25 transition"
+        />
+        <button
+          id="clearSearchBtn"
+          type="button"
+          aria-label="Clear search"
+          class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] rounded-lg inline-flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Directory Content -->
+    <main id="directoryRoot" class="space-y-8 min-w-0" aria-live="polite">
+      <!-- Initial loading skeleton -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="h-52 rounded-2xl bg-slate-900/60 border border-slate-800 animate-pulse"></div>
+        <div class="h-52 rounded-2xl bg-slate-900/60 border border-slate-800 animate-pulse"></div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 mt-8">
+    <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm text-slate-400">
+      <p class="min-w-0 break-words">
+        Paste any <span class="text-slate-200 font-medium">Copy Embed Link</span> directly into Notion with <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-800/90 text-sky-300">/embed</code>.
+      </p>
+      <div class="flex flex-wrap items-center gap-4 shrink-0">
+        <a href="./DESIGN_RULES.md" class="hover:text-white underline underline-offset-4 decoration-slate-700 hover:decoration-sky-400 transition">Design Rules</a>
+        <a href="./README.md" class="hover:text-white underline underline-offset-4 decoration-slate-700 hover:decoration-sky-400 transition">README</a>
+        <a href="https://github.com/Itsmeinayath/visual-notes" target="_blank" rel="noopener noreferrer" class="hover:text-white underline underline-offset-4 decoration-slate-700 hover:decoration-sky-400 transition">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-md z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200"
+  >
+    <div class="bg-slate-900 border border-emerald-500/40 shadow-2xl rounded-xl px-4 py-3 flex items-center gap-3 text-sm text-emerald-200">
+      <svg class="w-5 h-5 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 6 9 17l-5-5"></path>
+      </svg>
+      <span id="toastText" class="min-w-0 break-words">Embed link copied!</span>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const LIVE_BASE_URL = 'https://itsmeinayath.github.io/visual-notes/';
+
+      const SUBJECT_META = {
+        OS: {
+          label: 'Operating Systems & Administration',
+          sublabel: '25CS411 • Teaching',
+          folder: 'os/',
+          badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+          dotClass: 'bg-sky-400',
+          hoverBorder: 'hover:border-sky-500/45',
+          activeTabClass: 'bg-sky-500/20 text-sky-200 border-sky-400/60',
+          openBtnClass: 'bg-sky-500 hover:bg-sky-400 text-slate-950',
+        },
+        K8s: {
+          label: 'Kubernetes & DevOps',
+          sublabel: 'Containers, Networking & System Design',
+          folder: 'k8s/',
+          badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+          dotClass: 'bg-emerald-400',
+          hoverBorder: 'hover:border-emerald-500/45',
+          activeTabClass: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/60',
+          openBtnClass: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950',
+        },
+        FSD: {
+          label: 'Full Stack Development',
+          sublabel: 'Web, APIs & DBMS',
+          folder: 'fsd/',
+          badgeClass: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+          dotClass: 'bg-purple-400',
+          hoverBorder: 'hover:border-purple-500/45',
+          activeTabClass: 'bg-purple-500/20 text-purple-200 border-purple-400/60',
+          openBtnClass: 'bg-purple-500 hover:bg-purple-400 text-slate-950',
+        },
+      };
+
+      const SUBJECT_ORDER = ['OS', 'K8s', 'FSD'];
+
+      const state = {
+        visuals: [],
+        activeSubject: 'All',
+        query: '',
+      };
+
+      const directoryRoot = document.getElementById('directoryRoot');
+      const statsSummary = document.getElementById('statsSummary');
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      const filterButtons = Array.from(document.querySelectorAll('.filter-tab'));
+      const toastEl = document.getElementById('toast');
+      const toastTextEl = document.getElementById('toastText');
+      let toastTimer = null;
+
+      function normalizePath(rawPath) {
+        return String(rawPath || '')
+          .trim()
+          .replace(/^(\.\/|\/)+/, '');
+      }
+
+      function buildEmbedUrl(rawPath) {
+        const clean = normalizePath(rawPath);
+        const encoded = clean
+          .split('/')
+          .filter(Boolean)
+          .map((segment) => encodeURIComponent(segment))
+          .join('/');
+        return LIVE_BASE_URL + encoded;
+      }
+
+      function buildRelativeHref(rawPath) {
+        const clean = normalizePath(rawPath);
+        const encoded = clean
+          .split('/')
+          .filter(Boolean)
+          .map((segment) => encodeURIComponent(segment))
+          .join('/');
+        return './' + encoded;
+      }
+
+      function showToast(message) {
+        toastTextEl.textContent = message;
+        toastEl.classList.remove('opacity-0', 'translate-y-2');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+          toastEl.classList.add('opacity-0', 'translate-y-2');
+        }, 2600);
+      }
+
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch (_) {
+            // Fall through to legacy textarea copy
+          }
+        }
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.top = '-9999px';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (_) {
+          ok = false;
+        }
+        document.body.removeChild(textarea);
+        return ok;
+      }
+
+      function createSvgIcon(paths, className = 'w-4 h-4 shrink-0') {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('class', className);
+        svg.setAttribute('aria-hidden', 'true');
+        paths.forEach(([tag, attrs]) => {
+          const el = document.createElementNS(ns, tag);
+          Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+          svg.appendChild(el);
+        });
+        return svg;
+      }
+
+      function getMeta(subject) {
+        return SUBJECT_META[subject] || {
+          label: subject || 'Other',
+          sublabel: 'Visualizers',
+          folder: '',
+          badgeClass: 'bg-slate-700/40 text-slate-200 border-slate-600/50',
+          dotClass: 'bg-slate-400',
+          hoverBorder: 'hover:border-slate-500/60',
+          activeTabClass: 'bg-slate-700/50 text-white border-slate-400/60',
+          openBtnClass: 'bg-sky-500 hover:bg-sky-400 text-slate-950',
+        };
+      }
+
+      function updateFilterUI() {
+        const counts = { All: state.visuals.length, OS: 0, K8s: 0, FSD: 0 };
+        state.visuals.forEach((item) => {
+          if (Object.prototype.hasOwnProperty.call(counts, item.subject)) {
+            counts[item.subject] += 1;
+          }
+        });
+
+        filterButtons.forEach((btn) => {
+          const subject = btn.dataset.subject;
+          const isActive = state.activeSubject === subject;
+          btn.setAttribute('aria-pressed', String(isActive));
+
+          const countEl = btn.querySelector('.tab-count');
+          if (countEl) {
+            countEl.textContent = String(counts[subject] ?? 0);
+          }
+
+          btn.className = 'filter-tab min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2 border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400';
+
+          if (isActive) {
+            const activeStyle = subject === 'All'
+              ? 'bg-slate-100 text-slate-950 border-white'
+              : getMeta(subject).activeTabClass;
+            activeStyle.split(' ').forEach((cls) => btn.classList.add(cls));
+            if (countEl) {
+              countEl.className = subject === 'All'
+                ? 'tab-count text-xs font-mono px-1.5 py-0.5 rounded-md bg-slate-950/15 text-slate-900'
+                : 'tab-count text-xs font-mono px-1.5 py-0.5 rounded-md bg-white/15 text-current';
+            }
+          } else {
+            ['bg-slate-950/60', 'text-slate-300', 'border-slate-700/80', 'hover:bg-slate-800/80', 'hover:text-white']
+              .forEach((cls) => btn.classList.add(cls));
+            if (countEl) {
+              countEl.className = 'tab-count text-xs font-mono px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400';
+            }
+          }
+        });
+
+        const total = state.visuals.length;
+        const unit = total === 1 ? 'visualizer' : 'visualizers';
+        statsSummary.textContent = `${total} ${unit} live`;
+      }
+
+      function createCard(item) {
+        const meta = getMeta(item.subject);
+        const embedUrl = buildEmbedUrl(item.path);
+        const href = buildRelativeHref(item.path);
+
+        const article = document.createElement('article');
+        article.className = `card-surface bg-slate-900/80 border border-slate-800 ${meta.hoverBorder} rounded-2xl p-5 flex flex-col justify-between gap-5 min-w-0`;
+
+        const body = document.createElement('div');
+        body.className = 'space-y-3 min-w-0';
+
+        // Meta row (Subject pill + Topic)
+        const metaRow = document.createElement('div');
+        metaRow.className = 'flex flex-wrap items-center gap-2 min-w-0';
+
+        const subjectBadge = document.createElement('span');
+        subjectBadge.className = `inline-flex items-center gap-1.5 text-xs font-mono font-semibold px-2.5 py-1 rounded-full border ${meta.badgeClass}`;
+        const dot = document.createElement('span');
+        dot.className = `w-1.5 h-1.5 rounded-full ${meta.dotClass}`;
+        subjectBadge.appendChild(dot);
+        subjectBadge.appendChild(document.createTextNode(item.subject || 'Other'));
+        metaRow.appendChild(subjectBadge);
+
+        if (item.topic) {
+          const topicSpan = document.createElement('span');
+          topicSpan.className = 'text-xs font-mono text-slate-400 break-words min-w-0';
+          topicSpan.textContent = item.topic;
+          metaRow.appendChild(topicSpan);
+        }
+
+        // Title
+        const title = document.createElement('h3');
+        title.className = 'text-lg font-bold tracking-tight text-white leading-snug break-words';
+        title.textContent = item.title;
+
+        // Description (>= 14px)
+        const desc = document.createElement('p');
+        desc.className = 'text-sm text-slate-300 leading-relaxed break-words';
+        desc.textContent = item.description;
+
+        // Path chip
+        const pathChip = document.createElement('div');
+        pathChip.className = 'text-xs font-mono text-slate-400 bg-slate-950/75 border border-slate-800 rounded-lg px-2.5 py-1.5 break-all';
+        pathChip.textContent = normalizePath(item.path);
+
+        body.append(metaRow, title, desc, pathChip);
+
+        // Action buttons (stacked on phones, side-by-side on sm+)
+        const actions = document.createElement('div');
+        actions.className = 'flex flex-col sm:flex-row gap-2.5 pt-1';
+
+        const openLink = document.createElement('a');
+        openLink.href = href;
+        openLink.className = `min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:flex-1 ${meta.openBtnClass}`;
+        openLink.appendChild(createSvgIcon([
+          ['path', { d: 'M15 3h6v6' }],
+          ['path', { d: 'M10 14 21 3' }],
+          ['path', { d: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' }],
+        ]));
+        openLink.appendChild(document.createTextNode('Open Visualizer'));
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 sm:flex-1 active:scale-[0.99]';
+        copyBtn.setAttribute('aria-label', `Copy Notion embed link for ${item.title}`);
+
+        const copyIconPaths = [
+          ['rect', { x: '9', y: '9', width: '13', height: '13', rx: '2', ry: '2' }],
+          ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }],
+        ];
+        const checkIconPaths = [
+          ['path', { d: 'M20 6 9 17l-5-5' }],
+        ];
+
+        function setCopyButtonDefault() {
+          copyBtn.replaceChildren(createSvgIcon(copyIconPaths), document.createTextNode('Copy Embed Link'));
+          copyBtn.classList.remove('bg-emerald-500/20', 'border-emerald-400/50', 'text-emerald-200');
+          copyBtn.classList.add('bg-slate-800', 'hover:bg-slate-700', 'text-slate-100', 'border-slate-700');
+        }
+
+        setCopyButtonDefault();
+
+        let resetTimer = null;
+        copyBtn.addEventListener('click', async () => {
+          const copied = await copyText(embedUrl);
+          if (copied) {
+            copyBtn.replaceChildren(createSvgIcon(checkIconPaths), document.createTextNode('Copied!'));
+            copyBtn.classList.remove('bg-slate-800', 'hover:bg-slate-700', 'text-slate-100', 'border-slate-700');
+            copyBtn.classList.add('bg-emerald-500/20', 'border-emerald-400/50', 'text-emerald-200');
+            showToast(`Copied embed URL for "${item.title}"`);
+            clearTimeout(resetTimer);
+            resetTimer = setTimeout(setCopyButtonDefault, 2000);
+          } else {
+            showToast(`Copy manually: ${embedUrl}`);
+          }
+        });
+
+        actions.append(openLink, copyBtn);
+        article.append(body, actions);
+        return article;
+      }
+
+      function renderEmptySubject(subject) {
+        const meta = getMeta(subject);
+        const box = document.createElement('section');
+        box.className = 'bg-slate-900/60 border border-dashed border-slate-700 rounded-2xl p-6 sm:p-8 text-center space-y-2.5';
+
+        const heading = document.createElement('h2');
+        heading.className = 'text-lg font-bold text-white';
+        heading.textContent = `${meta.label} — Coming Soon`;
+
+        const text = document.createElement('p');
+        text.className = 'text-sm text-slate-400 max-w-md mx-auto leading-relaxed';
+        text.append(
+          document.createTextNode('No visualizers registered yet. Drop a mobile-first '),
+        );
+        const code1 = document.createElement('code');
+        code1.className = 'font-mono text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-200';
+        code1.textContent = `${meta.folder || 'subject/'}your-file.html`;
+        const code2 = document.createElement('code');
+        code2.className = 'font-mono text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-200';
+        code2.textContent = 'visuals.json';
+        text.append(code1, document.createTextNode(' and add it to '), code2, document.createTextNode('.'));
+
+        box.append(heading, text);
+        return box;
+      }
+
+      function renderNoMatches() {
+        const box = document.createElement('section');
+        box.className = 'bg-slate-900/60 border border-dashed border-slate-700 rounded-2xl p-6 sm:p-8 text-center space-y-4';
+
+        const heading = document.createElement('h2');
+        heading.className = 'text-lg font-bold text-white';
+        heading.textContent = 'No matching visualizers';
+
+        const text = document.createElement('p');
+        text.className = 'text-sm text-slate-400';
+        text.textContent = `Nothing matched "${state.query}" in ${state.activeSubject === 'All' ? 'any subject' : state.activeSubject}.`;
+
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition';
+        resetBtn.textContent = 'Reset filters';
+        resetBtn.addEventListener('click', () => {
+          state.activeSubject = 'All';
+          state.query = '';
+          searchInput.value = '';
+          clearSearchBtn.classList.add('hidden');
+          updateFilterUI();
+          render();
+        });
+
+        box.append(heading, text, resetBtn);
+        return box;
+      }
+
+      function render() {
+        directoryRoot.replaceChildren();
+        const q = state.query.trim().toLowerCase();
+
+        const filtered = state.visuals.filter((item) => {
+          const subjectMatch = state.activeSubject === 'All' || item.subject === state.activeSubject;
+          if (!subjectMatch) return false;
+          if (!q) return true;
+          const haystack = [item.title, item.subject, item.topic, item.description, item.path]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          return haystack.includes(q);
+        });
+
+        if (filtered.length === 0) {
+          if (!q && state.activeSubject !== 'All') {
+            directoryRoot.appendChild(renderEmptySubject(state.activeSubject));
+          } else {
+            directoryRoot.appendChild(renderNoMatches());
+          }
+          return;
+        }
+
+        // Preserve canonical subject order, plus any future custom subjects
+        const extraSubjects = Array.from(
+          new Set(filtered.map((item) => item.subject).filter((s) => !SUBJECT_ORDER.includes(s))),
+        );
+        const orderedSubjects = [...SUBJECT_ORDER, ...extraSubjects];
+
+        orderedSubjects.forEach((subject) => {
+          const items = filtered.filter((item) => item.subject === subject);
+          if (items.length === 0) return;
+
+          const meta = getMeta(subject);
+          const section = document.createElement('section');
+          section.className = 'space-y-4 min-w-0';
+          section.setAttribute('aria-label', meta.label);
+
+          const header = document.createElement('div');
+          header.className = 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 border-b border-slate-800/80 pb-2.5';
+
+          const left = document.createElement('div');
+          left.className = 'flex items-center gap-2.5 min-w-0';
+
+          const dot = document.createElement('span');
+          dot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${meta.dotClass}`;
+          dot.setAttribute('aria-hidden', 'true');
+
+          const h2 = document.createElement('h2');
+          h2.className = 'text-lg sm:text-xl font-bold text-white tracking-tight break-words';
+          h2.textContent = meta.label;
+
+          left.append(dot, h2);
+
+          const right = document.createElement('div');
+          right.className = 'flex items-center gap-2 text-xs font-mono text-slate-400 pl-5 sm:pl-0';
+          right.textContent = `${meta.sublabel} · ${items.length} ${items.length === 1 ? 'item' : 'items'}`;
+
+          header.append(left, right);
+
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0';
+          items.forEach((item) => grid.appendChild(createCard(item)));
+
+          section.append(header, grid);
+          directoryRoot.appendChild(section);
+        });
+      }
+
+      function renderError(message) {
+        statsSummary.textContent = 'Registry unavailable';
+        directoryRoot.replaceChildren();
+
+        const box = document.createElement('section');
+        box.className = 'bg-rose-500/10 border border-rose-500/30 rounded-2xl p-6 space-y-3';
+
+        const heading = document.createElement('h2');
+        heading.className = 'text-lg font-bold text-rose-200';
+        heading.textContent = 'Could not load visuals.json';
+
+        const desc = document.createElement('p');
+        desc.className = 'text-sm text-rose-100/90 leading-relaxed';
+        desc.textContent = message;
+
+        const hint = document.createElement('p');
+        hint.className = 'text-sm text-slate-300 leading-relaxed';
+        hint.append(document.createTextNode('If you opened this file locally via '));
+        const code1 = document.createElement('code');
+        code1.className = 'font-mono text-xs px-1.5 py-0.5 rounded bg-slate-900 text-sky-300';
+        code1.textContent = 'file://';
+        hint.append(code1, document.createTextNode(', serve it over HTTP with '));
+        const code2 = document.createElement('code');
+        code2.className = 'font-mono text-xs px-1.5 py-0.5 rounded bg-slate-900 text-emerald-300';
+        code2.textContent = 'python -m http.server 8000';
+        hint.append(code2, document.createTextNode(' and open '));
+        const code3 = document.createElement('code');
+        code3.className = 'font-mono text-xs px-1.5 py-0.5 rounded bg-slate-900 text-sky-300';
+        code3.textContent = 'http://localhost:8000';
+        hint.append(code3, document.createTextNode('.'));
+
+        box.append(heading, desc, hint);
+        directoryRoot.appendChild(box);
+      }
+
+      // Wire events
+      filterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeSubject = btn.dataset.subject;
+          updateFilterUI();
+          render();
+        });
+      });
+
+      searchInput.addEventListener('input', () => {
+        state.query = searchInput.value;
+        clearSearchBtn.classList.toggle('hidden', state.query.length === 0);
+        render();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        state.query = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        searchInput.focus();
+        render();
+      });
+
+      async function init() {
+        updateFilterUI();
+        try {
+          const response = await fetch('./visuals.json', { cache: 'no-store' });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status} while fetching ./visuals.json`);
+          }
+          const data = await response.json();
+          if (!Array.isArray(data)) {
+            throw new Error('visuals.json must contain a JSON array of visualizer objects.');
+          }
+          state.visuals = data;
+          updateFilterUI();
+          render();
+        } catch (err) {
+          renderError(err instanceof Error ? err.message : 'Unknown error loading registry.');
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

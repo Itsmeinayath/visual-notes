@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kubernetes Ingress — Interactive Flow Visualizer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b0f19;
+      color: #e2e8f0;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    /* Smooth highlight transitions for SVG nodes & paths */
+    .node-box {
+      transition: stroke 0.25s ease, fill 0.25s ease, filter 0.25s ease, opacity 0.25s ease;
+    }
+    .flow-line {
+      transition: stroke 0.25s ease, stroke-width 0.25s ease, opacity 0.25s ease;
+    }
+    .glow-blue {
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.55));
+    }
+    .glow-green {
+      filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.55));
+    }
+    .glow-amber {
+      filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.55));
+    }
+    .glow-red {
+      filter: drop-shadow(0 0 10px rgba(248, 113, 113, 0.65));
+    }
+    .glow-purple {
+      filter: drop-shadow(0 0 10px rgba(167, 139, 250, 0.55));
+    }
+    @keyframes dashMove {
+      to { stroke-dashoffset: -24; }
+    }
+    .animate-dash {
+      animation: dashMove 1.1s linear infinite;
+    }
+    /* Custom scrollbar for small viewports */
+    ::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-800 pb-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400">
+            <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </span>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">Kubernetes Ingress Flow</h1>
+          <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-sky-400">K6 Interactive</span>
+        </div>
+        <p class="text-sm text-slate-400 mt-1">Click a request below to watch how DNS, LoadBalancer, Ingress Controller, Service, and Pods work together.</p>
+      </div>
+      <!-- Cost Callout Pill -->
+      <div class="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-3.5 py-2 text-xs">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+        <span class="text-emerald-200"><strong class="text-emerald-300">1 LoadBalancer (~$20/mo)</strong> routes all apps — vs. 50 LBs ($1,000/mo)</span>
+      </div>
+    </header>
+
+    <!-- Controls Bar -->
+    <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 mr-1">Simulate Request:</span>
+        <button data-route="root" class="route-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-mono font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 transition active:scale-95">
+          GET /
+        </button>
+        <button data-route="api" class="route-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-mono font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition active:scale-95">
+          GET /api/users
+        </button>
+        <button data-route="one" class="route-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-mono font-medium bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition active:scale-95">
+          GET /one
+        </button>
+        <button data-route="mongo" class="route-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-mono font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition active:scale-95">
+          Try /mongo
+        </button>
+      </div>
+
+      <!-- rewrite-target toggle -->
+      <div class="flex items-center justify-between sm:justify-end gap-3 border-t lg:border-t-0 border-slate-800 pt-3 lg:pt-0">
+        <div class="flex items-center gap-2.5">
+          <div class="text-right">
+            <div class="text-xs font-mono font-semibold text-slate-200">rewrite-target: /</div>
+            <div id="rewriteStatusLabel" class="text-[11px] text-emerald-400">ON — strips /one → / (200 OK)</div>
+          </div>
+          <button id="rewriteToggle" type="button" role="switch" aria-checked="true" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-emerald-500 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-400/50">
+            <span id="rewriteThumb" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 translate-x-5"></span>
+          </button>
+        </div>
+        <button id="resetBtn" title="Reset Diagram" class="px-2.5 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700 border border-slate-700 transition">
+          Reset
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Interactive SVG Diagram Container -->
+    <section class="bg-slate-900/60 border border-slate-800 rounded-2xl p-2 sm:p-4 overflow-x-auto">
+      <svg id="ingressSvg" viewBox="0 0 1120 560" class="w-full min-w-[780px] h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- Arrowheads -->
+          <marker id="arrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569" />
+          </marker>
+          <marker id="arrowSky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#38bdf8" />
+          </marker>
+          <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#34d399" />
+          </marker>
+          <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#fbbf24" />
+          </marker>
+          <marker id="arrowRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f87171" />
+          </marker>
+          <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#a78bfa" />
+          </marker>
+          <!-- Subtle grid pattern -->
+          <pattern id="gridPattern" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1e293b" stroke-width="0.6" />
+          </pattern>
+        </defs>
+
+        <!-- Subtle Background Grid -->
+        <rect x="0" y="0" width="1120" height="560" rx="14" fill="#0d1322" />
+        <rect x="0" y="0" width="1120" height="560" rx="14" fill="url(#gridPattern)" opacity="0.55" />
+
+        <!-- ==================== KUBERNETES CLUSTER BOUNDARY ==================== -->
+        <rect x="330" y="24" width="766" height="512" rx="18" fill="#0f172a" fill-opacity="0.7" stroke="#334155" stroke-width="1.8" stroke-dasharray="8 5" />
+        <g transform="translate(348, 40)">
+          <rect x="0" y="0" width="232" height="26" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1" />
+          <circle cx="15" cy="13" r="5" fill="#38bdf8" />
+          <text x="27" y="17" fill="#cbd5e1" font-size="11.5" font-weight="600" letter-spacing="0.4">KUBERNETES CLUSTER</text>
+        </g>
+
+        <!-- ==================== CONNECTION LINES ==================== -->
+        <!-- 1. User -> LoadBalancer -->
+        <path id="line-user-lb" class="flow-line" d="M 134 282 L 178 282" stroke="#475569" stroke-width="2.5" fill="none" marker-end="url(#arrowSlate)" />
+
+        <!-- 2. LoadBalancer -> Ingress Controller -->
+        <path id="line-lb-ing" class="flow-line" d="M 298 282 L 368 282" stroke="#475569" stroke-width="2.5" fill="none" marker-end="url(#arrowSlate)" />
+
+        <!-- Rulebook -> Controller (watches config) -->
+        <path id="line-rule-ing" class="flow-line animate-dash" d="M 465 186 L 465 224" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5 4" fill="none" marker-end="url(#arrowPurple)" />
+        <text x="475" y="209" fill="#c4b5fd" font-size="10.5" font-family="JetBrains Mono, monospace">reads &amp; applies</text>
+
+        <!-- 3a. Ingress Controller -> frontend-service -->
+        <path id="line-ing-fe" class="flow-line" d="M 560 264 C 600 264, 600 132, 638 132" stroke="#475569" stroke-width="2.2" fill="none" marker-end="url(#arrowSlate)" />
+        <rect x="572" y="164" width="46" height="19" rx="5" fill="#0f172a" stroke="#334155" stroke-width="1" />
+        <text x="595" y="177" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="JetBrains Mono, monospace">/ , /one</text>
+
+        <!-- 3b. Ingress Controller -> backend-service -->
+        <path id="line-ing-be" class="flow-line" d="M 560 282 L 638 282" stroke="#475569" stroke-width="2.2" fill="none" marker-end="url(#arrowSlate)" />
+        <rect x="579" y="261" width="40" height="18" rx="5" fill="#0f172a" stroke="#334155" stroke-width="1" />
+        <text x="599" y="274" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="JetBrains Mono, monospace">/api</text>
+
+        <!-- 3c. Blocked attempt to mongodb-service (dashed red indicator) -->
+        <path id="line-ing-mongo-blocked" class="flow-line" d="M 560 302 C 600 302, 598 442, 638 442" stroke="#475569" stroke-width="1.6" stroke-dasharray="4 5" opacity="0.35" fill="none" />
+        <g id="mongoBlockX" opacity="0.55" transform="translate(585, 382)">
+          <circle cx="12" cy="12" r="11" fill="#450a0a" stroke="#ef4444" stroke-width="1.5" />
+          <path d="M 8 8 L 16 16 M 16 8 L 8 16" stroke="#fca5a5" stroke-width="2" stroke-linecap="round" />
+        </g>
+
+        <!-- 4a. frontend-service -> React Pods -->
+        <path id="line-fe-pod1" class="flow-line" d="M 822 122 L 888 106" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrowSlate)" />
+        <path id="line-fe-pod2" class="flow-line" d="M 822 142 L 888 158" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrowSlate)" />
+
+        <!-- 4b. backend-service -> Node Pods -->
+        <path id="line-be-pod1" class="flow-line" d="M 822 272 L 888 256" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrowSlate)" />
+        <path id="line-be-pod2" class="flow-line" d="M 822 292 L 888 308" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrowSlate)" />
+
+        <!-- 4c. Node Pod -> mongodb-service (Internal Only!) -->
+        <path id="line-be-mongo" class="flow-line" d="M 974 338 L 974 374 C 974 388, 730 374, 730 400" stroke="#475569" stroke-width="1.9" stroke-dasharray="5 4" fill="none" marker-end="url(#arrowSlate)" />
+        <rect x="782" y="366" width="138" height="20" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1" />
+        <text x="851" y="380" text-anchor="middle" fill="#94a3b8" font-size="9.8" font-family="JetBrains Mono, monospace">internal: mongodb-service</text>
+
+        <!-- 4d. mongodb-service -> MongoDB Pod -->
+        <path id="line-mongo-pod" class="flow-line" d="M 822 442 L 888 442" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrowSlate)" />
+
+        <!-- ==================== NODE: EXTERNAL USER ==================== -->
+        <g id="node-user" class="node-box">
+          <rect x="24" y="232" width="110" height="100" rx="14" fill="#1e293b" stroke="#475569" stroke-width="1.8" />
+          <!-- Browser / User Icon -->
+          <circle cx="79" cy="264" r="14" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" />
+          <path d="M 67 284 C 67 276, 91 276, 91 284" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" />
+          <text x="79" y="303" text-anchor="middle" fill="#f1f5f9" font-size="12.5" font-weight="600">User / Browser</text>
+          <text x="79" y="319" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="JetBrains Mono, monospace">HTTPS :443</text>
+        </g>
+
+        <!-- ==================== NODE: CLOUD LOAD BALANCER ==================== -->
+        <g id="node-lb" class="node-box">
+          <rect x="178" y="220" width="120" height="124" rx="14" fill="#1e293b" stroke="#475569" stroke-width="1.8" />
+          <rect x="190" y="232" width="96" height="20" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1" />
+          <text x="238" y="245" text-anchor="middle" fill="#38bdf8" font-size="9.5" font-weight="600" font-family="JetBrains Mono, monospace">1 PUBLIC IP</text>
+          <text x="238" y="274" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">Cloud</text>
+          <text x="238" y="290" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">LoadBalancer</text>
+          <text x="238" y="310" text-anchor="middle" fill="#34d399" font-size="10.5" font-weight="600">~$20 / month</text>
+          <text x="238" y="328" text-anchor="middle" fill="#94a3b8" font-size="9.5">1 SSL Cert (TLS)</text>
+        </g>
+
+        <!-- ==================== NODE: INGRESS RESOURCE (RULEBOOK) ==================== -->
+        <g id="node-rulebook" class="node-box">
+          <rect x="372" y="90" width="186" height="96" rx="14" fill="#1a162d" stroke="#7c3aed" stroke-width="1.8" />
+          <rect x="386" y="102" width="158" height="20" rx="5" fill="#2e1065" />
+          <text x="465" y="116" text-anchor="middle" fill="#ddd6fe" font-size="10" font-weight="600" font-family="JetBrains Mono, monospace">kind: Ingress (Rulebook)</text>
+          <text x="388" y="138" fill="#cbd5e1" font-size="10.2" font-family="JetBrains Mono, monospace">/     → frontend-svc:80</text>
+          <text x="388" y="154" fill="#cbd5e1" font-size="10.2" font-family="JetBrains Mono, monospace">/api  → backend-svc:80</text>
+          <text x="388" y="170" fill="#fde68a" font-size="10.2" font-family="JetBrains Mono, monospace">/one  → frontend-svc:80</text>
+        </g>
+
+        <!-- ==================== NODE: INGRESS CONTROLLER (TRAFFIC COP) ==================== -->
+        <g id="node-controller" class="node-box">
+          <rect x="368" y="224" width="192" height="116" rx="14" fill="#1e293b" stroke="#475569" stroke-width="2" />
+          <rect x="382" y="236" width="164" height="21" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1" stroke-opacity="0.5" />
+          <text x="464" y="250" text-anchor="middle" fill="#38bdf8" font-size="9.8" font-weight="600" font-family="JetBrains Mono, monospace">INGRESS CONTROLLER POD</text>
+          <text x="464" y="276" text-anchor="middle" fill="#f8fafc" font-size="13.5" font-weight="700">ingress-nginx</text>
+          <text x="464" y="295" text-anchor="middle" fill="#94a3b8" font-size="11">"Traffic Cop / Receptionist"</text>
+          <text id="controllerBadge" x="464" y="320" text-anchor="middle" fill="#64748b" font-size="10" font-family="JetBrains Mono, monospace">Ready · awaiting request</text>
+        </g>
+
+        <!-- ==================== SERVICE 1: FRONTEND ==================== -->
+        <g id="node-svc-fe" class="node-box">
+          <rect x="638" y="92" width="184" height="80" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.8" />
+          <text x="652" y="114" fill="#38bdf8" font-size="9.5" font-weight="600" font-family="JetBrains Mono, monospace">ClusterIP · port 80</text>
+          <text x="652" y="135" fill="#f8fafc" font-size="13" font-weight="700">frontend-service</text>
+          <text x="652" y="155" fill="#94a3b8" font-size="10.2" font-family="JetBrains Mono, monospace">selector: app=frontend</text>
+        </g>
+
+        <!-- Frontend React Pods -->
+        <g id="node-pod-fe1" class="node-box">
+          <rect x="888" y="82" width="172" height="48" rx="10" fill="#172033" stroke="#475569" stroke-width="1.6" />
+          <circle cx="906" cy="106" r="5" fill="#38bdf8" />
+          <text x="919" y="102" fill="#f1f5f9" font-size="11.5" font-weight="600">React Pod 1</text>
+          <text x="919" y="118" fill="#94a3b8" font-size="9.5" font-family="JetBrains Mono, monospace">10.244.0.5:80</text>
+        </g>
+        <g id="node-pod-fe2" class="node-box">
+          <rect x="888" y="138" width="172" height="48" rx="10" fill="#172033" stroke="#475569" stroke-width="1.6" />
+          <circle cx="906" cy="162" r="5" fill="#38bdf8" />
+          <text x="919" y="158" fill="#f1f5f9" font-size="11.5" font-weight="600">React Pod 2</text>
+          <text x="919" y="174" fill="#94a3b8" font-size="9.5" font-family="JetBrains Mono, monospace">10.244.0.6:80</text>
+        </g>
+
+        <!-- ==================== SERVICE 2: BACKEND ==================== -->
+        <g id="node-svc-be" class="node-box">
+          <rect x="638" y="242" width="184" height="80" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.8" />
+          <text x="652" y="264" fill="#34d399" font-size="9.5" font-weight="600" font-family="JetBrains Mono, monospace">ClusterIP · port 80</text>
+          <text x="652" y="285" fill="#f8fafc" font-size="13" font-weight="700">backend-service</text>
+          <text x="652" y="305" fill="#94a3b8" font-size="10.2" font-family="JetBrains Mono, monospace">selector: app=backend</text>
+        </g>
+
+        <!-- Backend Node.js Pods -->
+        <g id="node-pod-be1" class="node-box">
+          <rect x="888" y="232" width="172" height="48" rx="10" fill="#172033" stroke="#475569" stroke-width="1.6" />
+          <circle cx="906" cy="256" r="5" fill="#34d399" />
+          <text x="919" y="252" fill="#f1f5f9" font-size="11.5" font-weight="600">Node.js API Pod 1</text>
+          <text x="919" y="268" fill="#94a3b8" font-size="9.5" font-family="JetBrains Mono, monospace">10.244.0.8:5000</text>
+        </g>
+        <g id="node-pod-be2" class="node-box">
+          <rect x="888" y="288" width="172" height="48" rx="10" fill="#172033" stroke="#475569" stroke-width="1.6" />
+          <circle cx="906" cy="312" r="5" fill="#34d399" />
+          <text x="919" y="308" fill="#f1f5f9" font-size="11.5" font-weight="600">Node.js API Pod 2</text>
+          <text x="919" y="324" fill="#94a3b8" font-size="9.5" font-family="JetBrains Mono, monospace">10.244.0.9:5000</text>
+        </g>
+
+        <!-- ==================== SERVICE 3: MONGODB (INTERNAL ONLY) ==================== -->
+        <g id="node-svc-mongo" class="node-box">
+          <rect x="638" y="400" width="184" height="84" rx="12" fill="#1c1917" stroke="#57534e" stroke-width="1.8" />
+          <rect x="650" y="411" width="160" height="18" rx="5" fill="#450a0a" />
+          <text x="730" y="423" text-anchor="middle" fill="#fca5a5" font-size="8.8" font-weight="700" font-family="JetBrains Mono, monospace">LOCKED · NO INGRESS RULE</text>
+          <text x="652" y="446" fill="#f8fafc" font-size="13" font-weight="700">mongodb-service</text>
+          <text x="652" y="464" fill="#a8a29e" font-size="10" font-family="JetBrains Mono, monospace">ClusterIP · port 27017</text>
+          <text x="652" y="476" fill="#78716c" font-size="9.2">Internal Only (Backend Pods)</text>
+        </g>
+
+        <!-- MongoDB Pod -->
+        <g id="node-pod-mongo" class="node-box">
+          <rect x="888" y="414" width="172" height="56" rx="10" fill="#1c1917" stroke="#57534e" stroke-width="1.6" />
+          <circle cx="906" cy="442" r="5" fill="#a8a29e" />
+          <text x="919" y="438" fill="#f1f5f9" font-size="11.5" font-weight="600">MongoDB Pod</text>
+          <text x="919" y="454" fill="#a8a29e" font-size="9.5" font-family="JetBrains Mono, monospace">10.244.0.15:27017</text>
+        </g>
+
+        <!-- Dynamic Status Pill (Floating above target area) -->
+        <g id="responseBadge" opacity="0" transform="translate(888, 42)">
+          <rect id="responseBadgeRect" x="0" y="0" width="172" height="28" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="1.4" />
+          <text id="responseBadgeText" x="86" y="18" text-anchor="middle" fill="#a7f3d0" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">200 OK · /</text>
+        </g>
+
+        <!-- Animated Packet Group -->
+        <g id="packetGroup" opacity="0">
+          <circle id="packetHalo" r="14" fill="#38bdf8" opacity="0.25" />
+          <circle id="packetCore" r="7" fill="#38bdf8" stroke="#ffffff" stroke-width="2" />
+          <g transform="translate(0, -18)">
+            <rect id="packetLabelBg" x="-34" y="-12" width="68" height="20" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2" />
+            <text id="packetLabel" x="0" y="2" text-anchor="middle" fill="#e0f2fe" font-size="10" font-weight="600" font-family="JetBrains Mono, monospace">GET /</text>
+          </g>
+        </g>
+      </svg>
+    </section>
+
+    <!-- Step-by-Step Live Flow Explainer Panel -->
+    <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3.5">
+        <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+          Live Packet Flow
+        </h2>
+        <span id="liveSummaryBadge" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 w-fit">
+          Pick a request above to trace the route
+        </span>
+      </div>
+
+      <div id="stepsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <!-- Step 1 -->
+        <div data-step="1" class="step-card rounded-xl border border-slate-800 bg-slate-950/60 p-3 transition">
+          <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Step 1</div>
+          <div class="text-xs font-semibold text-slate-200 mt-0.5">DNS &amp; Browser</div>
+          <p class="step-desc text-[11px] text-slate-400 mt-1 leading-relaxed">Resolves <code class="text-sky-300">myapp.com</code> to the single LoadBalancer IP.</p>
+        </div>
+        <!-- Step 2 -->
+        <div data-step="2" class="step-card rounded-xl border border-slate-800 bg-slate-950/60 p-3 transition">
+          <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Step 2</div>
+          <div class="text-xs font-semibold text-slate-200 mt-0.5">Cloud LoadBalancer</div>
+          <p class="step-desc text-[11px] text-slate-400 mt-1 leading-relaxed">One public IP receives HTTPS traffic and passes it into the cluster.</p>
+        </div>
+        <!-- Step 3 -->
+        <div data-step="3" class="step-card rounded-xl border border-slate-800 bg-slate-950/60 p-3 transition">
+          <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Step 3</div>
+          <div class="text-xs font-semibold text-slate-200 mt-0.5">Ingress Controller</div>
+          <p class="step-desc text-[11px] text-slate-400 mt-1 leading-relaxed">Reads the <code class="text-purple-300">Ingress</code> Rulebook and matches the URL path.</p>
+        </div>
+        <!-- Step 4 -->
+        <div data-step="4" class="step-card rounded-xl border border-slate-800 bg-slate-950/60 p-3 transition">
+          <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Step 4</div>
+          <div class="text-xs font-semibold text-slate-200 mt-0.5">ClusterIP Service</div>
+          <p class="step-desc text-[11px] text-slate-400 mt-1 leading-relaxed">Provides a stable internal IP and load-balances across healthy Pods.</p>
+        </div>
+        <!-- Step 5 -->
+        <div data-step="5" class="step-card rounded-xl border border-slate-800 bg-slate-950/60 p-3 transition">
+          <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Step 5</div>
+          <div class="text-xs font-semibold text-slate-200 mt-0.5">Target Pod</div>
+          <p class="step-desc text-[11px] text-slate-400 mt-1 leading-relaxed">Handles the request and returns the HTTP response.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Reference Tabs (Controller vs Resource | Router vs LB | Highlighted YAML) -->
+    <section class="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden">
+      <div class="flex flex-wrap border-b border-slate-800 bg-slate-950/50">
+        <button data-tab="yaml" class="tab-btn px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-sky-400 text-sky-300 bg-slate-900/70 transition">
+          Ingress YAML (Active Rule Highlighted)
+        </button>
+        <button data-tab="ctrl" class="tab-btn px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">
+          Controller vs. Resource
+        </button>
+        <button data-tab="router" class="tab-btn px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">
+          Ingress (Router) vs. Service (Load Balancer)
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5">
+        <!-- Tab 1: YAML Snippet -->
+        <div id="tab-yaml" class="tab-panel">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-mono text-slate-400">ingress.yaml</span>
+            <button id="copyYamlBtn" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              Copy YAML
+            </button>
+          </div>
+          <pre class="bg-slate-950 border border-slate-800 rounded-xl p-4 overflow-x-auto text-xs sm:text-[13px] leading-relaxed font-mono text-slate-300"><code id="yamlCodeBlock"></code></pre>
+        </div>
+
+        <!-- Tab 2: Controller vs Resource -->
+        <div id="tab-ctrl" class="tab-panel hidden">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-sky-500/25 bg-sky-500/5 p-4">
+              <div class="text-xs font-mono uppercase tracking-wider text-sky-400 mb-1">Ingress Controller (Software Pod)</div>
+              <h3 class="text-sm font-semibold text-white mb-2">The "Traffic Cop / Receptionist"</h3>
+              <ul class="space-y-1.5 text-xs text-slate-300 leading-relaxed">
+                <li>• Actually runs as a Pod in your cluster (e.g., <code class="text-sky-300">ingress-nginx</code>).</li>
+                <li>• Installed <strong>once per cluster</strong>.</li>
+                <li>• Watches Kubernetes for new <code class="text-purple-300">kind: Ingress</code> YAML files and rewrites its routing config automatically.</li>
+              </ul>
+            </div>
+            <div class="rounded-xl border border-purple-500/25 bg-purple-500/5 p-4">
+              <div class="text-xs font-mono uppercase tracking-wider text-purple-400 mb-1">Ingress Resource (YAML File)</div>
+              <h3 class="text-sm font-semibold text-white mb-2">The "Rulebook"</h3>
+              <ul class="space-y-1.5 text-xs text-slate-300 leading-relaxed">
+                <li>• Just a configuration file (<code class="text-purple-300">kind: Ingress</code>) listing URL paths → Services.</li>
+                <li>• Written by you whenever you add or change app routes.</li>
+                <li>• Does <strong>nothing by itself</strong> if no Ingress Controller is installed.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Ingress vs Service -->
+        <div id="tab-router" class="tab-panel hidden">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4">
+              <div class="text-xs font-mono uppercase tracking-wider text-amber-400 mb-1">Ingress = Edge Router</div>
+              <h3 class="text-sm font-semibold text-white mb-2">Picks <em>which Service</em> gets the request</h3>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Reads the URL path (<code class="text-amber-200">/api</code> vs <code class="text-amber-200">/</code>) or domain name and routes traffic to different apps through one front door.
+              </p>
+            </div>
+            <div class="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
+              <div class="text-xs font-mono uppercase tracking-wider text-emerald-400 mb-1">Service = Internal Load Balancer</div>
+              <h3 class="text-sm font-semibold text-white mb-2">Splits traffic across <em>Pods of the same app</em></h3>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Gives a group of Pods one stable ClusterIP/DNS name and balances traffic across healthy Pods behind it (even as Pods restart with new IPs).
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // State
+    let rewriteEnabled = true;
+    let activeRoute = null;
+    let animFrame = null;
+    let animToken = 0;
+
+    // SVG Element Helpers
+    const svg = document.getElementById('ingressSvg');
+    const packetGroup = document.getElementById('packetGroup');
+    const packetHalo = document.getElementById('packetHalo');
+    const packetCore = document.getElementById('packetCore');
+    const packetLabelBg = document.getElementById('packetLabelBg');
+    const packetLabel = document.getElementById('packetLabel');
+    const controllerBadge = document.getElementById('controllerBadge');
+    const responseBadge = document.getElementById('responseBadge');
+    const responseBadgeRect = document.getElementById('responseBadgeRect');
+    const responseBadgeText = document.getElementById('responseBadgeText');
+    const liveSummaryBadge = document.getElementById('liveSummaryBadge');
+    const rewriteToggle = document.getElementById('rewriteToggle');
+    const rewriteThumb = document.getElementById('rewriteThumb');
+    const rewriteStatusLabel = document.getElementById('rewriteStatusLabel');
+    const yamlCodeBlock = document.getElementById('yamlCodeBlock');
+
+    // Colors
+    const COLORS = {
+      sky: { stroke: '#38bdf8', fill: '#0c4a6e', text: '#bae6fd', marker: 'url(#arrowSky)', glow: 'glow-blue' },
+      emerald: { stroke: '#34d399', fill: '#064e3b', text: '#a7f3d0', marker: 'url(#arrowEmerald)', glow: 'glow-green' },
+      amber: { stroke: '#fbbf24', fill: '#451a03', text: '#fde68a', marker: 'url(#arrowAmber)', glow: 'glow-amber' },
+      rose: { stroke: '#f87171', fill: '#450a0a', text: '#fecaca', marker: 'url(#arrowRose)', glow: 'glow-red' },
+      purple: { stroke: '#a78bfa', fill: '#2e1065', text: '#ddd6fe', marker: 'url(#arrowPurple)', glow: 'glow-purple' },
+      slate: { stroke: '#475569', marker: 'url(#arrowSlate)' }
+    };
+
+    // Build and highlight YAML snippet
+    function renderYaml(highlightKey) {
+      const annotationLine = rewriteEnabled
+        ? `    nginx.ingress.kubernetes.io/rewrite-target: /`
+        : `    # nginx.ingress.kubernetes.io/rewrite-target: /  (OFF)`;
+
+      const wrap = (content, active, colorClass) => {
+        if (!active) return content;
+        return `<span class="block -mx-4 px-4 ${colorClass} border-l-2">${content}</span>`;
+      };
+
+      const html = [
+        `apiVersion: networking.k8s.io/v1`,
+        `kind: Ingress`,
+        `metadata:`,
+        `  name: myapp-ingress`,
+        `  annotations:`,
+        wrap(annotationLine, highlightKey === 'one', rewriteEnabled ? 'bg-emerald-500/15 border-emerald-400 text-emerald-200' : 'bg-rose-500/15 border-rose-400 text-rose-200'),
+        `spec:`,
+        `  ingressClassName: nginx`,
+        `  rules:`,
+        `  - http:`,
+        `      paths:`,
+        wrap([
+          `      - path: /`,
+          `        pathType: Prefix`,
+          `        backend:`,
+          `          service: { name: frontend-service, port: { number: 80 } }`
+        ].join('\n'), highlightKey === 'root', 'bg-sky-500/15 border-sky-400 text-sky-100'),
+        wrap([
+          `      - path: /api`,
+          `        pathType: Prefix`,
+          `        backend:`,
+          `          service: { name: backend-service, port: { number: 80 } }`
+        ].join('\n'), highlightKey === 'api', 'bg-emerald-500/15 border-emerald-400 text-emerald-100'),
+        wrap([
+          `      - path: /one`,
+          `        pathType: Prefix`,
+          `        backend:`,
+          `          service: { name: frontend-service, port: { number: 80 } }`
+        ].join('\n'), highlightKey === 'one', 'bg-amber-500/15 border-amber-400 text-amber-100')
+      ].join('\n');
+
+      yamlCodeBlock.innerHTML = html;
+    }
+
+    // Plain-text YAML for copying
+    function getPlainYaml() {
+      const ann = rewriteEnabled
+        ? `    nginx.ingress.kubernetes.io/rewrite-target: /`
+        : `    # nginx.ingress.kubernetes.io/rewrite-target: /`;
+      return `apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: myapp-ingress
+  annotations:
+${ann}
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: frontend-service
+            port:
+              number: 80
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: backend-service
+            port:
+              number: 80
+      - path: /one
+        pathType: Prefix
+        backend:
+          service:
+            name: frontend-service
+            port:
+              number: 80`;
+    }
+
+    // Reset all visual states
+    function resetVisuals() {
+      animToken++;
+      if (animFrame) cancelAnimationFrame(animFrame);
+
+      // Reset lines
+      ['line-user-lb', 'line-lb-ing', 'line-ing-fe', 'line-ing-be', 'line-fe-pod1', 'line-fe-pod2', 'line-be-pod1', 'line-be-pod2', 'line-be-mongo', 'line-mongo-pod'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.setAttribute('stroke', '#475569');
+        el.setAttribute('stroke-width', id === 'line-be-mongo' ? '1.9' : (id.includes('user') || id.includes('lb-ing') ? '2.5' : '2'));
+        el.setAttribute('marker-end', 'url(#arrowSlate)');
+        el.classList.remove('glow-blue', 'glow-green', 'glow-amber', 'glow-red');
+      });
+
+      const blockedLine = document.getElementById('line-ing-mongo-blocked');
+      blockedLine.setAttribute('stroke', '#475569');
+      blockedLine.setAttribute('opacity', '0.35');
+      blockedLine.setAttribute('stroke-width', '1.6');
+      document.getElementById('mongoBlockX').setAttribute('opacity', '0.55');
+
+      // Reset node borders
+      document.querySelectorAll('.node-box').forEach(node => {
+        node.classList.remove('glow-blue', 'glow-green', 'glow-amber', 'glow-red', 'glow-purple');
+        const rect = node.querySelector('rect');
+        if (!rect) return;
+        if (node.id === 'node-rulebook') {
+          rect.setAttribute('stroke', '#7c3aed');
+        } else if (node.id === 'node-svc-mongo' || node.id === 'node-pod-mongo') {
+          rect.setAttribute('stroke', '#57534e');
+        } else {
+          rect.setAttribute('stroke', '#475569');
+        }
+      });
+
+      // Reset packet & badges
+      packetGroup.setAttribute('opacity', '0');
+      responseBadge.setAttribute('opacity', '0');
+      controllerBadge.textContent = 'Ready · awaiting request';
+      controllerBadge.setAttribute('fill', '#64748b');
+
+      // Reset step cards
+      document.querySelectorAll('.step-card').forEach(card => {
+        card.className = 'step-card rounded-xl border border-slate-800 bg-slate-950/60 p-3 transition';
+      });
+    }
+
+    function highlightNode(id, colorKey) {
+      const node = document.getElementById(id);
+      if (!node) return;
+      const c = COLORS[colorKey];
+      const rect = node.querySelector('rect');
+      if (rect) rect.setAttribute('stroke', c.stroke);
+      node.classList.add(c.glow);
+    }
+
+    function highlightLine(id, colorKey) {
+      const line = document.getElementById(id);
+      if (!line) return;
+      const c = COLORS[colorKey];
+      line.setAttribute('stroke', c.stroke);
+      line.setAttribute('stroke-width', '3.2');
+      if (id !== 'line-ing-mongo-blocked') {
+        line.setAttribute('marker-end', c.marker);
+      } else {
+        line.setAttribute('opacity', '1');
+      }
+    }
+
+    function setActiveStep(stepNum, colorKey, customText) {
+      const borderMap = {
+        sky: 'border-sky-400/70 bg-sky-500/10',
+        emerald: 'border-emerald-400/70 bg-emerald-500/10',
+        amber: 'border-amber-400/70 bg-amber-500/10',
+        rose: 'border-rose-400/70 bg-rose-500/10'
+      };
+      document.querySelectorAll('.step-card').forEach(card => {
+        const n = Number(card.dataset.step);
+        if (n === stepNum) {
+          card.className = `step-card rounded-xl border ${borderMap[colorKey]} p-3 transition`;
+          if (customText) {
+            card.querySelector('.step-desc').innerHTML = customText;
+          }
+        }
+      });
+    }
+
+    function setPacketAppearance(text, colorKey) {
+      const c = COLORS[colorKey];
+      packetHalo.setAttribute('fill', c.stroke);
+      packetCore.setAttribute('fill', c.stroke);
+      packetLabelBg.setAttribute('stroke', c.stroke);
+      packetLabel.textContent = text;
+      const w = Math.max(58, text.length * 7 + 16);
+      packetLabelBg.setAttribute('x', -w / 2);
+      packetLabelBg.setAttribute('width', w);
+    }
+
+    // Animate packet smoothly along an SVG path element
+    function animateAlongPath(pathId, duration, token, onDone) {
+      const path = document.getElementById(pathId);
+      const totalLen = path.getTotalLength();
+      const start = performance.now();
+
+      function tick(now) {
+        if (token !== animToken) return;
+        const t = Math.min(1, (now - start) / duration);
+        // easeInOutCubic
+        const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        const pt = path.getPointAtLength(eased * totalLen);
+        packetGroup.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
+        if (t < 1) {
+          animFrame = requestAnimationFrame(tick);
+        } else if (onDone) {
+          onDone();
+        }
+      }
+      animFrame = requestAnimationFrame(tick);
+    }
+
+    function showResponseBadge(x, y, text, colorKey) {
+      const c = COLORS[colorKey];
+      responseBadge.setAttribute('transform', `translate(${x}, ${y})`);
+      responseBadgeRect.setAttribute('fill', c.fill);
+      responseBadgeRect.setAttribute('stroke', c.stroke);
+      responseBadgeText.setAttribute('fill', c.text);
+      responseBadgeText.textContent = text;
+      responseBadge.setAttribute('opacity', '1');
+    }
+
+    // Route Simulations
+    function simulateRoute(route) {
+      activeRoute = route;
+      resetVisuals();
+      renderYaml(route);
+      const token = animToken;
+      packetGroup.setAttribute('opacity', '1');
+
+      if (route === 'root') {
+        liveSummaryBadge.textContent = 'GET /  →  frontend-service  →  React Pod 1 (200 OK)';
+        liveSummaryBadge.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 w-fit';
+        setPacketAppearance('GET /', 'sky');
+        highlightNode('node-user', 'sky');
+        setActiveStep(1, 'sky', 'Browser resolves <code class="text-sky-300">myapp.com</code> to the 1 LoadBalancer IP.');
+
+        animateAlongPath('line-user-lb', 550, token, () => {
+          highlightLine('line-user-lb', 'sky');
+          highlightNode('node-lb', 'sky');
+          setActiveStep(2, 'sky', 'Single LoadBalancer terminates TLS and forwards to <code class="text-sky-300">ingress-nginx</code>.');
+
+          animateAlongPath('line-lb-ing', 650, token, () => {
+            highlightLine('line-lb-ing', 'sky');
+            highlightNode('node-controller', 'sky');
+            highlightNode('node-rulebook', 'purple');
+            controllerBadge.textContent = 'Matched / → frontend-service';
+            controllerBadge.setAttribute('fill', '#38bdf8');
+            setActiveStep(3, 'sky', 'Controller matches <code class="text-sky-300">path: /</code> → <code class="text-sky-300">frontend-service:80</code>.');
+
+            animateAlongPath('line-ing-fe', 650, token, () => {
+              highlightLine('line-ing-fe', 'sky');
+              highlightNode('node-svc-fe', 'sky');
+              setActiveStep(4, 'sky', '<code class="text-sky-300">frontend-service</code> load-balances to a healthy React Pod.');
+
+              animateAlongPath('line-fe-pod1', 550, token, () => {
+                highlightLine('line-fe-pod1', 'sky');
+                highlightNode('node-pod-fe1', 'sky');
+                setActiveStep(5, 'sky', 'React Pod 1 serves <code class="text-sky-300">index.html</code> (<strong>200 OK</strong>).');
+                showResponseBadge(888, 42, '200 OK · GET /', 'sky');
+              });
+            });
+          });
+        });
+      }
+
+      if (route === 'api') {
+        liveSummaryBadge.textContent = 'GET /api/users  →  backend-service  →  Node.js Pod 1  →  MongoDB';
+        liveSummaryBadge.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 w-fit';
+        setPacketAppearance('/api/users', 'emerald');
+        highlightNode('node-user', 'emerald');
+        setActiveStep(1, 'emerald', 'Browser requests <code class="text-emerald-300">myapp.com/api/users</code>.');
+
+        animateAlongPath('line-user-lb', 550, token, () => {
+          highlightLine('line-user-lb', 'emerald');
+          highlightNode('node-lb', 'emerald');
+          setActiveStep(2, 'emerald', 'Single LoadBalancer passes request into the cluster.');
+
+          animateAlongPath('line-lb-ing', 650, token, () => {
+            highlightLine('line-lb-ing', 'emerald');
+            highlightNode('node-controller', 'emerald');
+            highlightNode('node-rulebook', 'purple');
+            controllerBadge.textContent = 'Matched /api → backend-service';
+            controllerBadge.setAttribute('fill', '#34d399');
+            setActiveStep(3, 'emerald', 'Controller matches <code class="text-emerald-300">path: /api</code> → <code class="text-emerald-300">backend-service:80</code>.');
+
+            animateAlongPath('line-ing-be', 650, token, () => {
+              highlightLine('line-ing-be', 'emerald');
+              highlightNode('node-svc-be', 'emerald');
+              setActiveStep(4, 'emerald', '<code class="text-emerald-300">backend-service</code> balances to Node.js API Pod 1.');
+
+              animateAlongPath('line-be-pod1', 550, token, () => {
+                highlightLine('line-be-pod1', 'emerald');
+                highlightNode('node-pod-be1', 'emerald');
+                setActiveStep(5, 'emerald', 'Node.js queries <code class="text-emerald-300">mongodb-service:27017</code> internally & returns JSON.');
+
+                // Internal hop to MongoDB
+                setPacketAppearance('DB query', 'emerald');
+                animateAlongPath('line-be-mongo', 850, token, () => {
+                  highlightLine('line-be-mongo', 'emerald');
+                  highlightNode('node-svc-mongo', 'emerald');
+                  animateAlongPath('line-mongo-pod', 480, token, () => {
+                    highlightLine('line-mongo-pod', 'emerald');
+                    highlightNode('node-pod-mongo', 'emerald');
+                    showResponseBadge(888, 198, '200 OK · JSON', 'emerald');
+                  });
+                });
+              });
+            });
+          });
+        });
+      }
+
+      if (route === 'one') {
+        const isOk = rewriteEnabled;
+        const cKey = isOk ? 'emerald' : 'rose';
+        liveSummaryBadge.textContent = isOk
+          ? 'GET /one  --rewrite-->  GET /  →  frontend-service  (200 OK)'
+          : 'GET /one  (NO rewrite)  →  Pod receives /one  (404 Not Found)';
+        liveSummaryBadge.className = `text-xs font-mono px-2.5 py-1 rounded-lg w-fit border ${
+          isOk
+            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+            : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+        }`;
+
+        setPacketAppearance('GET /one', 'amber');
+        highlightNode('node-user', 'amber');
+        setActiveStep(1, 'amber', 'Browser requests <code class="text-amber-300">myapp.com/one</code>.');
+
+        animateAlongPath('line-user-lb', 550, token, () => {
+          highlightLine('line-user-lb', 'amber');
+          highlightNode('node-lb', 'amber');
+          setActiveStep(2, 'amber', 'LoadBalancer forwards <code class="text-amber-300">/one</code> to Ingress Controller.');
+
+          animateAlongPath('line-lb-ing', 650, token, () => {
+            highlightLine('line-lb-ing', 'amber');
+            highlightNode('node-controller', isOk ? 'emerald' : 'rose');
+            highlightNode('node-rulebook', 'purple');
+
+            if (isOk) {
+              controllerBadge.textContent = 'Rewrite: /one → /';
+              controllerBadge.setAttribute('fill', '#34d399');
+              setPacketAppearance('GET /', 'emerald');
+              setActiveStep(3, 'emerald', '<code class="text-emerald-300">rewrite-target: /</code> strips <code class="text-amber-200">/one</code> and forwards <code class="text-emerald-300">/</code>.');
+            } else {
+              controllerBadge.textContent = 'No rewrite: sends /one';
+              controllerBadge.setAttribute('fill', '#f87171');
+              setPacketAppearance('GET /one', 'rose');
+              setActiveStep(3, 'rose', 'Annotation is <strong>OFF</strong> — forwards raw path <code class="text-rose-300">/one</code> to the app.');
+            }
+
+            animateAlongPath('line-ing-fe', 650, token, () => {
+              highlightLine('line-ing-fe', cKey);
+              highlightNode('node-svc-fe', cKey);
+              setActiveStep(4, cKey, '<code class="text-slate-200">frontend-service</code> routes the request to React Pod 2.');
+
+              animateAlongPath('line-fe-pod2', 550, token, () => {
+                highlightLine('line-fe-pod2', cKey);
+                highlightNode('node-pod-fe2', cKey);
+                if (isOk) {
+                  setActiveStep(5, 'emerald', 'Pod receives <code class="text-emerald-300">/</code> and responds <strong>200 OK</strong>.');
+                  showResponseBadge(888, 42, '200 OK · got /', 'emerald');
+                } else {
+                  setActiveStep(5, 'rose', 'Pod has no <code class="text-rose-300">/one</code> route → returns <strong>404 Not Found</strong>.');
+                  showResponseBadge(888, 42, '404 · no /one', 'rose');
+                }
+              });
+            });
+          });
+        });
+      }
+
+      if (route === 'mongo') {
+        liveSummaryBadge.textContent = 'GET /mongo  →  BLOCKED at Ingress (404 · No public route)';
+        liveSummaryBadge.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 w-fit';
+        setPacketAppearance('GET /mongo', 'rose');
+        highlightNode('node-user', 'rose');
+        setActiveStep(1, 'rose', 'External user tries to access <code class="text-rose-300">myapp.com/mongo</code>.');
+
+        animateAlongPath('line-user-lb', 550, token, () => {
+          highlightLine('line-user-lb', 'rose');
+          highlightNode('node-lb', 'rose');
+          setActiveStep(2, 'rose', 'LoadBalancer forwards the request into the cluster.');
+
+          animateAlongPath('line-lb-ing', 650, token, () => {
+            highlightLine('line-lb-ing', 'rose');
+            highlightNode('node-controller', 'rose');
+            highlightNode('node-rulebook', 'purple');
+            highlightLine('line-ing-mongo-blocked', 'rose');
+            document.getElementById('mongoBlockX').setAttribute('opacity', '1');
+            controllerBadge.textContent = '404 · No rule for /mongo';
+            controllerBadge.setAttribute('fill', '#f87171');
+            setActiveStep(3, 'rose', '<strong>BLOCKED!</strong> No Ingress rule exists for <code class="text-rose-300">/mongo</code>. DB stays safe.');
+            setActiveStep(4, 'rose', '<code class="text-slate-400">mongodb-service</code> is never reached from the public internet.');
+            setActiveStep(5, 'rose', 'Controller returns <strong>404 Not Found</strong> immediately.');
+            showResponseBadge(372, 355, '404 BLOCKED', 'rose');
+          });
+        });
+      }
+    }
+
+    // Wire Route Buttons
+    document.querySelectorAll('.route-btn').forEach(btn => {
+      btn.addEventListener('click', () => simulateRoute(btn.dataset.route));
+    });
+
+    // Wire Rewrite Toggle
+    rewriteToggle.addEventListener('click', () => {
+      rewriteEnabled = !rewriteEnabled;
+      rewriteToggle.setAttribute('aria-checked', String(rewriteEnabled));
+      if (rewriteEnabled) {
+        rewriteToggle.classList.remove('bg-slate-600');
+        rewriteToggle.classList.add('bg-emerald-500');
+        rewriteThumb.classList.remove('translate-x-0');
+        rewriteThumb.classList.add('translate-x-5');
+        rewriteStatusLabel.textContent = 'ON — strips /one → / (200 OK)';
+        rewriteStatusLabel.className = 'text-[11px] text-emerald-400';
+      } else {
+        rewriteToggle.classList.remove('bg-emerald-500');
+        rewriteToggle.classList.add('bg-slate-600');
+        rewriteThumb.classList.remove('translate-x-5');
+        rewriteThumb.classList.add('translate-x-0');
+        rewriteStatusLabel.textContent = 'OFF — forwards /one (404 Not Found)';
+        rewriteStatusLabel.className = 'text-[11px] text-rose-400';
+      }
+      renderYaml(activeRoute);
+      if (activeRoute === 'one') simulateRoute('one');
+    });
+
+    // Wire Reset Button
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      activeRoute = null;
+      resetVisuals();
+      renderYaml(null);
+      liveSummaryBadge.textContent = 'Pick a request above to trace the route';
+      liveSummaryBadge.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 w-fit';
+    });
+
+    // Wire Bottom Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.className = 'tab-btn px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition';
+        });
+        btn.className = 'tab-btn px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-sky-400 text-sky-300 bg-slate-900/70 transition';
+
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${target}`).classList.remove('hidden');
+      });
+    });
+
+    // Copy YAML using execCommand fallback for iFrames
+    document.getElementById('copyYamlBtn').addEventListener('click', () => {
+      const btn = document.getElementById('copyYamlBtn');
+      const textarea = document.createElement('textarea');
+      textarea.value = getPlainYaml();
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        btn.textContent = 'Copied!';
+        btn.classList.add('text-emerald-300', 'border-emerald-500/40');
+        setTimeout(() => {
+          btn.textContent = 'Copy YAML';
+          btn.classList.remove('text-emerald-300', 'border-emerald-500/40');
+        }, 1500);
+      } catch (e) {
+        btn.textContent = 'Copy failed';
+      }
+      document.body.removeChild(textarea);
+    });
+
+    // Initial Render
+    renderYaml(null);
+  </script>
+</body>
+</html>

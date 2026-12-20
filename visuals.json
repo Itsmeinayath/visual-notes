@@ -1,0 +1,16 @@
+[
+  {
+    "title": "Class 0: From Electricity to Operating Systems",
+    "subject": "OS",
+    "topic": "25CS411 • Binary & Hardware Control",
+    "path": "os/class_0_how_computers_operating_systems_work_25cs411.html",
+    "description": "Why computers only understand binary (0 & 1), an interactive 8-bit transistor switchboard, how an OS controls hardware, and the 13-week syllabus roadmap."
+  },
+  {
+    "title": "Kubernetes Ingress — Interactive Flow Visualizer",
+    "subject": "K8s",
+    "topic": "K6 • Networking & Traffic Routing",
+    "path": "k8s/kubernetes_ingress_interactive_visualizer.html",
+    "description": "Simulate HTTP requests and watch how DNS, LoadBalancer, Ingress Controller, rewrite-target rules, Services, and Pods route traffic inside a cluster."
+  }
+]
