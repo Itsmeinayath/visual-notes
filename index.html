@@ -110,20 +110,20 @@
     <!-- Controls: Subject Filter Tabs + Search -->
     <section aria-label="Filter and search visualizers" class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 min-w-0">
       <!-- Subject Filter Tabs -->
-      <div id="filterTabs" role="group" aria-label="Filter by subject" class="flex flex-wrap items-center gap-2 min-w-0">
-        <button type="button" data-subject="All" aria-pressed="true" class="filter-tab min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2 border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+      <div id="filterTabs" role="group" aria-label="Filter by subject" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 min-w-0">
+        <button type="button" data-subject="All" aria-pressed="true" class="filter-tab min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center justify-center sm:justify-start gap-2 border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
           <span>All</span>
           <span class="tab-count text-xs font-mono px-1.5 py-0.5 rounded-md bg-white/10">0</span>
         </button>
-        <button type="button" data-subject="OS" aria-pressed="false" class="filter-tab min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2 border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+        <button type="button" data-subject="OS" aria-pressed="false" class="filter-tab min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center justify-center sm:justify-start gap-2 border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
           <span>OS</span>
           <span class="tab-count text-xs font-mono px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400">0</span>
         </button>
-        <button type="button" data-subject="K8s" aria-pressed="false" class="filter-tab min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2 border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+        <button type="button" data-subject="K8s" aria-pressed="false" class="filter-tab min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center justify-center sm:justify-start gap-2 border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
           <span>K8s</span>
           <span class="tab-count text-xs font-mono px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400">0</span>
         </button>
-        <button type="button" data-subject="FSD" aria-pressed="false" class="filter-tab min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2 border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400">
+        <button type="button" data-subject="FSD" aria-pressed="false" class="filter-tab min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center justify-center sm:justify-start gap-2 border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400">
           <span>FSD</span>
           <span class="tab-count text-xs font-mono px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400">0</span>
         </button>
@@ -365,7 +365,7 @@
             countEl.textContent = String(counts[subject] ?? 0);
           }
 
-          btn.className = 'filter-tab min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2 border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400';
+          btn.className = 'filter-tab min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center justify-center sm:justify-start gap-2 border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400';
 
           if (isActive) {
             const activeStyle = subject === 'All'

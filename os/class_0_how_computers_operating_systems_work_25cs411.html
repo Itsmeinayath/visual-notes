@@ -11,10 +11,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
+    html,
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      max-width: 100%;
       background-color: #0b0f19;
       color: #e2e8f0;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
     .font-mono {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
@@ -25,36 +30,34 @@
     .flow-line {
       transition: stroke 0.25s ease, stroke-width 0.25s ease, opacity 0.25s ease;
     }
-    .glow-sky {
-      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.55));
+    .m-node {
+      transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
     }
-    .glow-emerald {
-      filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.55));
+    .m-arrow {
+      transition: color 0.25s ease;
     }
-    .glow-amber {
-      filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.55));
+    .glow-sky { filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.55)); }
+    .glow-emerald { filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.55)); }
+    .glow-amber { filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.55)); }
+    .glow-rose { filter: drop-shadow(0 0 10px rgba(248, 113, 113, 0.65)); }
+    .glow-purple { filter: drop-shadow(0 0 10px rgba(167, 139, 250, 0.55)); }
+    @keyframes dashMove { to { stroke-dashoffset: -24; } }
+    .animate-dash { animation: dashMove 1.1s linear infinite; }
+    @keyframes pulseDown {
+      0%, 100% { transform: translateY(0); opacity: 0.7; }
+      50% { transform: translateY(3px); opacity: 1; }
     }
-    .glow-rose {
-      filter: drop-shadow(0 0 10px rgba(248, 113, 113, 0.65));
-    }
-    .glow-purple {
-      filter: drop-shadow(0 0 10px rgba(167, 139, 250, 0.55));
-    }
-    @keyframes dashMove {
-      to { stroke-dashoffset: -24; }
-    }
-    .animate-dash {
-      animation: dashMove 1.1s linear infinite;
-    }
-    /* Custom range slider styling */
+    .m-arrow-active { animation: pulseDown 0.8s ease-in-out infinite; }
+    /* Touch-friendly range slider */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
       background: transparent;
       cursor: pointer;
+      height: 36px;
     }
     input[type="range"]::-webkit-slider-runnable-track {
-      height: 6px;
+      height: 8px;
       border-radius: 9999px;
       background: #1e293b;
       border: 1px solid #334155;
@@ -62,35 +65,52 @@
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      height: 18px;
-      width: 18px;
+      height: 24px;
+      width: 24px;
       border-radius: 9999px;
       background: #38bdf8;
       border: 2px solid #0f172a;
-      margin-top: -7px;
+      margin-top: -9px;
       box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
     }
-    ::-webkit-scrollbar {
-      height: 6px;
-      width: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0f172a;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #334155;
+    input[type="range"]::-moz-range-track {
+      height: 8px;
       border-radius: 9999px;
+      background: #1e293b;
+      border: 1px solid #334155;
     }
+    input[type="range"]::-moz-range-thumb {
+      height: 24px;
+      width: 24px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+    }
+    ::-webkit-scrollbar { height: 6px; width: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
   </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-7">
+<body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6 sm:space-y-7 min-w-0">
+
+    <!-- Top Back Link -->
+    <div class="flex items-center justify-between gap-3">
+      <a href="../index.html" class="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 -ml-2 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/70 transition">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"></path>
+        </svg>
+        All Visualizers
+      </a>
+      <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-sky-400 shrink-0">25CS411 • Class 0</span>
+    </div>
 
     <!-- ==================== 1. HEADER ==================== -->
-    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-800 pb-5">
-      <div>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400">
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-800 pb-5 min-w-0">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400 shrink-0" aria-hidden="true">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect>
               <rect x="9" y="9" width="6" height="6"></rect>
@@ -104,113 +124,137 @@
               <line x1="1" y1="14" x2="4" y2="14"></line>
             </svg>
           </span>
-          <h1 class="text-xl sm:text-2xl lg:text-[26px] font-bold tracking-tight text-white">
+          <h1 class="text-xl sm:text-2xl lg:text-[26px] font-bold tracking-tight text-white break-words">
             Class 0: From Electricity to Operating Systems
           </h1>
-          <span class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-sky-400">
-            25CS411 • Interactive Visualizer
-          </span>
         </div>
-        <p class="text-sm text-slate-400 mt-1.5">
+        <p class="text-sm text-slate-400 mt-2 leading-relaxed">
           Why machines only understand Binary (0 &amp; 1), how an Operating System controls hardware, and your 13-week roadmap.
         </p>
       </div>
-      <!-- Right-Side Summary Pill -->
-      <div class="flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-4 py-2.5 text-xs shrink-0 w-fit">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0 animate-pulse"></span>
-        <span class="text-emerald-200 font-medium">
+      <!-- Summary Pill -->
+      <div class="flex items-start sm:items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-4 py-2.5 text-sm shrink-0">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-1.5 sm:mt-0 animate-pulse" aria-hidden="true"></span>
+        <span class="text-emerald-200 font-medium leading-snug">
           <strong class="text-emerald-300 font-mono">8 Hours/Week</strong> (4 Theory + 4 Lab) • <strong class="text-emerald-300 font-mono">6 Credits</strong>
         </span>
       </div>
     </header>
 
-    <!-- Quick Jump Navigation for Classroom Projector -->
-    <nav class="flex flex-wrap items-center gap-2 text-xs">
-      <span class="text-slate-500 font-semibold uppercase tracking-wider mr-1">Jump to:</span>
-      <a href="#module-binary" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-sky-300 font-medium transition">
-        1. Why Binary (0 &amp; 1)?
+    <!-- Quick Jump Navigation -->
+    <nav class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2" aria-label="Jump to section">
+      <a href="#module-binary" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-sky-300 text-sm font-medium inline-flex items-center justify-center sm:justify-start text-center transition">
+        1. Why Binary?
       </a>
-      <a href="#module-switchboard" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-emerald-300 font-medium transition">
-        2. 8-Bit Transistor Switchboard
+      <a href="#module-switchboard" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-emerald-300 text-sm font-medium inline-flex items-center justify-center sm:justify-start text-center transition">
+        2. 8-Bit Switchboard
       </a>
-      <a href="#module-os-flow" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-amber-300 font-medium transition">
-        3. How an OS Controls Hardware
+      <a href="#module-os-flow" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-amber-300 text-sm font-medium inline-flex items-center justify-center sm:justify-start text-center transition">
+        3. OS Controls HW
       </a>
-      <a href="#module-roadmap" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-purple-300 font-medium transition">
-        4. 13-Week Syllabus &amp; Career
+      <a href="#module-roadmap" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-purple-300 text-sm font-medium inline-flex items-center justify-center sm:justify-start text-center transition">
+        4. 13-Week Roadmap
       </a>
     </nav>
 
     <!-- ==================== 2. MODULE 1: WHY ONLY BINARY? ==================== -->
-    <section id="module-binary" class="space-y-4">
+    <section id="module-binary" class="space-y-4 min-w-0">
       <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
         <div>
           <div class="text-xs font-mono uppercase tracking-wider text-sky-400">Module 1 • Inside the Silicon Chip</div>
           <h2 class="text-lg sm:text-xl font-bold text-white mt-0.5">Why Do Computers Only Understand Binary (0 &amp; 1)?</h2>
         </div>
-        <p class="text-xs text-slate-400 max-w-md">
-          Computers run on electricity, not magic. Drag the <strong class="text-slate-200">Electrical Noise</strong> slider in both modes to see why engineers chose 2 states instead of 10.
+        <p class="text-sm text-slate-400 max-w-md leading-relaxed">
+          Drag the <strong class="text-slate-200">Electrical Noise</strong> slider in both modes to see why engineers chose 2 states instead of 10.
         </p>
       </div>
 
       <!-- Controls Bar -->
-      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start lg:items-center min-w-0">
         <!-- Mode Switcher -->
-        <div class="lg:col-span-5 flex flex-col gap-1.5">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Signal Encoding Mode</span>
+        <div class="lg:col-span-5 flex flex-col gap-2 min-w-0">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Signal Encoding Mode</span>
           <div class="grid grid-cols-2 gap-2 p-1 bg-slate-950 rounded-xl border border-slate-800">
-            <button id="btnModeBinary" class="px-3 py-2 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">
-              Binary (2 States: 0V / 5V)
+            <button id="btnModeBinary" type="button" class="min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition leading-tight">
+              Binary (0V / 5V)
             </button>
-            <button id="btnModeDecimal" class="px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition">
-              Decimal (10 States: 0–9)
+            <button id="btnModeDecimal" type="button" class="min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition leading-tight">
+              Decimal (0–9)
             </button>
           </div>
         </div>
 
         <!-- Heat / Electrical Noise Slider -->
-        <div class="lg:col-span-4 flex flex-col gap-1.5">
+        <div class="lg:col-span-4 flex flex-col gap-1 min-w-0">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Heat / Electrical Noise</span>
-            <span id="noiseValueLabel" class="text-xs font-mono font-bold text-amber-400">25%</span>
+            <label for="noiseSlider" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Heat / Noise</label>
+            <span id="noiseValueLabel" class="text-sm font-mono font-bold text-amber-400">25%</span>
           </div>
           <input id="noiseSlider" type="range" min="0" max="100" value="25" class="w-full" />
-          <div class="flex justify-between text-[10px] font-mono text-slate-500">
-            <span>0% (Ideal)</span>
-            <span>50% (Warm CPU)</span>
-            <span>100% (Extreme)</span>
+          <div class="flex justify-between text-xs font-mono text-slate-400">
+            <span>0% Ideal</span>
+            <span>50% Warm</span>
+            <span>100% Max</span>
           </div>
         </div>
 
         <!-- Signal Input Selector -->
-        <div class="lg:col-span-3 flex flex-col gap-1.5">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Send Signal Value</span>
-          <div id="signalButtonsContainer" class="flex flex-wrap gap-1.5">
-            <!-- Populated dynamically by JS -->
-          </div>
+        <div class="lg:col-span-3 flex flex-col gap-2 min-w-0">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Send Signal Value</span>
+          <div id="signalButtonsContainer" class="grid grid-cols-2 gap-2"></div>
         </div>
       </div>
 
-      <!-- Live SVG Chip & Voltage Waveform -->
-      <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 sm:p-4 overflow-x-auto">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
-          <div class="flex items-center gap-2 text-xs font-mono text-slate-300">
-            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-            <span id="chipModeTitle">Binary Transistor Gate: 2 Wide Safe Bands (0V–2V = 0, 3V–5V = 1)</span>
+      <!-- Chip & Waveform Panel -->
+      <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-3 min-w-0">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-0.5">
+          <div class="flex items-start sm:items-center gap-2 text-xs sm:text-sm font-mono text-slate-300 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0 mt-1.5 sm:mt-0" aria-hidden="true"></span>
+            <span id="chipModeTitle" class="break-words">Binary Gate: 2 Wide Safe Bands (0V–2V = 0, 3V–5V = 1)</span>
           </div>
-          <div id="signalStatusPill" class="px-3 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">
+          <div id="signalStatusPill" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-mono font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 w-fit shrink-0">
             RELIABLE • Sent 1 → Read 1
           </div>
         </div>
 
-        <svg id="chipSvg" viewBox="0 0 1060 320" class="w-full min-w-[740px] h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+        <!-- MOBILE STACKED VIEW (< 768px) -->
+        <div class="block md:hidden space-y-3">
+          <!-- Compact Transistor Card -->
+          <div id="m-transistor-card" class="rounded-2xl border-2 border-emerald-500/70 bg-slate-950/90 p-4 flex items-center gap-4">
+            <div id="m-transistor-led" class="w-16 h-16 rounded-full bg-emerald-950 border-2 border-emerald-400 flex items-center justify-center shrink-0">
+              <span id="m-transistor-symbol" class="text-3xl font-mono font-extrabold text-emerald-200">1</span>
+            </div>
+            <div class="min-w-0 space-y-0.5">
+              <div class="text-xs font-mono uppercase tracking-wider text-sky-400">Silicon Transistor</div>
+              <div id="m-transistor-state" class="text-base font-mono font-bold text-emerald-400">SWITCH ON</div>
+              <div id="m-transistor-volt" class="text-sm font-mono text-slate-300">~4.50V</div>
+              <div id="m-transistor-analogy" class="text-xs text-slate-400 pt-0.5">Like a Light Switch (ON / OFF)</div>
+            </div>
+          </div>
+
+          <!-- Fluid Mobile Oscilloscope SVG (No horizontal scroll!) -->
+          <div class="rounded-2xl border border-slate-700 bg-[#0b1120] p-2.5">
+            <svg id="mobileChipSvg" viewBox="0 0 360 190" class="w-full h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+              <text x="4" y="20" fill="#94a3b8" font-size="11" font-family="JetBrains Mono, monospace">5V</text>
+              <text x="4" y="96" fill="#94a3b8" font-size="11" font-family="JetBrains Mono, monospace">2.5</text>
+              <text x="4" y="170" fill="#94a3b8" font-size="11" font-family="JetBrains Mono, monospace">0V</text>
+              <g id="mVoltageBandsGroup"></g>
+              <line id="mTargetVoltageLine" x1="34" y1="30" x2="352" y2="30" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.65" />
+              <path id="mVoltageWavePath" d="" fill="none" stroke="#34d399" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+              <circle id="mWaveTipDot" cx="350" cy="30" r="5" fill="#34d399" stroke="#ffffff" stroke-width="1.5" />
+              <text id="mLiveVoltageReadout" x="352" y="185" text-anchor="end" fill="#cbd5e1" font-size="10.5" font-weight="600" font-family="JetBrains Mono, monospace">Live: 4.50V</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- DESKTOP COMBINED SVG (>= 768px) -->
+        <svg id="chipSvg" viewBox="0 0 1060 320" class="hidden md:block w-full h-auto select-none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <pattern id="chipGrid" width="24" height="24" patternUnits="userSpaceOnUse">
               <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1e293b" stroke-width="0.6" />
             </pattern>
           </defs>
 
-          <!-- Canvas BG -->
           <rect x="0" y="0" width="1060" height="320" rx="14" fill="#0d1322" />
           <rect x="0" y="0" width="1060" height="320" rx="14" fill="url(#chipGrid)" opacity="0.5" />
 
@@ -220,11 +264,9 @@
             <rect x="16" y="14" width="238" height="24" rx="6" fill="#1e293b" />
             <text x="135" y="30" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">SILICON CPU TRANSISTOR</text>
 
-            <!-- Chip Pins -->
             <line x1="28" y1="138" x2="72" y2="138" stroke="#64748b" stroke-width="3" />
             <line x1="198" y1="138" x2="242" y2="138" stroke="#64748b" stroke-width="3" />
 
-            <!-- Transistor Body -->
             <rect id="transistorBody" x="72" y="76" width="126" height="124" rx="16" fill="#0f172a" stroke="#34d399" stroke-width="2.5" class="node-box glow-emerald" />
             <circle id="transistorLed" cx="135" cy="118" r="22" fill="#064e3b" stroke="#34d399" stroke-width="2.5" />
             <text id="transistorSymbol" x="135" y="126" text-anchor="middle" fill="#a7f3d0" font-size="22" font-weight="800" font-family="JetBrains Mono, monospace">1</text>
@@ -232,7 +274,6 @@
             <text id="transistorStateText" x="135" y="168" text-anchor="middle" fill="#34d399" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">SWITCH ON</text>
             <text id="transistorVoltText" x="135" y="185" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="JetBrains Mono, monospace">~5.00V</text>
 
-            <!-- Analogy Caption -->
             <rect x="16" y="218" width="238" height="40" rx="8" fill="#0b0f19" stroke="#1e293b" stroke-width="1" />
             <text id="transistorAnalogy1" x="135" y="235" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="600">Like a Light Switch (ON / OFF)</text>
             <text id="transistorAnalogy2" x="135" y="250" text-anchor="middle" fill="#64748b" font-size="9.5">Zero confusion even with heat!</text>
@@ -241,25 +282,13 @@
           <!-- RIGHT: Live Voltage Waveform Oscilloscope -->
           <g transform="translate(316, 24)">
             <rect x="0" y="0" width="720" height="272" rx="14" fill="#0b1120" stroke="#334155" stroke-width="1.6" />
-
-            <!-- Y-Axis Labels (0V to 5V) -->
             <text x="14" y="34" fill="#94a3b8" font-size="10.5" font-family="JetBrains Mono, monospace">5.0V</text>
             <text x="14" y="140" fill="#94a3b8" font-size="10.5" font-family="JetBrains Mono, monospace">2.5V</text>
             <text x="14" y="246" fill="#94a3b8" font-size="10.5" font-family="JetBrains Mono, monospace">0.0V</text>
-
-            <!-- Threshold Bands Group (Populated dynamically for Binary or Decimal) -->
             <g id="voltageBandsGroup"></g>
-
-            <!-- Target Voltage Reference Line -->
             <line id="targetVoltageLine" x1="54" y1="50" x2="698" y2="50" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="5 5" opacity="0.6" />
-
-            <!-- Live Animated Waveform Path -->
             <path id="voltageWavePath" d="" fill="none" stroke="#34d399" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
-
-            <!-- Current Sample Dot at Right Edge -->
             <circle id="waveTipDot" cx="696" cy="50" r="5.5" fill="#34d399" stroke="#ffffff" stroke-width="1.8" />
-
-            <!-- Bottom Axis Caption -->
             <text x="56" y="264" fill="#64748b" font-size="10" font-family="JetBrains Mono, monospace">TIME (nanoseconds inside CPU wire) →</text>
             <text id="liveVoltageReadout" x="696" y="264" text-anchor="end" fill="#cbd5e1" font-size="10.5" font-weight="600" font-family="JetBrains Mono, monospace">Live Voltage: 4.82V</text>
           </g>
@@ -267,44 +296,41 @@
       </div>
 
       <!-- Interactive 8-Bit Transistor Switchboard (1 Byte) -->
-      <div id="module-switchboard" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <div>
+      <div id="module-switchboard" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 min-w-0">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 min-w-0">
+          <div class="min-w-0">
             <div class="text-xs font-mono uppercase tracking-wider text-emerald-400">Interactive Lab • 8 Bits = 1 Byte</div>
-            <h3 class="text-base font-bold text-white mt-0.5">8-Bit Transistor Switchboard: How 0s &amp; 1s Become Letters</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Click any transistor switch below to flip it ON (5V = 1) or OFF (0V = 0), or type any letter!</p>
+            <h3 class="text-base sm:text-lg font-bold text-white mt-0.5">8-Bit Transistor Switchboard</h3>
+            <p class="text-sm text-slate-400 mt-0.5 leading-relaxed">Tap any switch to flip it ON (5V = 1) or OFF (0V = 0), or type any letter!</p>
           </div>
 
-          <!-- Presets & 1-Char Input -->
           <div class="flex flex-wrap items-center gap-2">
-            <button data-ascii="65" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">Letter 'A' (65)</button>
-            <button data-ascii="79" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition">Letter 'O' (79)</button>
-            <button data-ascii="83" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">Letter 'S' (83)</button>
-            <button data-ascii="42" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-purple-300 border border-slate-700 transition">Number 42</button>
-            <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1">
-              <span class="text-[11px] text-slate-400">Type 1 char:</span>
-              <input id="charInput" type="text" maxlength="1" value="A" aria-label="Type a single character" class="w-7 text-center bg-slate-800 text-white font-mono font-bold text-sm rounded border border-slate-600 focus:outline-none focus:border-sky-400" />
+            <button type="button" data-ascii="65" class="preset-btn min-h-[40px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-mono bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">'A' (65)</button>
+            <button type="button" data-ascii="79" class="preset-btn min-h-[40px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-mono bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition">'O' (79)</button>
+            <button type="button" data-ascii="83" class="preset-btn min-h-[40px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-mono bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">'S' (83)</button>
+            <button type="button" data-ascii="42" class="preset-btn min-h-[40px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-mono bg-slate-800 hover:bg-slate-700 text-purple-300 border border-slate-700 transition">42 ('*')</button>
+            <div class="flex items-center gap-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-1 min-h-[42px]">
+              <label for="charInput" class="text-xs text-slate-400">1 char:</label>
+              <input id="charInput" type="text" maxlength="1" value="A" aria-label="Type a single character" class="w-10 h-8 text-center bg-slate-800 text-white font-mono font-bold text-base sm:text-sm rounded-lg border border-slate-600 focus:outline-none focus:border-sky-400" />
             </div>
           </div>
         </div>
 
         <!-- 8 Clickable Switches -->
-        <div id="switchboardGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
-          <!-- Populated by JS -->
-        </div>
+        <div id="switchboardGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-2 sm:gap-2.5"></div>
 
         <!-- Live Byte Output Readout -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 flex items-center justify-between">
-            <span class="text-xs text-slate-400">Binary (1 Byte)</span>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5 flex items-center justify-between gap-2">
+            <span class="text-sm text-slate-400">Binary (1 Byte)</span>
             <span id="byteBinaryOut" class="text-base font-mono font-bold text-emerald-400 tracking-wider">01000001</span>
           </div>
-          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 flex items-center justify-between">
-            <span class="text-xs text-slate-400">Decimal (ASCII Code)</span>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5 flex items-center justify-between gap-2">
+            <span class="text-sm text-slate-400">Decimal (ASCII)</span>
             <span id="byteDecimalOut" class="text-base font-mono font-bold text-sky-400">65</span>
           </div>
-          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 flex items-center justify-between">
-            <span class="text-xs text-slate-400">Character on Screen</span>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5 flex items-center justify-between gap-2">
+            <span class="text-sm text-slate-400">Character</span>
             <span id="byteCharOut" class="text-lg font-mono font-extrabold text-amber-300">'A'</span>
           </div>
         </div>
@@ -312,42 +338,138 @@
     </section>
 
     <!-- ==================== 3. MODULE 2: HOW AN OS CONTROLS YOUR DEVICE ==================== -->
-    <section id="module-os-flow" class="space-y-4 pt-2">
+    <section id="module-os-flow" class="space-y-4 pt-2 min-w-0">
       <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
         <div>
           <div class="text-xs font-mono uppercase tracking-wider text-amber-400">Module 2 • Live Architecture Flow</div>
           <h2 class="text-lg sm:text-xl font-bold text-white mt-0.5">How an Operating System Controls Your Device</h2>
         </div>
-        <p class="text-xs text-slate-400 max-w-md">
-          Click an app action below to watch how the OS protects hardware, shares CPU/RAM, and translates taps into Binary <code class="text-sky-300">0</code>s &amp; <code class="text-sky-300">1</code>s.
+        <p class="text-sm text-slate-400 max-w-md leading-relaxed">
+          Tap an app action below to watch how the OS protects hardware, shares CPU/RAM, and translates taps into Binary <code class="text-sky-300">0</code>s &amp; <code class="text-sky-300">1</code>s.
         </p>
       </div>
 
       <!-- Action Buttons Bar -->
-      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 mr-1">Simulate App Action:</span>
-          <button data-action="spotify" class="os-action-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 transition active:scale-95">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Simulate App Action</span>
+          <button id="osResetBtn" type="button" class="min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+            Reset
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap gap-2">
+          <button type="button" data-action="spotify" class="os-action-btn min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 transition active:scale-[0.98]">
             🎵 Play Spotify
           </button>
-          <button data-action="snapchat" class="os-action-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition active:scale-95">
+          <button type="button" data-action="snapchat" class="os-action-btn min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition active:scale-[0.98]">
             📸 Open Snapchat Camera
           </button>
-          <button data-action="multitask" class="os-action-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition active:scale-95">
+          <button type="button" data-action="multitask" class="os-action-btn min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition active:scale-[0.98]">
             📱 Multitask: Insta + Spotify + YT
           </button>
-          <button data-action="no-os" class="os-action-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 transition active:scale-95">
+          <button type="button" data-action="no-os" class="os-action-btn min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 transition active:scale-[0.98]">
             💥 Run WITHOUT OS
           </button>
         </div>
-        <button id="osResetBtn" class="px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
-          Reset
-        </button>
       </div>
 
-      <!-- Large Interactive SVG Architecture Diagram -->
-      <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-2 sm:p-4 overflow-x-auto">
-        <svg id="osFlowSvg" viewBox="0 0 1100 480" class="w-full min-w-[780px] h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Live Summary Banner -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-900/70 border border-slate-800 rounded-2xl px-4 py-3 min-w-0">
+        <div class="flex items-center gap-2 text-sm font-semibold text-white shrink-0">
+          <span class="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true"></span>
+          Live Execution Trace
+        </div>
+        <span id="osTraceSummary" class="text-xs sm:text-sm font-mono px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 break-words">
+          Tap an app action above to watch the OS in action
+        </span>
+      </div>
+
+      <!-- ==================== MOBILE VERTICAL OS STACK (< 768px) ==================== -->
+      <div id="mobileOsFlow" class="block md:hidden bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-2.5 min-w-0" aria-label="Mobile vertical OS architecture diagram">
+        <!-- Layer 1: Apps -->
+        <div class="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 px-1">1. User Applications</div>
+        <div class="grid grid-cols-2 gap-2">
+          <div id="m-app-yt" class="m-node rounded-xl border border-slate-700 bg-slate-800/70 p-3">
+            <div class="text-sm font-bold text-white">▶ YouTube</div>
+            <div class="text-xs text-slate-400 mt-0.5">Video App</div>
+          </div>
+          <div id="m-app-insta" class="m-node rounded-xl border border-slate-700 bg-slate-800/70 p-3">
+            <div class="text-sm font-bold text-white">📷 Instagram</div>
+            <div class="text-xs text-slate-400 mt-0.5">Reels &amp; Feed</div>
+          </div>
+          <div id="m-app-spotify" class="m-node rounded-xl border border-slate-700 bg-slate-800/70 p-3">
+            <div class="text-sm font-bold text-white">🎵 Spotify</div>
+            <div class="text-xs text-slate-400 mt-0.5">Music App</div>
+          </div>
+          <div id="m-app-snapchat" class="m-node rounded-xl border border-slate-700 bg-slate-800/70 p-3">
+            <div class="text-sm font-bold text-white">👻 Snapchat</div>
+            <div class="text-xs text-slate-400 mt-0.5">Camera App</div>
+          </div>
+        </div>
+
+        <!-- Arrow 1 -->
+        <div id="m-os-arr-1" class="m-arrow flex flex-col items-center justify-center py-0.5 text-slate-500">
+          <div class="w-0.5 h-3 bg-current rounded-full"></div>
+          <svg class="w-4 h-4 -mt-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </div>
+
+        <!-- Layer 2: Operating System Kernel -->
+        <div id="m-os-container" class="m-node rounded-2xl border-2 border-dashed border-slate-600 bg-slate-950/75 p-3 space-y-2">
+          <div id="m-os-title" class="text-xs font-mono font-bold uppercase tracking-wider text-sky-400 text-center pb-0.5">
+            2. OS Kernel (The Controller)
+          </div>
+          <div id="m-os-process" class="m-node rounded-xl border border-slate-700 bg-slate-900 p-3">
+            <div class="text-sm font-bold text-white">⚙️ Process Manager</div>
+            <div class="text-xs text-slate-400 mt-0.5">Shares CPU time fairly across open apps</div>
+          </div>
+          <div id="m-os-memory" class="m-node rounded-xl border border-slate-700 bg-slate-900 p-3">
+            <div class="text-sm font-bold text-white">🧠 Memory (RAM) Manager</div>
+            <div class="text-xs text-slate-400 mt-0.5">Gives each app isolated RAM space</div>
+          </div>
+          <div id="m-os-security" class="m-node rounded-xl border border-slate-700 bg-slate-900 p-3">
+            <div class="text-sm font-bold text-white">🛡️ Security &amp; Permissions</div>
+            <div class="text-xs text-slate-400 mt-0.5">Checks if an app may use hardware</div>
+          </div>
+          <div id="m-os-drivers" class="m-node rounded-xl border border-slate-700 bg-slate-900 p-3">
+            <div class="text-sm font-bold text-white">🔌 Device Drivers</div>
+            <div class="text-xs font-mono text-sky-300 mt-0.5">App requests → 01011001 signals</div>
+          </div>
+        </div>
+
+        <!-- Arrow 2 -->
+        <div id="m-os-arr-2" class="m-arrow flex flex-col items-center justify-center py-0.5 text-slate-500">
+          <div class="w-0.5 h-3 bg-current rounded-full"></div>
+          <svg class="w-4 h-4 -mt-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </div>
+
+        <!-- Layer 3: Hardware -->
+        <div class="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 px-1">3. Physical Hardware</div>
+        <div class="grid grid-cols-2 gap-2">
+          <div id="m-hw-cpu" class="m-node rounded-xl border border-slate-700 bg-slate-800/70 p-3">
+            <div class="text-sm font-bold text-white">⚡ CPU Chip</div>
+            <div class="text-xs font-mono text-slate-400 mt-0.5">0 &amp; 1 logic</div>
+          </div>
+          <div id="m-hw-ram" class="m-node rounded-xl border border-slate-700 bg-slate-800/70 p-3">
+            <div class="text-sm font-bold text-white">📊 RAM</div>
+            <div class="text-xs text-slate-400 mt-0.5">8GB–16GB live</div>
+          </div>
+          <div id="m-hw-ssd" class="m-node rounded-xl border border-slate-700 bg-slate-800/70 p-3">
+            <div class="text-sm font-bold text-white">💾 SSD Storage</div>
+            <div class="text-xs text-slate-400 mt-0.5">Saved files</div>
+          </div>
+          <div id="m-hw-io" class="m-node rounded-xl border border-slate-700 bg-slate-800/70 p-3">
+            <div class="text-sm font-bold text-white">🔊 Cam &amp; Spkr</div>
+            <div class="text-xs text-slate-400 mt-0.5">I/O hardware</div>
+          </div>
+        </div>
+
+        <!-- Mobile Status Badge -->
+        <div id="m-os-status-badge" class="hidden rounded-xl border px-3.5 py-2.5 text-center text-sm font-mono font-bold"></div>
+      </div>
+
+      <!-- ==================== DESKTOP SVG ARCHITECTURE DIAGRAM (>= 768px) ==================== -->
+      <div class="hidden md:block bg-slate-900/60 border border-slate-800 rounded-2xl p-4">
+        <svg id="osFlowSvg" viewBox="0 0 1100 480" class="w-full h-auto select-none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <marker id="arrSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569" />
@@ -369,124 +491,99 @@
             </pattern>
           </defs>
 
-          <!-- Background -->
           <rect x="0" y="0" width="1100" height="480" rx="14" fill="#0d1322" />
           <rect x="0" y="0" width="1100" height="480" rx="14" fill="url(#osGrid)" opacity="0.55" />
 
-          <!-- Column Headers -->
           <text x="122" y="30" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">1. USER APPLICATIONS</text>
           <text x="530" y="30" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">2. OPERATING SYSTEM (THE CONTROLLER)</text>
           <text x="955" y="30" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">3. PHYSICAL HARDWARE</text>
 
-          <!-- MIDDLE CONTAINER: OPERATING SYSTEM -->
           <g id="osContainerBox" class="node-box">
             <rect x="348" y="44" width="364" height="408" rx="18" fill="#0f172a" fill-opacity="0.85" stroke="#334155" stroke-width="2" stroke-dasharray="7 5" />
             <rect x="372" y="56" width="316" height="26" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1" />
             <text id="osContainerTitle" x="530" y="73" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">LINUX / WINDOWS / ANDROID KERNEL</text>
           </g>
 
-          <!-- ==================== CONNECTION PATHS ==================== -->
-          <!-- Apps -> OS Subsystems -->
           <path id="path-yt-proc" class="flow-line" d="M 218 98 C 280 98, 290 132, 378 132" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrSlate)" />
           <path id="path-insta-mem" class="flow-line" d="M 218 194 C 280 194, 290 218, 378 218" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrSlate)" />
           <path id="path-spot-proc" class="flow-line" d="M 218 290 C 285 290, 295 142, 378 142" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrSlate)" />
           <path id="path-snap-sec" class="flow-line" d="M 218 386 C 285 386, 295 304, 378 304" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrSlate)" />
-
-          <!-- Internal OS Subsystem Links -> Device Drivers -->
           <path id="path-proc-drv" class="flow-line" d="M 530 164 L 530 356" stroke="#334155" stroke-width="1.8" stroke-dasharray="4 4" fill="none" />
           <path id="path-sec-drv" class="flow-line" d="M 530 334 L 530 356" stroke="#334155" stroke-width="1.8" stroke-dasharray="4 4" fill="none" />
-
-          <!-- OS Subsystems -> Hardware -->
           <path id="path-proc-cpu" class="flow-line" d="M 682 132 C 755 132, 765 98, 848 98" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrSlate)" />
           <path id="path-mem-ram" class="flow-line" d="M 682 218 C 755 218, 765 194, 848 194" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrSlate)" />
           <path id="path-drv-ssd" class="flow-line" d="M 682 380 C 755 380, 765 290, 848 290" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrSlate)" />
           <path id="path-drv-io" class="flow-line" d="M 682 396 C 755 396, 765 386, 848 386" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrSlate)" />
-
-          <!-- Direct Bypass Path (Run WITHOUT OS - Hidden until triggered) -->
           <path id="path-no-os-crash" class="flow-line" d="M 218 290 C 420 468, 660 468, 848 386" stroke="#f87171" stroke-width="3" stroke-dasharray="7 5" opacity="0" fill="none" marker-end="url(#arrRose)" />
 
-          <!-- ==================== LEFT COLUMN: USER APPS ==================== -->
           <g id="app-yt" class="node-box">
             <rect x="28" y="64" width="190" height="68" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.8" />
             <text x="44" y="92" fill="#f8fafc" font-size="13" font-weight="700">▶ YouTube</text>
             <text x="44" y="112" fill="#94a3b8" font-size="10.5">Video Streaming App</text>
           </g>
-
           <g id="app-insta" class="node-box">
             <rect x="28" y="160" width="190" height="68" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.8" />
             <text x="44" y="188" fill="#f8fafc" font-size="13" font-weight="700">📷 Instagram</text>
             <text x="44" y="208" fill="#94a3b8" font-size="10.5">Reels &amp; Feed App</text>
           </g>
-
           <g id="app-spotify" class="node-box">
             <rect x="28" y="256" width="190" height="68" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.8" />
             <text x="44" y="284" fill="#f8fafc" font-size="13" font-weight="700">🎵 Spotify</text>
             <text x="44" y="304" fill="#94a3b8" font-size="10.5">Background Music App</text>
           </g>
-
           <g id="app-snapchat" class="node-box">
             <rect x="28" y="352" width="190" height="68" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.8" />
             <text x="44" y="380" fill="#f8fafc" font-size="13" font-weight="700">👻 Snapchat</text>
             <text x="44" y="400" fill="#94a3b8" font-size="10.5">Camera &amp; Chat App</text>
           </g>
 
-          <!-- ==================== MIDDLE COLUMN: OS SUBSYSTEMS ==================== -->
           <g id="os-process" class="node-box">
             <rect x="378" y="98" width="304" height="66" rx="12" fill="#172033" stroke="#475569" stroke-width="1.8" />
             <text x="394" y="124" fill="#f8fafc" font-size="12.5" font-weight="700">⚙️ Process Manager (CPU Scheduler)</text>
             <text x="394" y="144" fill="#94a3b8" font-size="10.2">Shares CPU time fairly across open apps</text>
           </g>
-
           <g id="os-memory" class="node-box">
             <rect x="378" y="184" width="304" height="66" rx="12" fill="#172033" stroke="#475569" stroke-width="1.8" />
             <text x="394" y="210" fill="#f8fafc" font-size="12.5" font-weight="700">🧠 Memory (RAM) Manager</text>
             <text x="394" y="230" fill="#94a3b8" font-size="10.2">Gives each app isolated RAM space safely</text>
           </g>
-
           <g id="os-security" class="node-box">
             <rect x="378" y="270" width="304" height="66" rx="12" fill="#172033" stroke="#475569" stroke-width="1.8" />
             <text x="394" y="296" fill="#f8fafc" font-size="12.5" font-weight="700">🛡️ Security &amp; Permissions Gate</text>
             <text x="394" y="316" fill="#94a3b8" font-size="10.2">Verifies: "Is this app allowed to touch hardware?"</text>
           </g>
-
           <g id="os-drivers" class="node-box">
             <rect x="378" y="356" width="304" height="72" rx="12" fill="#172033" stroke="#475569" stroke-width="1.8" />
             <text x="394" y="382" fill="#f8fafc" font-size="12.5" font-weight="700">🔌 Device Drivers (Binary Translator)</text>
             <text x="394" y="401" fill="#38bdf8" font-size="10.2" font-family="JetBrains Mono, monospace">Translates app requests → 01011001 signals</text>
           </g>
 
-          <!-- ==================== RIGHT COLUMN: PHYSICAL HARDWARE ==================== -->
           <g id="hw-cpu" class="node-box">
             <rect x="848" y="64" width="218" height="68" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.8" />
             <text x="864" y="92" fill="#f8fafc" font-size="13" font-weight="700">⚡ CPU Silicon Chip</text>
             <text x="864" y="112" fill="#94a3b8" font-size="10.2" font-family="JetBrains Mono, monospace">Executes 0 &amp; 1 instructions</text>
           </g>
-
           <g id="hw-ram" class="node-box">
             <rect x="848" y="160" width="218" height="68" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.8" />
             <text x="864" y="188" fill="#f8fafc" font-size="13" font-weight="700">📊 RAM (Main Memory)</text>
             <text x="864" y="208" fill="#94a3b8" font-size="10.2">Active workspace (8GB–16GB)</text>
           </g>
-
           <g id="hw-ssd" class="node-box">
             <rect x="848" y="256" width="218" height="68" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.8" />
             <text x="864" y="284" fill="#f8fafc" font-size="13" font-weight="700">💾 SSD Storage</text>
             <text x="864" y="304" fill="#94a3b8" font-size="10.2">Permanent files &amp; apps</text>
           </g>
-
           <g id="hw-io" class="node-box">
             <rect x="848" y="352" width="218" height="68" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.8" />
             <text x="864" y="380" fill="#f8fafc" font-size="13" font-weight="700">🔊 Camera &amp; Speaker</text>
             <text x="864" y="400" fill="#94a3b8" font-size="10.2">Input / Output Hardware</text>
           </g>
 
-          <!-- Floating Status Pill -->
           <g id="osStatusBadge" opacity="0" transform="translate(415, 434)">
             <rect id="osStatusRect" x="0" y="0" width="230" height="28" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="1.5" />
             <text id="osStatusText" x="115" y="18" text-anchor="middle" fill="#a7f3d0" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">SUCCESS</text>
           </g>
 
-          <!-- Animated Signal Packet -->
           <g id="osPacket" opacity="0">
             <circle id="osPacketHalo" r="14" fill="#38bdf8" opacity="0.25" />
             <circle id="osPacketCore" r="7" fill="#38bdf8" stroke="#ffffff" stroke-width="2" />
@@ -499,133 +596,120 @@
       </div>
 
       <!-- 4-Step Live Execution Trace Cards -->
-      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3.5">
-          <h3 class="text-sm font-semibold text-white flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-            Live Execution Trace
-          </h3>
-          <span id="osTraceSummary" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 w-fit">
-            Click an app action above to watch the OS in action
-          </span>
-        </div>
-
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 min-w-0">
+        <h3 class="text-base font-bold text-white mb-3.5">Step-by-Step Execution</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div data-os-step="1" class="os-step-card rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 transition">
-            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Step 1</div>
-            <div class="text-xs font-bold text-slate-200 mt-0.5">User App Request</div>
-            <p class="os-step-desc text-[11.5px] text-slate-400 mt-1 leading-relaxed">An app asks the Operating System to play audio, open the camera, or use CPU/RAM.</p>
+            <div class="text-xs font-mono uppercase tracking-wider text-slate-400">Step 1</div>
+            <div class="text-sm font-bold text-slate-100 mt-1">User App Request</div>
+            <p class="os-step-desc text-sm text-slate-300 mt-1.5 leading-relaxed">An app asks the Operating System to play audio, open the camera, or use CPU/RAM.</p>
           </div>
           <div data-os-step="2" class="os-step-card rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 transition">
-            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Step 2</div>
-            <div class="text-xs font-bold text-slate-200 mt-0.5">OS Decision &amp; Protection</div>
-            <p class="os-step-desc text-[11.5px] text-slate-400 mt-1 leading-relaxed">The OS checks permissions, allocates RAM, and schedules fair CPU time.</p>
+            <div class="text-xs font-mono uppercase tracking-wider text-slate-400">Step 2</div>
+            <div class="text-sm font-bold text-slate-100 mt-1">OS Decision &amp; Protection</div>
+            <p class="os-step-desc text-sm text-slate-300 mt-1.5 leading-relaxed">The OS checks permissions, allocates RAM, and schedules fair CPU time.</p>
           </div>
           <div data-os-step="3" class="os-step-card rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 transition">
-            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Step 3</div>
-            <div class="text-xs font-bold text-slate-200 mt-0.5">Driver Translation to 0 &amp; 1</div>
-            <p class="os-step-desc text-[11.5px] text-slate-400 mt-1 leading-relaxed">Device Drivers translate the request into electrical binary signals (<code class="text-sky-300">010101</code>).</p>
+            <div class="text-xs font-mono uppercase tracking-wider text-slate-400">Step 3</div>
+            <div class="text-sm font-bold text-slate-100 mt-1">Driver Translation</div>
+            <p class="os-step-desc text-sm text-slate-300 mt-1.5 leading-relaxed">Device Drivers translate the request into binary signals (<code class="text-sky-300">010101</code>).</p>
           </div>
           <div data-os-step="4" class="os-step-card rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 transition">
-            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Step 4</div>
-            <div class="text-xs font-bold text-slate-200 mt-0.5">Hardware Action</div>
-            <p class="os-step-desc text-[11.5px] text-slate-400 mt-1 leading-relaxed">Physical hardware (CPU, RAM, Speaker, Camera) executes safely without crashing.</p>
+            <div class="text-xs font-mono uppercase tracking-wider text-slate-400">Step 4</div>
+            <div class="text-sm font-bold text-slate-100 mt-1">Hardware Action</div>
+            <p class="os-step-desc text-sm text-slate-300 mt-1.5 leading-relaxed">Physical hardware executes safely without crashing.</p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- ==================== 4. BOTTOM REFERENCE TABS ==================== -->
-    <section id="module-roadmap" class="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden">
-      <div class="flex flex-wrap border-b border-slate-800 bg-slate-950/60">
-        <button data-ref-tab="syllabus" class="ref-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-sky-400 text-sky-300 bg-slate-900/70 transition">
-          13-Week Syllabus Roadmap (25CS411)
+    <section id="module-roadmap" class="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden min-w-0">
+      <div class="flex flex-col sm:flex-row sm:flex-wrap border-b border-slate-800 bg-slate-950/60">
+        <button type="button" data-ref-tab="syllabus" class="ref-tab-btn min-h-[44px] px-4 py-3 text-left sm:text-center text-sm font-semibold border-b-2 border-sky-400 text-sky-300 bg-slate-900/70 transition">
+          13-Week Syllabus (25CS411)
         </button>
-        <button data-ref-tab="hardware" class="ref-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">
+        <button type="button" data-ref-tab="hardware" class="ref-tab-btn min-h-[44px] px-4 py-3 text-left sm:text-center text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">
           CPU vs. RAM vs. Storage
         </button>
-        <button data-ref-tab="career" class="ref-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">
-          Why OS Matters for Your Career
+        <button type="button" data-ref-tab="career" class="ref-tab-btn min-h-[44px] px-4 py-3 text-left sm:text-center text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">
+          Why OS Matters for Career
         </button>
       </div>
 
-      <div class="p-4 sm:p-5">
+      <div class="p-4 sm:p-5 min-w-0">
         <!-- TAB 1: 13-WEEK SYLLABUS ROADMAP -->
         <div id="ref-panel-syllabus" class="ref-panel space-y-4">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <!-- Phase 1 -->
-            <div class="rounded-xl border border-sky-500/30 bg-sky-500/5 p-4 flex flex-col justify-between">
+            <div class="rounded-xl border border-sky-500/30 bg-sky-500/5 p-4 flex flex-col justify-between gap-3">
               <div>
                 <div class="flex items-center justify-between mb-2">
-                  <span class="text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">Phase 1</span>
+                  <span class="text-xs font-mono font-bold uppercase px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">Phase 1</span>
                   <span class="text-xs font-mono text-slate-400">Weeks 1 – 6</span>
                 </div>
-                <h4 class="text-sm font-bold text-white mb-1.5">Core OS &amp; Exam Math</h4>
-                <p class="text-xs text-slate-300 leading-relaxed">
+                <h4 class="text-base font-bold text-white mb-1.5">Core OS &amp; Exam Math</h4>
+                <p class="text-sm text-slate-300 leading-relaxed">
                   OS Intro, Booting, Dual Mode, Memory Management (Paging, Segmentation, FIFO &amp; LRU), File Systems, Processes, CPU Scheduling (FCFS, SJF, Round Robin), Semaphores, Deadlocks, I/O &amp; DMA.
                 </p>
               </div>
-              <div class="mt-3 pt-2.5 border-t border-sky-500/20 text-[11px] font-mono text-sky-300">
+              <div class="pt-2.5 border-t border-sky-500/20 text-xs font-mono text-sky-300">
                 Focus: Diagrams + Step-by-step Numericals
               </div>
             </div>
 
-            <!-- Phase 2 -->
-            <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 flex flex-col justify-between">
+            <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 flex flex-col justify-between gap-3">
               <div>
                 <div class="flex items-center justify-between mb-2">
-                  <span class="text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Phase 2</span>
+                  <span class="text-xs font-mono font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Phase 2</span>
                   <span class="text-xs font-mono text-slate-400">Weeks 7 – 11</span>
                 </div>
-                <h4 class="text-sm font-bold text-white mb-1.5">Linux Admin &amp; Shell Scripting</h4>
-                <p class="text-xs text-slate-300 leading-relaxed">
+                <h4 class="text-base font-bold text-white mb-1.5">Linux Admin &amp; Shell Scripting</h4>
+                <p class="text-sm text-slate-300 leading-relaxed">
                   Disk Partitions, LVM, RAID, Networking &amp; Security, User &amp; Group Permissions (<code class="text-emerald-200">chmod</code>, <code class="text-emerald-200">useradd</code>), Linux CLI (<code class="text-emerald-200">grep</code>, pipes), Bash Shell Scripting &amp; Cron Automation.
                 </p>
               </div>
-              <div class="mt-3 pt-2.5 border-t border-emerald-500/20 text-[11px] font-mono text-emerald-300">
+              <div class="pt-2.5 border-t border-emerald-500/20 text-xs font-mono text-emerald-300">
                 Focus: Hands-on Terminal + Working Bash Scripts
               </div>
             </div>
 
-            <!-- Phase 3 -->
-            <div class="rounded-xl border border-purple-500/30 bg-purple-500/5 p-4 flex flex-col justify-between">
+            <div class="rounded-xl border border-purple-500/30 bg-purple-500/5 p-4 flex flex-col justify-between gap-3">
               <div>
                 <div class="flex items-center justify-between mb-2">
-                  <span class="text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">Phase 3</span>
+                  <span class="text-xs font-mono font-bold uppercase px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">Phase 3</span>
                   <span class="text-xs font-mono text-slate-400">Weeks 12 – 13</span>
                 </div>
-                <h4 class="text-sm font-bold text-white mb-1.5">Modern, RTOS &amp; Cloud OS</h4>
-                <p class="text-xs text-slate-300 leading-relaxed">
-                  Performance Tuning, Multicore &amp; Multithreading, Energy-Efficient OS (Battery optimization), Real-Time OS (RTOS), <code class="text-purple-200">perf</code> CPU Profiling, Chrome OS / Google Fuchsia, Microservices &amp; Containers.
+                <h4 class="text-base font-bold text-white mb-1.5">Modern, RTOS &amp; Cloud OS</h4>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                  Performance Tuning, Multicore &amp; Multithreading, Energy-Efficient OS, Real-Time OS (RTOS), <code class="text-purple-200">perf</code> CPU Profiling, Chrome OS / Google Fuchsia, Microservices &amp; Containers.
                 </p>
               </div>
-              <div class="mt-3 pt-2.5 border-t border-purple-500/20 text-[11px] font-mono text-purple-300">
+              <div class="pt-2.5 border-t border-purple-500/20 text-xs font-mono text-purple-300">
                 Focus: Real-World Architecture &amp; Profiling
               </div>
             </div>
           </div>
 
-          <!-- Marks Breakdown Bar -->
-          <div class="rounded-xl bg-slate-950 border border-slate-800 p-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Assessment &amp; Marks Breakdown (100 Marks Total)</span>
-              <span class="text-xs font-mono text-amber-300">CIE 50 + SEE 50 = 100 Marks</span>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Marks Breakdown (100 Total)</span>
+              <span class="text-xs font-mono text-amber-300">CIE 50 + SEE 50 = 100</span>
             </div>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
-              <div class="rounded-lg bg-slate-900/90 border border-slate-800 p-3">
-                <div class="font-bold text-sky-300 mb-1.5">CIE — 50 Marks (Average of 5 Assessments)</div>
-                <div class="flex flex-wrap gap-1.5 font-mono text-[11px]">
-                  <span class="px-2 py-1 rounded bg-slate-800 text-slate-200">CIE-1 Theory (Wk 4)</span>
-                  <span class="px-2 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">CIE-2 Lab (Wk 7)</span>
-                  <span class="px-2 py-1 rounded bg-slate-800 text-slate-200">CIE-3 Theory (Wk 10)</span>
-                  <span class="px-2 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">CIE-4 Lab (Wk 13)</span>
-                  <span class="px-2 py-1 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30">CIE-5 Portfolio (Wk 1–13)</span>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-sm">
+              <div class="rounded-lg bg-slate-900/90 border border-slate-800 p-3.5 space-y-2">
+                <div class="font-bold text-sky-300">CIE — 50 Marks (5 Assessments)</div>
+                <div class="flex flex-wrap gap-2 font-mono text-xs">
+                  <span class="px-2.5 py-1 rounded bg-slate-800 text-slate-200">CIE-1 Theory (Wk 4)</span>
+                  <span class="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">CIE-2 Lab (Wk 7)</span>
+                  <span class="px-2.5 py-1 rounded bg-slate-800 text-slate-200">CIE-3 Theory (Wk 10)</span>
+                  <span class="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">CIE-4 Lab (Wk 13)</span>
+                  <span class="px-2.5 py-1 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30">CIE-5 Portfolio (Wk 1–13)</span>
                 </div>
               </div>
-              <div class="rounded-lg bg-slate-900/90 border border-slate-800 p-3 flex flex-col justify-center">
-                <div class="font-bold text-amber-300 mb-1">SEE — 50 Marks (Semester End Theory Exam)</div>
-                <p class="text-slate-300 text-xs">
-                  Duration: <strong class="text-white font-mono">90 Minutes</strong> • Minimum to Pass: <strong class="text-emerald-300 font-mono">20 / 50 Marks</strong>. Heavy on diagrams (Dual Mode, Process States) &amp; numericals (FCFS, Round Robin, FIFO/LRU).
+              <div class="rounded-lg bg-slate-900/90 border border-slate-800 p-3.5 flex flex-col justify-center gap-1">
+                <div class="font-bold text-amber-300">SEE — 50 Marks (Theory Exam)</div>
+                <p class="text-slate-300 text-sm leading-relaxed">
+                  Duration: <strong class="text-white font-mono">90 min</strong> • Pass: <strong class="text-emerald-300 font-mono">20 / 50</strong>. Heavy on diagrams &amp; numericals (FCFS, Round Robin, FIFO/LRU).
                 </p>
               </div>
             </div>
@@ -637,29 +721,27 @@
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div class="rounded-xl border border-sky-500/25 bg-sky-500/5 p-4 space-y-2">
               <div class="text-xs font-mono font-bold text-sky-400">⚡ CPU (PROCESSOR)</div>
-              <h4 class="text-sm font-bold text-white">Kitchen Analogy: The Chef</h4>
-              <p class="text-xs text-slate-300 leading-relaxed">
-                The brain that executes binary instructions and does all calculations—one step at a time, billions of times per second.
+              <h4 class="text-base font-bold text-white">Analogy: The Chef</h4>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                The brain that executes binary instructions and does all calculations—billions of times per second.
               </p>
-              <div class="text-[11px] font-mono text-slate-400 pt-1">Volatility: N/A (Processes data) • e.g., Intel i5 / Snapdragon</div>
+              <div class="text-xs font-mono text-slate-400 pt-1">Processes data • e.g., Intel i5 / Snapdragon</div>
             </div>
-
             <div class="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4 space-y-2">
               <div class="text-xs font-mono font-bold text-emerald-400">📊 RAM (MAIN MEMORY)</div>
-              <h4 class="text-sm font-bold text-white">Kitchen Analogy: Kitchen Counter</h4>
-              <p class="text-xs text-slate-300 leading-relaxed">
-                Temporary fast workspace holding currently open apps (Spotify, Insta, VS Code). Bigger counter = smoother multitasking.
+              <h4 class="text-base font-bold text-white">Analogy: Kitchen Counter</h4>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Temporary fast workspace holding currently open apps. Bigger counter = smoother multitasking.
               </p>
-              <div class="text-[11px] font-mono text-amber-300 pt-1">Volatility: VOLATILE (Clears on power off) • 8 GB / 16 GB</div>
+              <div class="text-xs font-mono text-amber-300 pt-1">VOLATILE (clears on power off) • 8–16 GB</div>
             </div>
-
             <div class="rounded-xl border border-purple-500/25 bg-purple-500/5 p-4 space-y-2">
               <div class="text-xs font-mono font-bold text-purple-400">💾 STORAGE (SSD / HDD)</div>
-              <h4 class="text-sm font-bold text-white">Kitchen Analogy: Fridge &amp; Pantry</h4>
-              <p class="text-xs text-slate-300 leading-relaxed">
-                Long-term permanent cabinet where your OS, installed apps, photos, and videos stay saved even when the power is turned off.
+              <h4 class="text-base font-bold text-white">Analogy: Fridge &amp; Pantry</h4>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Permanent cabinet where your OS, installed apps, photos, and videos stay saved when power is off.
               </p>
-              <div class="text-[11px] font-mono text-emerald-300 pt-1">Volatility: NON-VOLATILE (Permanent) • 512 GB / 1 TB</div>
+              <div class="text-xs font-mono text-emerald-300 pt-1">NON-VOLATILE (permanent) • 512 GB – 1 TB</div>
             </div>
           </div>
         </div>
@@ -667,25 +749,25 @@
         <!-- TAB 3: WHY OS MATTERS FOR YOUR CAREER -->
         <div id="ref-panel-career" class="ref-panel hidden">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-1.5">
-              <div class="text-xs font-mono font-bold text-sky-400">🐧 Linux Admin</div>
-              <p class="text-xs text-slate-300 leading-relaxed">Over 90% of the world's web servers run on Linux. Mastering CLI, users, and permissions is day-one job currency.</p>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-1.5">
+              <div class="text-sm font-mono font-bold text-sky-400">🐧 Linux Admin</div>
+              <p class="text-sm text-slate-300 leading-relaxed">Over 90% of web servers run on Linux. CLI, users, and permissions are day-one skills.</p>
             </div>
-            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-1.5">
-              <div class="text-xs font-mono font-bold text-emerald-400">☁️ Cloud (AWS / GCP)</div>
-              <p class="text-xs text-slate-300 leading-relaxed">Every cloud VM (EC2, Compute Engine) is built directly on OS Virtualization, storage volumes, and networking.</p>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-1.5">
+              <div class="text-sm font-mono font-bold text-emerald-400">☁️ Cloud</div>
+              <p class="text-sm text-slate-300 leading-relaxed">Every cloud VM (AWS, GCP) runs on OS virtualization, storage volumes, and networking.</p>
             </div>
-            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-1.5">
-              <div class="text-xs font-mono font-bold text-purple-400">🐳 DevOps &amp; K8s</div>
-              <p class="text-xs text-slate-300 leading-relaxed">Docker containers, Kubernetes pods, and CI/CD pipelines rely heavily on Linux kernel isolation and Bash automation.</p>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-1.5">
+              <div class="text-sm font-mono font-bold text-purple-400">🐳 DevOps &amp; K8s</div>
+              <p class="text-sm text-slate-300 leading-relaxed">Docker, Kubernetes pods, and CI/CD rely on Linux kernel isolation and Bash automation.</p>
             </div>
-            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-1.5">
-              <div class="text-xs font-mono font-bold text-amber-400">⚙️ Backend Eng</div>
-              <p class="text-xs text-slate-300 leading-relaxed">Understanding threads, deadlocks, sockets, and memory leaks is what separates junior coders from senior engineers.</p>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-1.5">
+              <div class="text-sm font-mono font-bold text-amber-400">⚙️ Backend Eng</div>
+              <p class="text-sm text-slate-300 leading-relaxed">Threads, deadlocks, sockets, and memory leaks separate junior coders from senior engineers.</p>
             </div>
-            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-1.5">
-              <div class="text-xs font-mono font-bold text-rose-400">🛡️ Cybersecurity</div>
-              <p class="text-xs text-slate-300 leading-relaxed">Privilege escalation, Dual Mode security, file permissions, and system calls are the core of ethical hacking &amp; defense.</p>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-1.5">
+              <div class="text-sm font-mono font-bold text-rose-400">🛡️ Cybersecurity</div>
+              <p class="text-sm text-slate-300 leading-relaxed">Privilege escalation, Dual Mode security, and syscalls form the core of defense &amp; hacking.</p>
             </div>
           </div>
         </div>
@@ -694,14 +776,13 @@
 
   </div>
 
-  <!-- ==================== INTERACTIVE SCRIPT ==================== -->
   <script>
     // =========================================================================
     // MODULE 1: BINARY VS DECIMAL SILICON NOISE SIMULATOR
     // =========================================================================
-    let signalMode = 'binary'; // 'binary' | 'decimal'
-    let noiseLevel = 25;       // 0 to 100
-    let targetValue = 1;       // 0-1 in binary, 0-9 in decimal
+    let signalMode = 'binary';
+    let noiseLevel = 25;
+    let targetValue = 1;
 
     const btnModeBinary = document.getElementById('btnModeBinary');
     const btnModeDecimal = document.getElementById('btnModeDecimal');
@@ -710,13 +791,13 @@
     const signalButtonsContainer = document.getElementById('signalButtonsContainer');
     const chipModeTitle = document.getElementById('chipModeTitle');
     const signalStatusPill = document.getElementById('signalStatusPill');
+
+    // Desktop SVG elements
     const voltageBandsGroup = document.getElementById('voltageBandsGroup');
     const targetVoltageLine = document.getElementById('targetVoltageLine');
     const voltageWavePath = document.getElementById('voltageWavePath');
     const waveTipDot = document.getElementById('waveTipDot');
     const liveVoltageReadout = document.getElementById('liveVoltageReadout');
-
-    // Transistor visual elements
     const transistorBody = document.getElementById('transistorBody');
     const transistorLed = document.getElementById('transistorLed');
     const transistorSymbol = document.getElementById('transistorSymbol');
@@ -725,24 +806,38 @@
     const transistorAnalogy1 = document.getElementById('transistorAnalogy1');
     const transistorAnalogy2 = document.getElementById('transistorAnalogy2');
 
-    // Graph geometry: Y goes from 24 (5.0V) to 244 (0.0V) -> height = 220px
-    const GRAPH_X_START = 56;
-    const GRAPH_X_END = 696;
-    const GRAPH_Y_TOP = 24;
-    const GRAPH_Y_BOTTOM = 244;
+    // Mobile elements
+    const mVoltageBandsGroup = document.getElementById('mVoltageBandsGroup');
+    const mTargetVoltageLine = document.getElementById('mTargetVoltageLine');
+    const mVoltageWavePath = document.getElementById('mVoltageWavePath');
+    const mWaveTipDot = document.getElementById('mWaveTipDot');
+    const mLiveVoltageReadout = document.getElementById('mLiveVoltageReadout');
+    const mTransistorCard = document.getElementById('m-transistor-card');
+    const mTransistorLed = document.getElementById('m-transistor-led');
+    const mTransistorSymbol = document.getElementById('m-transistor-symbol');
+    const mTransistorState = document.getElementById('m-transistor-state');
+    const mTransistorVolt = document.getElementById('m-transistor-volt');
+    const mTransistorAnalogy = document.getElementById('m-transistor-analogy');
+
+    // Desktop graph geometry
+    const GRAPH_X_START = 56, GRAPH_X_END = 696, GRAPH_Y_TOP = 24, GRAPH_Y_BOTTOM = 244;
     const GRAPH_HEIGHT = GRAPH_Y_BOTTOM - GRAPH_Y_TOP;
 
+    // Mobile graph geometry
+    const M_X_START = 34, M_X_END = 352, M_Y_TOP = 12, M_Y_BOTTOM = 170;
+    const M_HEIGHT = M_Y_BOTTOM - M_Y_TOP;
+
     function voltageToY(v) {
-      const clamped = Math.max(0, Math.min(5, v));
-      return GRAPH_Y_BOTTOM - (clamped / 5) * GRAPH_HEIGHT;
+      return GRAPH_Y_BOTTOM - (Math.max(0, Math.min(5, v)) / 5) * GRAPH_HEIGHT;
+    }
+    function mVoltageToY(v) {
+      return M_Y_BOTTOM - (Math.max(0, Math.min(5, v)) / 5) * M_HEIGHT;
     }
 
     function getTargetVoltage() {
-      if (signalMode === 'binary') {
-        return targetValue === 1 ? 4.5 : 0.5;
-      }
-      // Decimal: 10 bands from 0.0V to 5.0V (each band = 0.5V, center at digit*0.5 + 0.25)
-      return targetValue * 0.5 + 0.25;
+      return signalMode === 'binary'
+        ? (targetValue === 1 ? 4.5 : 0.5)
+        : (targetValue * 0.5 + 0.25);
     }
 
     function decodeVoltage(v) {
@@ -750,7 +845,7 @@
       if (signalMode === 'binary') {
         if (clamped >= 3.0) return 1;
         if (clamped <= 2.0) return 0;
-        return '?'; // Dead zone (2V - 3V)
+        return '?';
       }
       return Math.min(9, Math.floor(clamped / 0.5));
     }
@@ -758,13 +853,15 @@
     function renderSignalButtons() {
       signalButtonsContainer.innerHTML = '';
       if (signalMode === 'binary') {
-        [0, 1].forEach(val => {
+        signalButtonsContainer.className = 'grid grid-cols-2 gap-2';
+        [0, 1].forEach((val) => {
           const btn = document.createElement('button');
+          btn.type = 'button';
           const active = targetValue === val;
-          btn.textContent = val === 0 ? '0 (0V OFF)' : '1 (5V ON)';
+          btn.textContent = val === 0 ? '0 (0V)' : '1 (5V)';
           btn.className = active
-            ? 'px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 transition'
-            : 'px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-slate-950 text-slate-400 hover:text-white border border-slate-800 transition';
+            ? 'min-h-[42px] px-3 py-2 rounded-xl text-sm font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 transition'
+            : 'min-h-[42px] px-3 py-2 rounded-xl text-sm font-mono font-medium bg-slate-950 text-slate-400 hover:text-white border border-slate-800 transition';
           btn.addEventListener('click', () => {
             targetValue = val;
             renderSignalButtons();
@@ -773,13 +870,15 @@
           signalButtonsContainer.appendChild(btn);
         });
       } else {
+        signalButtonsContainer.className = 'grid grid-cols-5 gap-1.5';
         for (let d = 0; d <= 9; d++) {
           const btn = document.createElement('button');
+          btn.type = 'button';
           const active = targetValue === d;
           btn.textContent = String(d);
           btn.className = active
-            ? 'w-7 h-7 rounded-lg text-xs font-mono font-bold bg-amber-500/25 text-amber-300 border border-amber-500/50 transition'
-            : 'w-7 h-7 rounded-lg text-xs font-mono font-medium bg-slate-950 text-slate-400 hover:text-white border border-slate-800 transition';
+            ? 'min-h-[40px] rounded-xl text-sm font-mono font-bold bg-amber-500/25 text-amber-300 border border-amber-500/50 transition'
+            : 'min-h-[40px] rounded-xl text-sm font-mono font-medium bg-slate-950 text-slate-400 hover:text-white border border-slate-800 transition';
           btn.addEventListener('click', () => {
             targetValue = d;
             renderSignalButtons();
@@ -790,120 +889,67 @@
       }
     }
 
-    function renderVoltageBands() {
-      voltageBandsGroup.innerHTML = '';
+    function renderBandsInto(group, x0, x1, mapY, compact) {
+      group.innerHTML = '';
       const ns = 'http://www.w3.org/2000/svg';
+      const mk = (tag, attrs, text) => {
+        const el = document.createElementNS(ns, tag);
+        Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+        if (text !== undefined) el.textContent = text;
+        return el;
+      };
 
       if (signalMode === 'binary') {
-        // ON Band (3V - 5V)
-        const onRect = document.createElementNS(ns, 'rect');
-        onRect.setAttribute('x', GRAPH_X_START);
-        onRect.setAttribute('y', voltageToY(5));
-        onRect.setAttribute('width', GRAPH_X_END - GRAPH_X_START);
-        onRect.setAttribute('height', voltageToY(3) - voltageToY(5));
-        onRect.setAttribute('fill', '#10b981');
-        onRect.setAttribute('fill-opacity', '0.10');
-        voltageBandsGroup.appendChild(onRect);
+        group.appendChild(mk('rect', { x: x0, y: mapY(5), width: x1 - x0, height: mapY(3) - mapY(5), fill: '#10b981', 'fill-opacity': '0.12' }));
+        group.appendChild(mk('text', { x: x0 + 6, y: mapY(4.25), fill: '#34d399', 'font-size': compact ? '10.5' : '10.5', 'font-weight': '700', 'font-family': 'JetBrains Mono, monospace' }, compact ? 'SAFE "1" (3–5V)' : 'SAFE BAND "1" (ON: 3.0V – 5.0V)'));
 
-        const onLbl = document.createElementNS(ns, 'text');
-        onLbl.setAttribute('x', GRAPH_X_START + 8);
-        onLbl.setAttribute('y', voltageToY(4.4));
-        onLbl.setAttribute('fill', '#34d399');
-        onLbl.setAttribute('font-size', '10.5');
-        onLbl.setAttribute('font-weight', '700');
-        onLbl.setAttribute('font-family', 'JetBrains Mono, monospace');
-        onLbl.textContent = 'SAFE BAND "1" (ON: 3.0V – 5.0V)';
-        voltageBandsGroup.appendChild(onLbl);
+        group.appendChild(mk('rect', { x: x0, y: mapY(3), width: x1 - x0, height: mapY(2) - mapY(3), fill: '#f59e0b', 'fill-opacity': '0.08' }));
+        group.appendChild(mk('text', { x: x0 + 6, y: mapY(2.38), fill: '#94a3b8', 'font-size': compact ? '9.5' : '9.5', 'font-family': 'JetBrains Mono, monospace' }, compact ? 'BUFFER (2–3V)' : 'BUFFER ZONE (2.0V – 3.0V)'));
 
-        // Buffer Zone (2V - 3V)
-        const midRect = document.createElementNS(ns, 'rect');
-        midRect.setAttribute('x', GRAPH_X_START);
-        midRect.setAttribute('y', voltageToY(3));
-        midRect.setAttribute('width', GRAPH_X_END - GRAPH_X_START);
-        midRect.setAttribute('height', voltageToY(2) - voltageToY(3));
-        midRect.setAttribute('fill', '#f59e0b');
-        midRect.setAttribute('fill-opacity', '0.07');
-        voltageBandsGroup.appendChild(midRect);
-
-        const midLbl = document.createElementNS(ns, 'text');
-        midLbl.setAttribute('x', GRAPH_X_START + 8);
-        midLbl.setAttribute('y', voltageToY(2.42));
-        midLbl.setAttribute('fill', '#94a3b8');
-        midLbl.setAttribute('font-size', '9.5');
-        midLbl.setAttribute('font-family', 'JetBrains Mono, monospace');
-        midLbl.textContent = 'BUFFER ZONE (2.0V – 3.0V)';
-        voltageBandsGroup.appendChild(midLbl);
-
-        // OFF Band (0V - 2V)
-        const offRect = document.createElementNS(ns, 'rect');
-        offRect.setAttribute('x', GRAPH_X_START);
-        offRect.setAttribute('y', voltageToY(2));
-        offRect.setAttribute('width', GRAPH_X_END - GRAPH_X_START);
-        offRect.setAttribute('height', voltageToY(0) - voltageToY(2));
-        offRect.setAttribute('fill', '#38bdf8');
-        offRect.setAttribute('fill-opacity', '0.08');
-        voltageBandsGroup.appendChild(offRect);
-
-        const offLbl = document.createElementNS(ns, 'text');
-        offLbl.setAttribute('x', GRAPH_X_START + 8);
-        offLbl.setAttribute('y', voltageToY(0.4));
-        offLbl.setAttribute('fill', '#38bdf8');
-        offLbl.setAttribute('font-size', '10.5');
-        offLbl.setAttribute('font-weight', '700');
-        offLbl.setAttribute('font-family', 'JetBrains Mono, monospace');
-        offLbl.textContent = 'SAFE BAND "0" (OFF: 0.0V – 2.0V)';
-        voltageBandsGroup.appendChild(offLbl);
+        group.appendChild(mk('rect', { x: x0, y: mapY(2), width: x1 - x0, height: mapY(0) - mapY(2), fill: '#38bdf8', 'fill-opacity': '0.10' }));
+        group.appendChild(mk('text', { x: x0 + 6, y: mapY(0.55), fill: '#38bdf8', 'font-size': compact ? '10.5' : '10.5', 'font-weight': '700', 'font-family': 'JetBrains Mono, monospace' }, compact ? 'SAFE "0" (0–2V)' : 'SAFE BAND "0" (OFF: 0.0V – 2.0V)'));
       } else {
-        // Decimal Mode: 10 tiny 0.5V bands
         for (let d = 0; d < 10; d++) {
-          const yTop = voltageToY((d + 1) * 0.5);
-          const yBot = voltageToY(d * 0.5);
-
-          const rect = document.createElementNS(ns, 'rect');
-          rect.setAttribute('x', GRAPH_X_START);
-          rect.setAttribute('y', yTop);
-          rect.setAttribute('width', GRAPH_X_END - GRAPH_X_START);
-          rect.setAttribute('height', yBot - yTop);
-          rect.setAttribute('fill', d % 2 === 0 ? '#1e293b' : '#0f172a');
-          rect.setAttribute('fill-opacity', '0.55');
-          rect.setAttribute('stroke', '#334155');
-          rect.setAttribute('stroke-width', '0.6');
-          voltageBandsGroup.appendChild(rect);
-
-          const lbl = document.createElementNS(ns, 'text');
-          lbl.setAttribute('x', GRAPH_X_START + 6);
-          lbl.setAttribute('y', (yTop + yBot) / 2 + 3.5);
-          lbl.setAttribute('fill', '#94a3b8');
-          lbl.setAttribute('font-size', '9');
-          lbl.setAttribute('font-family', 'JetBrains Mono, monospace');
-          lbl.textContent = `Digit ${d} (${(d * 0.5).toFixed(1)}V–${((d + 1) * 0.5).toFixed(1)}V)`;
-          voltageBandsGroup.appendChild(lbl);
+          const yTop = mapY((d + 1) * 0.5);
+          const yBot = mapY(d * 0.5);
+          group.appendChild(mk('rect', { x: x0, y: yTop, width: x1 - x0, height: yBot - yTop, fill: d % 2 === 0 ? '#1e293b' : '#0f172a', 'fill-opacity': '0.6', stroke: '#334155', 'stroke-width': '0.6' }));
+          group.appendChild(mk('text', { x: x0 + 6, y: (yTop + yBot) / 2 + 3.5, fill: '#94a3b8', 'font-size': compact ? '8.5' : '9', 'font-family': 'JetBrains Mono, monospace' }, compact ? `d=${d}` : `Digit ${d} (${(d * 0.5).toFixed(1)}V–${((d + 1) * 0.5).toFixed(1)}V)`));
         }
       }
+    }
+
+    function renderVoltageBands() {
+      renderBandsInto(voltageBandsGroup, GRAPH_X_START, GRAPH_X_END, voltageToY, false);
+      renderBandsInto(mVoltageBandsGroup, M_X_START, M_X_END, mVoltageToY, true);
     }
 
     function updateTargetLine() {
       const y = voltageToY(getTargetVoltage());
       targetVoltageLine.setAttribute('y1', y);
       targetVoltageLine.setAttribute('y2', y);
+      const my = mVoltageToY(getTargetVoltage());
+      mTargetVoltageLine.setAttribute('y1', my);
+      mTargetVoltageLine.setAttribute('y2', my);
     }
 
     function switchSignalMode(mode) {
       signalMode = mode;
       if (mode === 'binary') {
         targetValue = 1;
-        btnModeBinary.className = 'px-3 py-2 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition';
-        btnModeDecimal.className = 'px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition';
-        chipModeTitle.textContent = 'Binary Transistor Gate: 2 Wide Safe Bands (0V–2V = 0, 3V–5V = 1)';
+        btnModeBinary.className = 'min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition leading-tight';
+        btnModeDecimal.className = 'min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition leading-tight';
+        chipModeTitle.textContent = 'Binary Gate: 2 Wide Safe Bands (0V–2V = 0, 3V–5V = 1)';
         transistorAnalogy1.textContent = 'Like a Light Switch (ON / OFF)';
         transistorAnalogy2.textContent = 'Zero confusion even with heat!';
+        mTransistorAnalogy.textContent = 'Like a Light Switch (ON / OFF)';
       } else {
         targetValue = 4;
-        btnModeDecimal.className = 'px-3 py-2 rounded-lg text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 transition';
-        btnModeBinary.className = 'px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition';
-        chipModeTitle.textContent = 'Decimal Gate: 10 Tiny 0.5V Bands — Even Small Noise Corrupts Data!';
+        btnModeDecimal.className = 'min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 transition leading-tight';
+        btnModeBinary.className = 'min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition leading-tight';
+        chipModeTitle.textContent = 'Decimal Gate: 10 Tiny 0.5V Bands — Small Noise Corrupts Data!';
         transistorAnalogy1.textContent = 'Like a 10-Step Fan Dimmer';
         transistorAnalogy2.textContent = 'Tiny voltage jitter = wrong digit!';
+        mTransistorAnalogy.textContent = 'Like a 10-Step Dimmer — jitter breaks digits!';
       }
       renderSignalButtons();
       renderVoltageBands();
@@ -917,14 +963,12 @@
       noiseValueLabel.textContent = `${noiseLevel}%`;
     });
 
-    // Live Oscilloscope Animation Loop
     const waveSamples = new Array(80).fill(4.5);
     let wavePhase = 0;
 
     function animateWaveform() {
       wavePhase += 0.22;
       const baseV = getTargetVoltage();
-      // Noise amplitude: 0% -> 0V, 100% -> +/-1.85V
       const amp = (noiseLevel / 100) * 1.85;
       const jitter = (Math.sin(wavePhase * 1.7) * 0.55 + Math.cos(wavePhase * 3.9) * 0.45) * amp;
       const currentV = Math.max(0.05, Math.min(4.95, baseV + jitter));
@@ -932,42 +976,72 @@
       waveSamples.shift();
       waveSamples.push(currentV);
 
+      // Desktop path
       const stepX = (GRAPH_X_END - GRAPH_X_START) / (waveSamples.length - 1);
       let d = '';
+      // Mobile path
+      const mStepX = (M_X_END - M_X_START) / (waveSamples.length - 1);
+      let md = '';
+
       for (let i = 0; i < waveSamples.length; i++) {
         const x = GRAPH_X_START + i * stepX;
         const y = voltageToY(waveSamples[i]);
         d += (i === 0 ? `M ${x.toFixed(1)} ${y.toFixed(1)}` : ` L ${x.toFixed(1)} ${y.toFixed(1)}`);
-      }
-      voltageWavePath.setAttribute('d', d);
 
-      const tipY = voltageToY(currentV);
-      waveTipDot.setAttribute('cy', tipY);
+        const mx = M_X_START + i * mStepX;
+        const my = mVoltageToY(waveSamples[i]);
+        md += (i === 0 ? `M ${mx.toFixed(1)} ${my.toFixed(1)}` : ` L ${mx.toFixed(1)} ${my.toFixed(1)}`);
+      }
+
+      voltageWavePath.setAttribute('d', d);
+      waveTipDot.setAttribute('cy', voltageToY(currentV));
       liveVoltageReadout.textContent = `Live Voltage: ${currentV.toFixed(2)}V`;
 
-      // Decode & Update Status Pill + Transistor Visual
+      mVoltageWavePath.setAttribute('d', md);
+      mWaveTipDot.setAttribute('cy', mVoltageToY(currentV));
+      mLiveVoltageReadout.textContent = `Live: ${currentV.toFixed(2)}V`;
+
       const decoded = decodeVoltage(currentV);
       const isReliable = decoded === targetValue;
+      const stateLabel = isReliable
+        ? (signalMode === 'binary' ? (decoded === 1 ? 'SWITCH ON' : 'SWITCH OFF') : `READ DIGIT ${decoded}`)
+        : 'SIGNAL ERROR!';
 
       if (isReliable) {
+        const isZeroBinary = targetValue === 0 && signalMode === 'binary';
         voltageWavePath.setAttribute('stroke', '#34d399');
         waveTipDot.setAttribute('fill', '#34d399');
+        mVoltageWavePath.setAttribute('stroke', '#34d399');
+        mWaveTipDot.setAttribute('fill', '#34d399');
+
         signalStatusPill.textContent = `RELIABLE • Sent ${targetValue} → Read ${decoded}`;
-        signalStatusPill.className = 'px-3 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300';
+        signalStatusPill.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-mono font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 w-fit shrink-0';
 
         transistorBody.setAttribute('stroke', '#34d399');
         transistorBody.setAttribute('class', 'node-box glow-emerald');
-        transistorLed.setAttribute('fill', targetValue === 0 && signalMode === 'binary' ? '#0c4a6e' : '#064e3b');
-        transistorLed.setAttribute('stroke', targetValue === 0 && signalMode === 'binary' ? '#38bdf8' : '#34d399');
+        transistorLed.setAttribute('fill', isZeroBinary ? '#0c4a6e' : '#064e3b');
+        transistorLed.setAttribute('stroke', isZeroBinary ? '#38bdf8' : '#34d399');
         transistorSymbol.textContent = String(decoded);
-        transistorSymbol.setAttribute('fill', targetValue === 0 && signalMode === 'binary' ? '#bae6fd' : '#a7f3d0');
-        transistorStateText.textContent = signalMode === 'binary' ? (decoded === 1 ? 'SWITCH ON' : 'SWITCH OFF') : `READ DIGIT ${decoded}`;
+        transistorSymbol.setAttribute('fill', isZeroBinary ? '#bae6fd' : '#a7f3d0');
+        transistorStateText.textContent = stateLabel;
         transistorStateText.setAttribute('fill', '#34d399');
+
+        mTransistorCard.className = 'rounded-2xl border-2 border-emerald-500/70 bg-slate-950/90 p-4 flex items-center gap-4';
+        mTransistorLed.className = isZeroBinary
+          ? 'w-16 h-16 rounded-full bg-sky-950 border-2 border-sky-400 flex items-center justify-center shrink-0'
+          : 'w-16 h-16 rounded-full bg-emerald-950 border-2 border-emerald-400 flex items-center justify-center shrink-0';
+        mTransistorSymbol.textContent = String(decoded);
+        mTransistorSymbol.className = isZeroBinary ? 'text-3xl font-mono font-extrabold text-sky-200' : 'text-3xl font-mono font-extrabold text-emerald-200';
+        mTransistorState.textContent = stateLabel;
+        mTransistorState.className = 'text-base font-mono font-bold text-emerald-400';
       } else {
         voltageWavePath.setAttribute('stroke', '#f87171');
         waveTipDot.setAttribute('fill', '#f87171');
-        signalStatusPill.textContent = `DATA CORRUPTED! Sent ${targetValue} → Read ${decoded}`;
-        signalStatusPill.className = 'px-3 py-1 rounded-lg text-xs font-mono font-bold bg-rose-500/20 border border-rose-500/50 text-rose-300';
+        mVoltageWavePath.setAttribute('stroke', '#f87171');
+        mWaveTipDot.setAttribute('fill', '#f87171');
+
+        signalStatusPill.textContent = `CORRUPTED! Sent ${targetValue} → Read ${decoded}`;
+        signalStatusPill.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-mono font-bold bg-rose-500/20 border border-rose-500/50 text-rose-300 w-fit shrink-0';
 
         transistorBody.setAttribute('stroke', '#f87171');
         transistorBody.setAttribute('class', 'node-box glow-rose');
@@ -975,10 +1049,19 @@
         transistorLed.setAttribute('stroke', '#f87171');
         transistorSymbol.textContent = String(decoded);
         transistorSymbol.setAttribute('fill', '#fecaca');
-        transistorStateText.textContent = 'SIGNAL ERROR!';
+        transistorStateText.textContent = stateLabel;
         transistorStateText.setAttribute('fill', '#f87171');
+
+        mTransistorCard.className = 'rounded-2xl border-2 border-rose-500/80 bg-rose-950/20 p-4 flex items-center gap-4';
+        mTransistorLed.className = 'w-16 h-16 rounded-full bg-rose-950 border-2 border-rose-400 flex items-center justify-center shrink-0';
+        mTransistorSymbol.textContent = String(decoded);
+        mTransistorSymbol.className = 'text-3xl font-mono font-extrabold text-rose-200';
+        mTransistorState.textContent = stateLabel;
+        mTransistorState.className = 'text-base font-mono font-bold text-rose-400';
       }
+
       transistorVoltText.textContent = `~${currentV.toFixed(2)}V`;
+      mTransistorVolt.textContent = `~${currentV.toFixed(2)}V`;
 
       requestAnimationFrame(animateWaveform);
     }
@@ -987,7 +1070,7 @@
     // MODULE 1B: 8-BIT TRANSISTOR SWITCHBOARD
     // =========================================================================
     const bitWeights = [128, 64, 32, 16, 8, 4, 2, 1];
-    let bits = [0, 1, 0, 0, 0, 0, 0, 1]; // Default 'A' (65)
+    let bits = [0, 1, 0, 0, 0, 0, 0, 1];
 
     const switchboardGrid = document.getElementById('switchboardGrid');
     const byteBinaryOut = document.getElementById('byteBinaryOut');
@@ -997,7 +1080,7 @@
 
     function setByteFromNumber(num) {
       const clamped = Math.max(0, Math.min(255, num));
-      bits = bitWeights.map(w => (clamped & w) ? 1 : 0);
+      bits = bitWeights.map((w) => ((clamped & w) ? 1 : 0));
       renderSwitchboard();
     }
 
@@ -1009,13 +1092,13 @@
         const card = document.createElement('button');
         card.type = 'button';
         card.className = b === 1
-          ? 'rounded-xl p-2.5 border border-emerald-500/60 bg-emerald-500/15 flex flex-col items-center gap-1 transition active:scale-95 glow-emerald'
-          : 'rounded-xl p-2.5 border border-slate-800 bg-slate-950/80 hover:border-slate-700 flex flex-col items-center gap-1 transition active:scale-95';
+          ? 'min-h-[76px] rounded-xl p-2.5 border border-emerald-500/60 bg-emerald-500/15 flex flex-col items-center justify-center gap-1 transition active:scale-95 glow-emerald'
+          : 'min-h-[76px] rounded-xl p-2.5 border border-slate-800 bg-slate-950/80 hover:border-slate-700 flex flex-col items-center justify-center gap-1 transition active:scale-95';
 
         card.innerHTML = `
-          <span class="text-[10px] font-mono text-slate-400">${bitWeights[idx]}</span>
-          <span class="text-xl font-mono font-extrabold ${b === 1 ? 'text-emerald-300' : 'text-slate-600'}">${b}</span>
-          <span class="text-[10px] font-mono font-semibold ${b === 1 ? 'text-emerald-400' : 'text-slate-500'}">${b === 1 ? '5V ON' : '0V OFF'}</span>
+          <span class="text-xs font-mono text-slate-400">${bitWeights[idx]}</span>
+          <span class="text-2xl font-mono font-extrabold ${b === 1 ? 'text-emerald-300' : 'text-slate-600'}">${b}</span>
+          <span class="text-xs font-mono font-semibold ${b === 1 ? 'text-emerald-400' : 'text-slate-500'}">${b === 1 ? 'ON' : 'OFF'}</span>
         `;
         card.addEventListener('click', () => {
           bits[idx] = bits[idx] === 1 ? 0 : 1;
@@ -1024,8 +1107,7 @@
         switchboardGrid.appendChild(card);
       });
 
-      const binStr = bits.join('');
-      byteBinaryOut.textContent = binStr;
+      byteBinaryOut.textContent = bits.join('');
       byteDecimalOut.textContent = String(decimalVal);
 
       if (decimalVal >= 32 && decimalVal <= 126) {
@@ -1037,22 +1119,21 @@
       }
     }
 
-    document.querySelectorAll('.preset-btn').forEach(btn => {
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
       btn.addEventListener('click', () => setByteFromNumber(Number(btn.dataset.ascii)));
     });
 
     charInput.addEventListener('input', (e) => {
       const val = e.target.value;
-      if (val && val.length > 0) {
-        setByteFromNumber(val.charCodeAt(0));
-      }
+      if (val && val.length > 0) setByteFromNumber(val.charCodeAt(0));
     });
 
     // =========================================================================
-    // MODULE 2: HOW AN OS CONTROLS YOUR DEVICE (ANIMATED FLOW)
+    // MODULE 2: HOW AN OS CONTROLS YOUR DEVICE
     // =========================================================================
     let osAnimFrame = null;
     let osAnimToken = 0;
+    let osMobileTimers = [];
 
     const osPacket = document.getElementById('osPacket');
     const osPacketHalo = document.getElementById('osPacketHalo');
@@ -1066,40 +1147,78 @@
     const osContainerBox = document.getElementById('osContainerBox');
     const osContainerTitle = document.getElementById('osContainerTitle');
 
+    const mOsContainer = document.getElementById('m-os-container');
+    const mOsTitle = document.getElementById('m-os-title');
+    const mOsStatusBadge = document.getElementById('m-os-status-badge');
+
     const OS_COLORS = {
-      sky: { stroke: '#38bdf8', fill: '#0c4a6e', text: '#bae6fd', marker: 'url(#arrSky)', glow: 'glow-sky' },
-      emerald: { stroke: '#34d399', fill: '#064e3b', text: '#a7f3d0', marker: 'url(#arrEmerald)', glow: 'glow-emerald' },
-      amber: { stroke: '#fbbf24', fill: '#451a03', text: '#fde68a', marker: 'url(#arrAmber)', glow: 'glow-amber' },
-      rose: { stroke: '#f87171', fill: '#450a0a', text: '#fecaca', marker: 'url(#arrRose)', glow: 'glow-rose' }
+      sky: { stroke: '#38bdf8', fill: '#0c4a6e', text: '#bae6fd', marker: 'url(#arrSky)', glow: 'glow-sky', mBorder: 'border-sky-400', mBg: 'bg-sky-500/15', mShadow: 'shadow-[0_0_18px_-4px_rgba(56,189,248,0.65)]', mText: 'text-sky-300' },
+      emerald: { stroke: '#34d399', fill: '#064e3b', text: '#a7f3d0', marker: 'url(#arrEmerald)', glow: 'glow-emerald', mBorder: 'border-emerald-400', mBg: 'bg-emerald-500/15', mShadow: 'shadow-[0_0_18px_-4px_rgba(52,211,153,0.65)]', mText: 'text-emerald-300' },
+      amber: { stroke: '#fbbf24', fill: '#451a03', text: '#fde68a', marker: 'url(#arrAmber)', glow: 'glow-amber', mBorder: 'border-amber-400', mBg: 'bg-amber-500/15', mShadow: 'shadow-[0_0_18px_-4px_rgba(251,191,36,0.65)]', mText: 'text-amber-300' },
+      rose: { stroke: '#f87171', fill: '#450a0a', text: '#fecaca', marker: 'url(#arrRose)', glow: 'glow-rose', mBorder: 'border-rose-400', mBg: 'bg-rose-500/15', mShadow: 'shadow-[0_0_18px_-4px_rgba(248,113,113,0.7)]', mText: 'text-rose-300' },
     };
+
+    const OS_M_CLASSES = Object.values(OS_COLORS).flatMap((c) => [c.mBorder, c.mBg, c.mShadow, c.mText]);
+
+    function resetMobileOs() {
+      osMobileTimers.forEach((t) => clearTimeout(t));
+      osMobileTimers = [];
+      ['m-app-yt', 'm-app-insta', 'm-app-spotify', 'm-app-snapchat', 'm-os-process', 'm-os-memory', 'm-os-security', 'm-os-drivers', 'm-hw-cpu', 'm-hw-ram', 'm-hw-ssd', 'm-hw-io'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove(...OS_M_CLASSES, 'opacity-30');
+        el.classList.add('border-slate-700');
+      });
+      mOsContainer.classList.remove(...OS_M_CLASSES, 'opacity-40');
+      mOsContainer.classList.add('border-slate-600');
+      mOsTitle.textContent = '2. OS Kernel (The Controller)';
+      mOsTitle.className = 'text-xs font-mono font-bold uppercase tracking-wider text-sky-400 text-center pb-0.5';
+      ['m-os-arr-1', 'm-os-arr-2'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.classList.remove('m-arrow-active', 'text-sky-400', 'text-emerald-400', 'text-amber-400', 'text-rose-400');
+        el.classList.add('text-slate-500');
+      });
+      mOsStatusBadge.className = 'hidden rounded-xl border px-3.5 py-2.5 text-center text-sm font-mono font-bold';
+    }
+
+    function hlM(id, colorKey) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const c = OS_COLORS[colorKey];
+      el.classList.remove('border-slate-700', 'border-slate-600');
+      el.classList.add(c.mBorder, c.mBg, c.mShadow);
+    }
+
+    function hlMArr(id, colorKey) {
+      const el = document.getElementById(id);
+      const map = { sky: 'text-sky-400', emerald: 'text-emerald-400', amber: 'text-amber-400', rose: 'text-rose-400' };
+      el.classList.remove('text-slate-500');
+      el.classList.add(map[colorKey], 'm-arrow-active');
+    }
 
     function resetOsFlow() {
       osAnimToken++;
       if (osAnimFrame) cancelAnimationFrame(osAnimFrame);
+      resetMobileOs();
 
-      ['path-yt-proc', 'path-insta-mem', 'path-spot-proc', 'path-snap-sec', 'path-proc-cpu', 'path-mem-ram', 'path-drv-ssd', 'path-drv-io'].forEach(id => {
+      ['path-yt-proc', 'path-insta-mem', 'path-spot-proc', 'path-snap-sec', 'path-proc-cpu', 'path-mem-ram', 'path-drv-ssd', 'path-drv-io'].forEach((id) => {
         const el = document.getElementById(id);
         el.setAttribute('stroke', '#475569');
         el.setAttribute('stroke-width', '2');
         el.setAttribute('marker-end', 'url(#arrSlate)');
       });
-
-      ['path-proc-drv', 'path-sec-drv'].forEach(id => {
+      ['path-proc-drv', 'path-sec-drv'].forEach((id) => {
         const el = document.getElementById(id);
         el.setAttribute('stroke', '#334155');
         el.setAttribute('stroke-width', '1.8');
       });
+      document.getElementById('path-no-os-crash').setAttribute('opacity', '0');
 
-      const crashPath = document.getElementById('path-no-os-crash');
-      crashPath.setAttribute('opacity', '0');
-
-      document.querySelectorAll('#osFlowSvg .node-box').forEach(node => {
+      document.querySelectorAll('#osFlowSvg .node-box').forEach((node) => {
         node.classList.remove('glow-sky', 'glow-emerald', 'glow-amber', 'glow-rose');
         node.style.opacity = '1';
         const rect = node.querySelector('rect');
-        if (rect) {
-          rect.setAttribute('stroke', node.id === 'osContainerBox' ? '#334155' : '#475569');
-        }
+        if (rect) rect.setAttribute('stroke', node.id === 'osContainerBox' ? '#334155' : '#475569');
       });
 
       osContainerTitle.textContent = 'LINUX / WINDOWS / ANDROID KERNEL';
@@ -1107,7 +1226,7 @@
       osPacket.setAttribute('opacity', '0');
       osStatusBadge.setAttribute('opacity', '0');
 
-      document.querySelectorAll('.os-step-card').forEach(card => {
+      document.querySelectorAll('.os-step-card').forEach((card) => {
         card.className = 'os-step-card rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 transition';
       });
     }
@@ -1119,6 +1238,7 @@
       const rect = node.querySelector('rect');
       if (rect) rect.setAttribute('stroke', c.stroke);
       node.classList.add(c.glow);
+      hlM('m-' + id, colorKey);
     }
 
     function hlPath(id, colorKey) {
@@ -1127,9 +1247,7 @@
       const c = OS_COLORS[colorKey];
       el.setAttribute('stroke', c.stroke);
       el.setAttribute('stroke-width', '3.2');
-      if (el.getAttribute('marker-end')) {
-        el.setAttribute('marker-end', c.marker);
-      }
+      if (el.getAttribute('marker-end')) el.setAttribute('marker-end', c.marker);
     }
 
     function setOsStep(num, colorKey, text) {
@@ -1137,9 +1255,9 @@
         sky: 'border-sky-400/70 bg-sky-500/10',
         emerald: 'border-emerald-400/70 bg-emerald-500/10',
         amber: 'border-amber-400/70 bg-amber-500/10',
-        rose: 'border-rose-400/70 bg-rose-500/10'
+        rose: 'border-rose-400/70 bg-rose-500/10',
       };
-      document.querySelectorAll('.os-step-card').forEach(card => {
+      document.querySelectorAll('.os-step-card').forEach((card) => {
         if (Number(card.dataset.osStep) === num) {
           card.className = `os-step-card rounded-xl border ${borderMap[colorKey]} p-3.5 transition`;
           card.querySelector('.os-step-desc').innerHTML = text;
@@ -1165,9 +1283,22 @@
       osStatusText.setAttribute('fill', c.text);
       osStatusText.textContent = text;
       osStatusBadge.setAttribute('opacity', '1');
+
+      mOsStatusBadge.textContent = text;
+      mOsStatusBadge.className = `rounded-xl border px-3.5 py-2.5 text-center text-sm font-mono font-bold ${c.mBorder} ${c.mBg} ${c.mText}`;
     }
 
     function animateOsPath(pathId, duration, token, onDone) {
+      const isMobile = window.matchMedia('(max-width: 767px)').matches;
+      if (isMobile) {
+        const timer = setTimeout(() => {
+          if (token !== osAnimToken) return;
+          if (onDone) onDone();
+        }, Math.min(480, duration));
+        osMobileTimers.push(timer);
+        return;
+      }
+
       const path = document.getElementById(pathId);
       const len = path.getTotalLength();
       const start = performance.now();
@@ -1177,13 +1308,21 @@
         const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
         const pt = path.getPointAtLength(eased * len);
         osPacket.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
-        if (t < 1) {
-          osAnimFrame = requestAnimationFrame(tick);
-        } else if (onDone) {
-          onDone();
-        }
+        if (t < 1) osAnimFrame = requestAnimationFrame(tick);
+        else if (onDone) onDone();
       }
       osAnimFrame = requestAnimationFrame(tick);
+    }
+
+    function setTrace(text, colorKey) {
+      const map = {
+        sky: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+        emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        rose: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+      };
+      osTraceSummary.textContent = text;
+      osTraceSummary.className = `text-xs sm:text-sm font-mono px-3 py-1.5 rounded-lg border break-words ${map[colorKey]}`;
     }
 
     function runOsAction(action) {
@@ -1192,27 +1331,28 @@
       osPacket.setAttribute('opacity', '1');
 
       if (action === 'spotify') {
-        osTraceSummary.textContent = 'Spotify → OS Process Manager & Drivers → Speaker (Audio Playing)';
-        osTraceSummary.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 w-fit';
+        setTrace('Spotify → Process Manager & Drivers → Speaker', 'sky');
         setOsPacketStyle('Play Song', 'sky');
         hlNode('app-spotify', 'sky');
-        setOsStep(1, 'sky', '<strong>Spotify</strong> sends a request to the OS: <em>"Play this audio track on the speaker."</em>');
+        hlMArr('m-os-arr-1', 'sky');
+        setOsStep(1, 'sky', '<strong>Spotify</strong> asks the OS: <em>"Play this audio track on the speaker."</em>');
 
         animateOsPath('path-spot-proc', 650, token, () => {
           hlPath('path-spot-proc', 'sky');
           hlNode('os-process', 'sky');
-          setOsStep(2, 'sky', '<strong>Process Manager</strong> schedules Spotify on the CPU and confirms no other app is locking the speaker.');
+          setOsStep(2, 'sky', '<strong>Process Manager</strong> schedules Spotify on the CPU safely.');
 
           animateOsPath('path-proc-drv', 550, token, () => {
             hlPath('path-proc-drv', 'sky');
             hlNode('os-drivers', 'sky');
+            hlMArr('m-os-arr-2', 'sky');
             setOsPacketStyle('01011001', 'sky');
-            setOsStep(3, 'sky', '<strong>Audio Device Driver</strong> translates the music data into binary <code class="text-sky-300">01011001</code> electrical signals.');
+            setOsStep(3, 'sky', '<strong>Audio Driver</strong> translates music into binary <code class="text-sky-300">01011001</code> signals.');
 
             animateOsPath('path-drv-io', 650, token, () => {
               hlPath('path-drv-io', 'sky');
               hlNode('hw-io', 'sky');
-              setOsStep(4, 'sky', '<strong>Speaker Hardware</strong> vibrates from those electrical pulses — music plays smoothly!');
+              setOsStep(4, 'sky', '<strong>Speaker Hardware</strong> vibrates — music plays smoothly!');
               showOsBadge('AUDIO STREAMING • SAFE', 'sky');
             });
           });
@@ -1220,28 +1360,29 @@
       }
 
       if (action === 'snapchat') {
-        osTraceSummary.textContent = 'Snapchat → OS Security Gate (Permission OK) → Driver → Camera';
-        osTraceSummary.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 w-fit';
+        setTrace('Snapchat → Security Gate (OK) → Driver → Camera', 'amber');
         setOsPacketStyle('Need Camera', 'amber');
         hlNode('app-snapchat', 'amber');
-        setOsStep(1, 'amber', '<strong>Snapchat</strong> requests access to the physical camera sensor to take a snap.');
+        hlMArr('m-os-arr-1', 'amber');
+        setOsStep(1, 'amber', '<strong>Snapchat</strong> requests access to the physical camera sensor.');
 
         animateOsPath('path-snap-sec', 650, token, () => {
           hlPath('path-snap-sec', 'amber');
           hlNode('os-security', 'amber');
           setOsPacketStyle('Perm: ALLOW', 'amber');
-          setOsStep(2, 'amber', '<strong>Security Gate</strong> checks user permissions: <em>"Did the user allow Snapchat to use Camera?"</em> → <strong>YES</strong>.');
+          setOsStep(2, 'amber', '<strong>Security Gate</strong> verifies camera permission → <strong>ALLOW</strong>.');
 
           animateOsPath('path-sec-drv', 450, token, () => {
             hlPath('path-sec-drv', 'amber');
             hlNode('os-drivers', 'amber');
+            hlMArr('m-os-arr-2', 'amber');
             setOsPacketStyle('11001010', 'amber');
-            setOsStep(3, 'amber', '<strong>Camera Driver</strong> converts the request into binary <code class="text-amber-300">11001010</code> hardware commands.');
+            setOsStep(3, 'amber', '<strong>Camera Driver</strong> converts request to binary <code class="text-amber-300">11001010</code>.');
 
             animateOsPath('path-drv-io', 650, token, () => {
               hlPath('path-drv-io', 'amber');
               hlNode('hw-io', 'amber');
-              setOsStep(4, 'amber', '<strong>Camera Hardware</strong> turns on safely — other apps cannot spy on the feed.');
+              setOsStep(4, 'amber', '<strong>Camera Hardware</strong> turns on — other apps cannot spy.');
               showOsBadge('CAMERA GRANTED • PROTECTED', 'amber');
             });
           });
@@ -1249,13 +1390,13 @@
       }
 
       if (action === 'multitask') {
-        osTraceSummary.textContent = 'YouTube + Instagram + Spotify → OS Shares CPU & RAM Smoothly';
-        osTraceSummary.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 w-fit';
+        setTrace('YouTube + Insta + Spotify → OS Shares CPU & RAM', 'emerald');
         setOsPacketStyle('3 Apps Live', 'emerald');
         hlNode('app-yt', 'emerald');
         hlNode('app-insta', 'emerald');
         hlNode('app-spotify', 'emerald');
-        setOsStep(1, 'emerald', '<strong>YouTube, Instagram &amp; Spotify</strong> all run simultaneously and demand CPU + RAM at the same time.');
+        hlMArr('m-os-arr-1', 'emerald');
+        setOsStep(1, 'emerald', '<strong>YouTube, Instagram &amp; Spotify</strong> demand CPU + RAM together.');
 
         animateOsPath('path-yt-proc', 600, token, () => {
           hlPath('path-yt-proc', 'emerald');
@@ -1263,7 +1404,8 @@
           hlPath('path-spot-proc', 'emerald');
           hlNode('os-process', 'emerald');
           hlNode('os-memory', 'emerald');
-          setOsStep(2, 'emerald', '<strong>Process &amp; Memory Managers</strong> slice CPU time in milliseconds and give each app its own isolated RAM block.');
+          hlMArr('m-os-arr-2', 'emerald');
+          setOsStep(2, 'emerald', '<strong>Process &amp; Memory Managers</strong> slice CPU time and isolate RAM.');
 
           setOsPacketStyle('Time Slices', 'emerald');
           animateOsPath('path-proc-cpu', 600, token, () => {
@@ -1271,73 +1413,70 @@
             hlPath('path-mem-ram', 'emerald');
             hlNode('hw-cpu', 'emerald');
             hlNode('hw-ram', 'emerald');
-            setOsStep(3, 'emerald', 'OS switches CPU rapidly between all 3 apps in binary without letting their RAM data mix.');
-            setOsStep(4, 'emerald', '<strong>CPU &amp; RAM</strong> run all 3 apps smoothly — zero freezes, zero data collision!');
+            setOsStep(3, 'emerald', 'OS switches CPU rapidly without letting RAM data collide.');
+            setOsStep(4, 'emerald', '<strong>CPU &amp; RAM</strong> run all 3 apps smoothly — zero freezes!');
             showOsBadge('MULTITASKING • 0 COLLISIONS', 'emerald');
           });
         });
       }
 
       if (action === 'no-os') {
-        osTraceSummary.textContent = 'CRITICAL FAILURE: Without an OS, Apps Collide & Hardware Rejects Requests!';
-        osTraceSummary.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 w-fit';
+        setTrace('CRITICAL FAILURE: No OS → Apps Collide & Hardware Crashes!', 'rose');
 
-        // Dim the OS container to show it is missing/disabled
         osContainerBox.style.opacity = '0.25';
-        ['os-process', 'os-memory', 'os-security', 'os-drivers'].forEach(id => {
+        ['os-process', 'os-memory', 'os-security', 'os-drivers'].forEach((id) => {
           document.getElementById(id).style.opacity = '0.2';
+          document.getElementById('m-' + id).classList.add('opacity-30');
         });
         osContainerTitle.textContent = 'NO OPERATING SYSTEM INSTALLED';
         osContainerTitle.setAttribute('fill', '#f87171');
+        mOsContainer.classList.add('border-rose-500/70', 'opacity-40');
+        mOsTitle.textContent = '⚠ NO OPERATING SYSTEM INSTALLED';
+        mOsTitle.className = 'text-xs font-mono font-bold uppercase tracking-wider text-rose-400 text-center pb-0.5';
 
-        const crashPath = document.getElementById('path-no-os-crash');
-        crashPath.setAttribute('opacity', '1');
-
+        document.getElementById('path-no-os-crash').setAttribute('opacity', '1');
         setOsPacketStyle('RAW CRASH!', 'rose');
         hlNode('app-spotify', 'rose');
         hlNode('app-snapchat', 'rose');
-        setOsStep(1, 'rose', '<strong>Spotify &amp; Snapchat</strong> try to talk directly to the raw Speaker &amp; Camera hardware with no OS.');
-        setOsStep(2, 'rose', '<strong>NO OS PRESENT!</strong> Nobody checks permissions, nobody shares RAM, and nobody stops collisions.');
+        hlMArr('m-os-arr-1', 'rose');
+        hlMArr('m-os-arr-2', 'rose');
+        setOsStep(1, 'rose', '<strong>Spotify &amp; Snapchat</strong> try to touch raw hardware directly.');
+        setOsStep(2, 'rose', '<strong>NO OS PRESENT!</strong> Nobody checks permissions or shares RAM.');
 
         animateOsPath('path-no-os-crash', 950, token, () => {
           hlNode('hw-io', 'rose');
           hlNode('hw-cpu', 'rose');
-          setOsStep(3, 'rose', '<strong>NO DRIVERS!</strong> Hardware only speaks raw <code class="text-rose-300">010101</code> — it cannot understand app code.');
-          setOsStep(4, 'rose', '<strong>SYSTEM CRASH!</strong> Your ₹80,000 device is just a dead brick of glass, silicon, and metal.');
+          setOsStep(3, 'rose', '<strong>NO DRIVERS!</strong> Hardware only speaks raw <code class="text-rose-300">010101</code>.');
+          setOsStep(4, 'rose', '<strong>SYSTEM CRASH!</strong> Your phone is a dead brick of glass &amp; silicon.');
           showOsBadge('HARDWARE COLLISION • BRICKED', 'rose');
         });
       }
     }
 
-    document.querySelectorAll('.os-action-btn').forEach(btn => {
+    document.querySelectorAll('.os-action-btn').forEach((btn) => {
       btn.addEventListener('click', () => runOsAction(btn.dataset.action));
     });
 
     document.getElementById('osResetBtn').addEventListener('click', () => {
       resetOsFlow();
-      osTraceSummary.textContent = 'Click an app action above to watch the OS in action';
-      osTraceSummary.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 w-fit';
+      osTraceSummary.textContent = 'Tap an app action above to watch the OS in action';
+      osTraceSummary.className = 'text-xs sm:text-sm font-mono px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 break-words';
     });
 
-    // =========================================================================
-    // BOTTOM REFERENCE TABS
-    // =========================================================================
-    document.querySelectorAll('.ref-tab-btn').forEach(btn => {
+    // Bottom Reference Tabs
+    document.querySelectorAll('.ref-tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const target = btn.dataset.refTab;
-        document.querySelectorAll('.ref-tab-btn').forEach(b => {
-          b.className = 'ref-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition';
+        document.querySelectorAll('.ref-tab-btn').forEach((b) => {
+          b.className = 'ref-tab-btn min-h-[44px] px-4 py-3 text-left sm:text-center text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition';
         });
-        btn.className = 'ref-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-sky-400 text-sky-300 bg-slate-900/70 transition';
-
-        document.querySelectorAll('.ref-panel').forEach(p => p.classList.add('hidden'));
+        btn.className = 'ref-tab-btn min-h-[44px] px-4 py-3 text-left sm:text-center text-sm font-semibold border-b-2 border-sky-400 text-sky-300 bg-slate-900/70 transition';
+        document.querySelectorAll('.ref-panel').forEach((p) => p.classList.add('hidden'));
         document.getElementById(`ref-panel-${target}`).classList.remove('hidden');
       });
     });
 
-    // =========================================================================
-    // INITIALIZE ON WINDOW LOAD
-    // =========================================================================
+    // Init
     window.onload = function () {
       switchSignalMode('binary');
       renderSwitchboard();
