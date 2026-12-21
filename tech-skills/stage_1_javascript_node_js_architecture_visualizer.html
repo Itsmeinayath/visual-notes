@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 1 (J1) — JavaScript &amp; Node.js System Architecture Visualizer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas-bg: #F8FAFC;
+      --card-bg: #FFFFFF;
+      --border-subtle: #CBD5E1;
+      --ink-primary: #0F172A;
+      --ink-body: #334155;
+      --ink-muted: #64748B;
+    }
+
+    html,
+    body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--canvas-bg);
+      color: var(--ink-body);
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Clean architectural card with crisp 1.5px border and flat subtle shadow */
+    .arch-card {
+      background-color: #FFFFFF;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    /* SVG Transitions */
+    .svg-node,
+    .svg-arrow,
+    .svg-badge {
+      transition: opacity 0.25s ease, stroke-width 0.25s ease, stroke 0.25s ease, fill 0.25s ease;
+    }
+
+    /* Subtle dot-grid background for diagram containers */
+    .dot-grid-bg {
+      background-color: #FFFFFF;
+      background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    /* Clean scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-100 selection:text-blue-900">
+  <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6">
+
+    <!-- Back Navigation -->
+    <div class="flex items-center justify-between gap-3">
+      <a href="../index.html" class="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 -ml-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-300 transition">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"></path>
+        </svg>
+        All Visualizers
+      </a>
+      <span class="font-mono text-xs font-medium text-slate-500 shrink-0">tech-skills / J1</span>
+    </div>
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="arch-card p-5 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-600/30">
+              STAGE 1 · J1
+            </span>
+            <span class="font-mono text-xs font-medium px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 border border-slate-300">
+              SYSTEM ARCHITECTURE VISUALIZER
+            </span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+            What Is JavaScript &amp; How Does Node.js Work?
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600 max-w-3xl">
+            Same language, same V8 engine, two completely different runtime environments. Trace how requests move from a phone browser to a non-blocking Node.js backend.
+          </p>
+        </div>
+
+        <!-- Semantic Layer Legend -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 shrink-0">
+          <div class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-500 mb-2">
+            Architecture Layer Legend
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-x-4 gap-y-1.5 text-xs font-medium text-slate-700">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-[#EFF6FF] border-[1.5px] border-[#3B82F6] shrink-0"></span>
+              <span>Client / Browser</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-[#FFFBEB] border-[1.5px] border-[#D97706] shrink-0"></span>
+              <span>V8 Engine Core</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-[#ECFDF5] border-[1.5px] border-[#059669] shrink-0"></span>
+              <span>Node.js Server</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-[#F5F3FF] border-[1.5px] border-[#7C3AED] shrink-0"></span>
+              <span>DB / OS / I/O</span>
+            </div>
+            <div class="flex items-center gap-2 col-span-2 sm:col-span-1 lg:col-span-2">
+              <span class="w-3 h-3 rounded-sm bg-[#FEF2F2] border-[1.5px] border-[#DC2626] shrink-0"></span>
+              <span>Blocked / Sandbox Error</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Navigation Pills -->
+      <nav aria-label="Module Navigation" class="mt-5 pt-4 border-t border-slate-200 grid grid-cols-1 sm:flex sm:flex-wrap gap-2">
+        <a href="#module-1" class="min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 inline-flex items-center transition">
+          1. Two Environments (Instagram)
+        </a>
+        <a href="#module-2" class="min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 inline-flex items-center transition">
+          2. One V8, Two Vehicles
+        </a>
+        <a href="#module-3" class="min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 inline-flex items-center transition">
+          3. Blocking vs. Non-Blocking Race
+        </a>
+        <a href="#module-4" class="min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold bg-violet-50 text-violet-800 border border-violet-200 hover:bg-violet-100 inline-flex items-center transition">
+          4. CLI Anatomy &amp; Predict Check
+        </a>
+      </nav>
+    </header>
+
+    <!-- ==================== MODULE 1: SAME LANGUAGE, TWO ENVIRONMENTS ==================== -->
+    <section id="module-1" class="arch-card p-5 sm:p-6 space-y-5">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div>
+          <div class="font-mono text-xs font-semibold uppercase tracking-wider text-blue-700">
+            Module 01 · Execution Environments
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+            Same Language, Two Environments
+          </h2>
+          <p class="text-sm text-slate-600 mt-1">
+            Watch how JavaScript behaves inside a restricted Browser vs. a privileged Node.js server when you tap Like or try to read a file.
+          </p>
+        </div>
+
+        <!-- Playback Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="m1PlayBtn" type="button" class="min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">
+            Play Flow
+          </button>
+          <button id="m1StepBtn" type="button" class="min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 transition">
+            Next Step →
+          </button>
+          <button id="m1ResetBtn" type="button" class="min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 border border-slate-300 hover:bg-slate-50 transition">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Scenario Selector Buttons -->
+      <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <span class="w-full sm:w-auto text-xs font-mono font-semibold uppercase tracking-wider text-slate-500 self-start sm:self-center mr-1">
+          Scenario:
+        </span>
+        <button type="button" data-scenario="like" class="m1-scenario-btn min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold border transition bg-blue-600 text-white border-blue-700 text-left sm:text-center">
+          Tap Like on Instagram Post
+        </button>
+        <button type="button" data-scenario="browser-fs" class="m1-scenario-btn min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold border transition bg-white text-slate-700 border-slate-300 hover:bg-red-50 hover:text-red-700 hover:border-red-300 text-left sm:text-center">
+          Try fs.readFile() in Browser
+        </button>
+        <button type="button" data-scenario="node-fs" class="m1-scenario-btn min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold border transition bg-white text-slate-700 border-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 text-left sm:text-center">
+          Run fs.readFile() in Node.js
+        </button>
+      </div>
+
+      <!-- Mobile Vertical ByteByteGo Diagram (< 768px) -->
+      <div class="block md:hidden rounded-xl border-[1.5px] border-slate-300 dot-grid-bg p-3.5 space-y-2.5" aria-label="Mobile vertical architecture diagram">
+        <!-- Zone 1: Browser -->
+        <div class="rounded-xl border-[1.5px] border-[#3B82F6] bg-[#EFF6FF] p-3 space-y-2">
+          <div class="inline-block font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#DBEAFE] border border-[#3B82F6] text-[#1D4ED8]">
+            ZONE 1 · PHONE / BROWSER
+          </div>
+          <div id="m1-m-react" class="rounded-lg border border-[#93C5FD] bg-white p-3 transition">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-bold text-slate-900">Instagram UI (React)</div>
+              <span id="m1-m-b1" class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 font-mono text-xs font-bold flex items-center justify-center shrink-0">1</span>
+            </div>
+            <div id="m1-m-heart" class="mt-1.5 inline-block font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#EFF6FF] border border-[#93C5FD] text-[#1D4ED8]">♡ Likes: 1,240</div>
+          </div>
+          <div class="rounded-lg border border-[#D97706] bg-[#FFFBEB] p-2.5">
+            <div class="text-xs font-bold text-amber-900">V8 Engine + Web APIs</div>
+            <div class="font-mono text-xs text-amber-800 mt-0.5">fetch(), document, window</div>
+          </div>
+          <div id="m1-m-sandbox" class="rounded-lg border border-dashed border-[#DC2626] bg-[#FEF2F2] p-2.5 transition">
+            <div class="font-mono text-xs font-bold text-[#B91C1C]">SECURITY SANDBOX WALL</div>
+            <div class="font-mono text-xs text-[#991B1B] mt-1">✕ No fs · ✕ No ports · ✕ No process</div>
+          </div>
+        </div>
+
+        <!-- Connector 1 -> 2 -->
+        <div id="m1-m-conn-req" class="text-center font-mono text-xs font-semibold text-slate-400 transition">
+          ↓ POST /api/likes · ↑ 200 OK
+        </div>
+
+        <!-- Zone 2: Node.js Server -->
+        <div class="rounded-xl border-[1.5px] border-[#059669] bg-[#ECFDF5] p-3 space-y-2">
+          <div class="inline-block font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#D1FAE5] border border-[#059669] text-[#047857]">
+            ZONE 2 · NODE.JS SERVER
+          </div>
+          <div id="m1-m-http" class="rounded-lg border border-[#6EE7B7] bg-white p-3 transition">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-bold text-slate-900">HTTP Server (http)</div>
+              <span id="m1-m-b3" class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 font-mono text-xs font-bold flex items-center justify-center shrink-0">3</span>
+            </div>
+            <div class="font-mono text-xs text-emerald-700 mt-1">POST /api/likes → handler</div>
+          </div>
+          <div class="rounded-lg border border-[#D97706] bg-[#FFFBEB] p-2.5">
+            <div class="text-xs font-bold text-amber-900">Same V8 Engine + libuv</div>
+            <div class="text-xs text-amber-800 mt-0.5">Non-blocking Event Loop &amp; OS bindings</div>
+          </div>
+          <div class="rounded-lg border border-[#6EE7B7] bg-white p-2.5">
+            <div class="text-xs font-bold text-slate-900 mb-1.5">Built-In Core Modules</div>
+            <div class="flex flex-wrap gap-1.5 font-mono text-xs font-bold text-[#047857]">
+              <span class="px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#059669]">fs</span>
+              <span class="px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#059669]">http</span>
+              <span class="px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#059669]">path</span>
+              <span class="px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#059669]">process</span>
+              <span class="px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#059669]">crypto</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connector 2 -> 3 -->
+        <div id="m1-m-conn-db" class="text-center font-mono text-xs font-semibold text-slate-400 transition">
+          ↓ INSERT like / fs.readFile()
+        </div>
+
+        <!-- Zone 3: DB & Disk -->
+        <div class="rounded-xl border-[1.5px] border-[#7C3AED] bg-[#F5F3FF] p-3 space-y-2">
+          <div class="inline-block font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#EDE9FE] border border-[#7C3AED] text-[#6D28D9]">
+            ZONE 3 · DB &amp; OS DISK
+          </div>
+          <div id="m1-m-db" class="rounded-lg border border-[#C4B5FD] bg-white p-3 transition">
+            <div class="text-sm font-bold text-slate-900">Database (Likes Table)</div>
+            <div id="m1-m-db-count" class="font-mono text-xs font-bold text-[#6D28D9] mt-1">post_id: 9821 · likes: 1240</div>
+          </div>
+          <div id="m1-m-disk" class="rounded-lg border border-[#C4B5FD] bg-white p-3 transition">
+            <div class="text-sm font-bold text-slate-900">OS File System (Disk)</div>
+            <div id="m1-m-disk-status" class="font-mono text-xs font-bold text-[#6D28D9] mt-1">/data/posts.json · Ready</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ByteByteGo-Style Desktop SVG Architecture Diagram (>= 768px) -->
+      <div class="hidden md:block w-full rounded-xl border-[1.5px] border-slate-300 dot-grid-bg p-3 sm:p-4">
+        <svg id="m1Svg" viewBox="0 0 1080 430" class="w-full h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Crisp Arrowheads -->
+            <marker id="arr-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748B" />
+            </marker>
+            <marker id="arr-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563EB" />
+            </marker>
+            <marker id="arr-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#059669" />
+            </marker>
+            <marker id="arr-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7C3AED" />
+            </marker>
+            <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#DC2626" />
+            </marker>
+          </defs>
+
+          <!-- ==================== ZONE 1: CLIENT / BROWSER ==================== -->
+          <rect x="20" y="20" width="295" height="390" rx="12" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.8" />
+          <rect x="34" y="34" width="210" height="24" rx="6" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1" />
+          <text x="139" y="50" text-anchor="middle" fill="#1D4ED8" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">ZONE 1 · PHONE / BROWSER</text>
+
+          <!-- React UI Box -->
+          <g id="m1-node-react" class="svg-node">
+            <rect x="42" y="76" width="251" height="82" rx="10" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.6" />
+            <text x="56" y="99" fill="#0F172A" font-size="13" font-weight="700">Instagram UI (React App)</text>
+            <text x="56" y="118" fill="#475569" font-size="11">Updates heart icon &amp; local count</text>
+            <rect x="56" y="128" width="132" height="20" rx="5" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1" />
+            <text id="m1-heart-text" x="122" y="142" text-anchor="middle" fill="#1D4ED8" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">♡ Likes: 1,240</text>
+          </g>
+
+          <!-- Browser V8 Box -->
+          <g id="m1-node-bv8" class="svg-node">
+            <rect x="42" y="176" width="251" height="72" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" />
+            <text x="56" y="200" fill="#92400E" font-size="12.5" font-weight="700">V8 JavaScript Engine</text>
+            <text x="56" y="218" fill="#B45309" font-size="11">Executes JS + DOM / Web APIs</text>
+            <text x="56" y="235" fill="#78350F" font-size="10" font-family="JetBrains Mono, monospace">fetch(), document, window</text>
+          </g>
+
+          <!-- Browser Security Sandbox Wall -->
+          <g id="m1-node-sandbox" class="svg-node">
+            <rect x="42" y="272" width="251" height="120" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="6 4" />
+            <text x="167" y="294" text-anchor="middle" fill="#B91C1C" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">SECURITY SANDBOX WALL</text>
+            <text x="167" y="314" text-anchor="middle" fill="#7F1D1D" font-size="11">Deliberately blocks dangerous OS access:</text>
+            <text x="167" y="334" text-anchor="middle" fill="#991B1B" font-size="10.5" font-family="JetBrains Mono, monospace">✕ No fs (local disk)</text>
+            <text x="167" y="352" text-anchor="middle" fill="#991B1B" font-size="10.5" font-family="JetBrains Mono, monospace">✕ No raw network ports</text>
+            <text x="167" y="370" text-anchor="middle" fill="#991B1B" font-size="10.5" font-family="JetBrains Mono, monospace">✕ No process object</text>
+          </g>
+
+          <!-- ==================== ZONE 2: NODE.JS SERVER ==================== -->
+          <rect x="405" y="20" width="335" height="390" rx="12" fill="#ECFDF5" stroke="#059669" stroke-width="1.8" />
+          <rect x="420" y="34" width="255" height="24" rx="6" fill="#D1FAE5" stroke="#059669" stroke-width="1" />
+          <text x="547" y="50" text-anchor="middle" fill="#047857" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">ZONE 2 · NODE.JS SERVER</text>
+
+          <!-- Node http module -->
+          <g id="m1-node-http" class="svg-node">
+            <rect x="425" y="76" width="295" height="72" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.6" />
+            <text x="440" y="99" fill="#0F172A" font-size="12.5" font-weight="700">HTTP Server Layer (http module)</text>
+            <text x="440" y="118" fill="#475569" font-size="11">Listens on port 443 · Handles thousands of reqs</text>
+            <text x="440" y="136" fill="#047857" font-size="10.5" font-family="JetBrains Mono, monospace">POST /api/likes → route handler</text>
+          </g>
+
+          <!-- Node V8 + libuv -->
+          <g id="m1-node-nv8" class="svg-node">
+            <rect x="425" y="168" width="295" height="84" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" />
+            <text x="440" y="191" fill="#92400E" font-size="12.5" font-weight="700">Same V8 Engine + libuv</text>
+            <text x="440" y="210" fill="#B45309" font-size="11">Runs JS outside the browser with</text>
+            <text x="440" y="226" fill="#B45309" font-size="11">non-blocking Event Loop &amp; OS bindings</text>
+          </g>
+
+          <!-- Core Modules Strip -->
+          <g id="m1-node-core" class="svg-node">
+            <rect x="425" y="272" width="295" height="120" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.6" />
+            <text x="440" y="295" fill="#0F172A" font-size="12" font-weight="700">Node.js Built-In Core Modules</text>
+            <text x="440" y="313" fill="#475569" font-size="10.5">Full computer capabilities unlocked:</text>
+
+            <rect x="440" y="325" width="46" height="24" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="1.2" />
+            <text x="463" y="341" text-anchor="middle" fill="#047857" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">fs</text>
+
+            <rect x="494" y="325" width="54" height="24" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="1.2" />
+            <text x="521" y="341" text-anchor="middle" fill="#047857" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">http</text>
+
+            <rect x="556" y="325" width="54" height="24" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="1.2" />
+            <text x="583" y="341" text-anchor="middle" fill="#047857" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">path</text>
+
+            <rect x="618" y="325" width="68" height="24" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="1.2" />
+            <text x="652" y="341" text-anchor="middle" fill="#047857" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">process</text>
+
+            <rect x="440" y="357" width="66" height="24" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="1.2" />
+            <text x="473" y="373" text-anchor="middle" fill="#047857" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">crypto</text>
+          </g>
+
+          <!-- ==================== ZONE 3: DATABASE & OS DISK ==================== -->
+          <rect x="820" y="20" width="240" height="390" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.8" />
+          <rect x="835" y="34" width="210" height="24" rx="6" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1" />
+          <text x="940" y="50" text-anchor="middle" fill="#6D28D9" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">ZONE 3 · DB &amp; OS DISK</text>
+
+          <!-- Likes Database -->
+          <g id="m1-node-db" class="svg-node">
+            <rect x="840" y="76" width="200" height="122" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.6" />
+            <text x="855" y="100" fill="#0F172A" font-size="13" font-weight="700">Database (Likes Table)</text>
+            <text x="855" y="119" fill="#475569" font-size="11">Permanent storage on disk</text>
+            <rect x="855" y="132" width="170" height="50" rx="6" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1" />
+            <text x="865" y="151" fill="#5B21B6" font-size="10.5" font-family="JetBrains Mono, monospace">post_id: 9821</text>
+            <text id="m1-db-count" x="865" y="170" fill="#6D28D9" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">likes: 1240</text>
+          </g>
+
+          <!-- OS File System -->
+          <g id="m1-node-disk" class="svg-node">
+            <rect x="840" y="272" width="200" height="120" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.6" />
+            <text x="855" y="296" fill="#0F172A" font-size="13" font-weight="700">OS File System (Disk)</text>
+            <text x="855" y="315" fill="#475569" font-size="11">Reads/writes local files</text>
+            <rect x="855" y="328" width="170" height="48" rx="6" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1" />
+            <text x="865" y="347" fill="#5B21B6" font-size="10" font-family="JetBrains Mono, monospace">/data/posts.json</text>
+            <text id="m1-disk-status" x="865" y="365" fill="#6D28D9" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">Ready</text>
+          </g>
+
+          <!-- ==================== ARROWS & NUMBERED STEP BADGES ==================== -->
+
+          <!-- Arrow 2: Browser -> Node HTTP (POST /api/likes) -->
+          <g id="m1-arrow-req" class="svg-arrow" opacity="0.35">
+            <path d="M 293 108 L 420 108" stroke="#2563EB" stroke-width="2.5" fill="none" marker-end="url(#arr-blue)" />
+            <rect x="308" y="82" width="102" height="20" rx="5" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1" />
+            <text x="359" y="95" text-anchor="middle" fill="#1D4ED8" font-size="9.5" font-weight="700" font-family="JetBrains Mono, monospace">POST /api/likes</text>
+            <circle cx="359" cy="108" r="11" fill="#2563EB" />
+            <text x="359" y="112" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">2</text>
+          </g>
+
+          <!-- Arrow 4: Node -> DB (INSERT like) -->
+          <g id="m1-arrow-db" class="svg-arrow" opacity="0.35">
+            <path d="M 720 112 L 835 112" stroke="#7C3AED" stroke-width="2.5" fill="none" marker-end="url(#arr-violet)" />
+            <rect x="734" y="86" width="90" height="20" rx="5" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1" />
+            <text x="779" y="99" text-anchor="middle" fill="#6D28D9" font-size="9.5" font-weight="700" font-family="JetBrains Mono, monospace">INSERT like</text>
+            <circle cx="779" cy="112" r="11" fill="#7C3AED" />
+            <text x="779" y="116" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">4</text>
+          </g>
+
+          <!-- Arrow 5: Node -> Browser (200 OK { likes: 1241 }) -->
+          <g id="m1-arrow-res" class="svg-arrow" opacity="0.35">
+            <path d="M 425 140 L 298 140" stroke="#059669" stroke-width="2.5" fill="none" marker-end="url(#arr-emerald)" />
+            <rect x="303" y="148" width="112" height="20" rx="5" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1" />
+            <text x="359" y="161" text-anchor="middle" fill="#047857" font-size="9.5" font-weight="700" font-family="JetBrains Mono, monospace">200 OK {1241}</text>
+            <circle cx="359" cy="140" r="11" fill="#059669" />
+            <text x="359" y="144" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">5</text>
+          </g>
+
+          <!-- Step 1 Badge on Browser UI -->
+          <g id="m1-badge-1" class="svg-badge" opacity="0.35">
+            <circle cx="282" cy="84" r="11" fill="#2563EB" />
+            <text x="282" y="88" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">1</text>
+          </g>
+
+          <!-- Step 3 Badge on Node HTTP -->
+          <g id="m1-badge-3" class="svg-badge" opacity="0.35">
+            <circle cx="708" cy="84" r="11" fill="#059669" />
+            <text x="708" y="88" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">3</text>
+          </g>
+
+          <!-- Browser fs.readFile() Blocked Arrow -->
+          <g id="m1-arrow-blocked" class="svg-arrow" opacity="0">
+            <path d="M 167 248 L 167 268" stroke="#DC2626" stroke-width="3" fill="none" marker-end="url(#arr-red)" />
+            <circle cx="268" cy="282" r="14" fill="#DC2626" />
+            <text x="268" y="287" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">✕</text>
+          </g>
+
+          <!-- Node fs.readFile() Success Arrow -->
+          <g id="m1-arrow-nodefs" class="svg-arrow" opacity="0">
+            <path d="M 720 336 L 835 336" stroke="#059669" stroke-width="2.8" fill="none" marker-end="url(#arr-emerald)" />
+            <rect x="730" y="308" width="98" height="20" rx="5" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1" />
+            <text x="779" y="321" text-anchor="middle" fill="#047857" font-size="9.5" font-weight="700" font-family="JetBrains Mono, monospace">fs.readFile()</text>
+            <circle cx="779" cy="336" r="11" fill="#059669" />
+            <text x="779" y="340" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">2</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Numbered Step Timeline -->
+      <div id="m1Timeline" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <!-- Populated by JS based on active scenario -->
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 2: ONE V8 ENGINE, TWO VEHICLES ==================== -->
+    <section id="module-2" class="arch-card p-5 sm:p-6 space-y-5">
+      <div>
+        <div class="font-mono text-xs font-semibold uppercase tracking-wider text-amber-700">
+          Module 02 · Runtime Architecture
+        </div>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+          Under the Hood: One V8 Engine, Two Vehicles
+        </h2>
+        <p class="text-sm text-slate-600 mt-1">
+          V8 is the car engine built by Google. A Browser wraps it in a car (safe for roads only); Node.js puts the exact same engine in a boat (server capabilities).
+        </p>
+      </div>
+
+      <!-- Side-by-Side Architecture Comparison -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Browser Card -->
+        <div class="rounded-xl border-[1.5px] border-blue-500 bg-[#EFF6FF] p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-blue-700">Vehicle 1 · Car on Roads</span>
+              <h3 class="text-lg font-bold text-slate-900">Web Browser Environment</h3>
+            </div>
+            <span class="font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-white text-blue-700 border border-blue-300">
+              Sandboxed
+            </span>
+          </div>
+          <div class="rounded-lg bg-[#FFFBEB] border-[1.5px] border-[#D97706] p-3 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-mono font-bold text-amber-800">CORE ENGINE</div>
+              <div class="text-sm font-bold text-slate-900">Google V8 Engine</div>
+            </div>
+            <span class="text-xs font-mono text-amber-800 bg-amber-100 px-2 py-0.5 rounded">JS → Machine Code</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-white border border-blue-200 rounded-lg p-2.5">
+              <div class="font-mono font-bold text-blue-800 mb-0.5">DOM &amp; UI APIs</div>
+              <div class="text-slate-600">Clicks, buttons, CSS, animations</div>
+            </div>
+            <div class="bg-red-50 border border-red-200 rounded-lg p-2.5">
+              <div class="font-mono font-bold text-red-700 mb-0.5">OS Access: Blocked</div>
+              <div class="text-red-800/80">Cannot read files or open ports</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Node.js Card -->
+        <div class="rounded-xl border-[1.5px] border-emerald-600 bg-[#ECFDF5] p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-700">Vehicle 2 · Boat on Water</span>
+              <h3 class="text-lg font-bold text-slate-900">Node.js Server Runtime</h3>
+            </div>
+            <span class="font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-white text-emerald-700 border border-emerald-300">
+              Full OS Power
+            </span>
+          </div>
+          <div class="rounded-lg bg-[#FFFBEB] border-[1.5px] border-[#D97706] p-3 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-mono font-bold text-amber-800">IDENTICAL CORE ENGINE</div>
+              <div class="text-sm font-bold text-slate-900">Google V8 Engine</div>
+            </div>
+            <span class="text-xs font-mono text-amber-800 bg-amber-100 px-2 py-0.5 rounded">JS → Machine Code</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-white border border-emerald-200 rounded-lg p-2.5">
+              <div class="font-mono font-bold text-emerald-800 mb-0.5">libuv + Core Modules</div>
+              <div class="text-slate-600">fs, http, path, process, crypto</div>
+            </div>
+            <div class="bg-violet-50 border border-violet-200 rounded-lg p-2.5">
+              <div class="font-mono font-bold text-violet-800 mb-0.5">OS &amp; Network Access</div>
+              <div class="text-slate-600">Files, databases, web servers</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Core Module Inspector -->
+      <div class="rounded-xl border-[1.5px] border-slate-300 bg-slate-50 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Interactive Node.js Core Module Inspector</h3>
+            <p class="text-xs text-slate-600">Click any module to inspect what it unlocks and compare Browser vs. Node.js support.</p>
+          </div>
+          <div id="m2Pills" class="flex flex-wrap gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div id="m2SpecPanel" class="bg-white border border-slate-300 rounded-xl p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Compact JS Engine Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="rounded-xl border border-amber-300 bg-[#FFFBEB] p-3.5 flex items-center justify-between">
+          <div>
+            <div class="font-mono text-xs font-bold text-amber-800">V8 Engine</div>
+            <div class="text-xs text-slate-700 mt-0.5">Chrome, Edge, Node.js</div>
+          </div>
+          <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-white border border-amber-300 text-amber-800">Google</span>
+        </div>
+        <div class="rounded-xl border border-slate-300 bg-white p-3.5 flex items-center justify-between">
+          <div>
+            <div class="font-mono text-xs font-bold text-slate-900">SpiderMonkey</div>
+            <div class="text-xs text-slate-600 mt-0.5">Mozilla Firefox</div>
+          </div>
+          <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">Mozilla</span>
+        </div>
+        <div class="rounded-xl border border-slate-300 bg-white p-3.5 flex items-center justify-between">
+          <div>
+            <div class="font-mono text-xs font-bold text-slate-900">JavaScriptCore</div>
+            <div class="text-xs text-slate-600 mt-0.5">Apple Safari</div>
+          </div>
+          <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">Apple</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 3: BLOCKING VS NON-BLOCKING I/O RACE ==================== -->
+    <section id="module-3" class="arch-card p-5 sm:p-6 space-y-5">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div>
+          <div class="font-mono text-xs font-semibold uppercase tracking-wider text-emerald-700">
+            Module 03 · Concurrency Mechanism
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+            Blocking vs. Non-Blocking I/O — Live Race Simulator
+          </h2>
+          <p class="text-sm text-slate-600 mt-1">
+            The Supermarket Cashier model in action: watch why a single Node.js server handles massive Instagram traffic without standing still.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button id="m3Run4Btn" type="button" class="min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">
+            Run 4 Likes Race
+          </button>
+          <button id="m3Run6Btn" type="button" class="min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">
+            Burst 6 Likes
+          </button>
+          <button id="m3ResetBtn" type="button" class="min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Two Parallel Simulation Lanes -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- LANE A: BLOCKING SERVER -->
+        <div class="rounded-xl border-[1.5px] border-red-400 bg-[#FEF2F2]/60 p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-red-200 pb-3">
+            <div>
+              <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-red-700">Blocking Cashier (Bad)</span>
+              <h3 class="text-base font-bold text-slate-900">1 Thread · Synchronous Blocking I/O</h3>
+            </div>
+            <span id="blkStatusPill" class="font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-white text-slate-600 border border-slate-300">
+              IDLE
+            </span>
+          </div>
+
+          <!-- Architecture Pipeline -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center">
+            <div class="bg-white border border-slate-300 rounded-lg p-2.5">
+              <div class="text-xs font-mono font-bold uppercase text-slate-500">Waiting Queue</div>
+              <div id="blkQueueBox" class="mt-2 space-y-1 min-h-[72px] sm:min-h-[96px] flex flex-col justify-start">
+                <span class="text-xs text-slate-400 italic mt-4 sm:mt-6">Empty</span>
+              </div>
+            </div>
+            <div id="blkWorkerCard" class="bg-white border-[1.5px] border-red-300 rounded-lg p-2.5 flex flex-col justify-between">
+              <div class="text-xs font-mono font-bold uppercase text-red-700">Single Thread</div>
+              <div id="blkWorkerState" class="my-auto py-3 text-xs font-mono font-semibold text-slate-500">
+                Waiting for req
+              </div>
+              <div class="text-xs text-slate-500">Freezes on DB</div>
+            </div>
+            <div class="bg-[#F5F3FF] border border-violet-300 rounded-lg p-2.5">
+              <div class="text-xs font-mono font-bold uppercase text-violet-700">Completed</div>
+              <div id="blkDoneBox" class="mt-2 space-y-1 min-h-[72px] sm:min-h-[96px] flex flex-col justify-start">
+                <span class="text-xs text-slate-400 italic mt-4 sm:mt-6">0 saved</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Metrics -->
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-white border border-red-200 rounded-lg p-2.5">
+              <div class="text-[10px] font-mono uppercase text-slate-500">Completed</div>
+              <div id="blkMetricDone" class="text-base font-mono font-bold text-slate-900">0 / 0</div>
+            </div>
+            <div class="bg-white border border-red-200 rounded-lg p-2.5">
+              <div class="text-[10px] font-mono uppercase text-slate-500">Elapsed</div>
+              <div id="blkMetricTime" class="text-base font-mono font-bold text-red-700">0.00s</div>
+            </div>
+            <div class="bg-white border border-red-200 rounded-lg p-2.5">
+              <div class="text-[10px] font-mono uppercase text-slate-500">Total Wait</div>
+              <div id="blkMetricWait" class="text-base font-mono font-bold text-red-700">0.00s</div>
+            </div>
+          </div>
+
+          <!-- Event Log -->
+          <div class="bg-white border border-slate-300 rounded-lg p-2.5">
+            <div class="text-[10px] font-mono font-bold uppercase text-slate-500 mb-1">Blocking Event Log</div>
+            <div id="blkLog" class="font-mono text-[11px] text-slate-700 space-y-0.5 h-24 overflow-y-auto">
+              <div class="text-slate-400">Click "Run 4 Likes Race" to start...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LANE B: NON-BLOCKING NODE.JS SERVER -->
+        <div class="rounded-xl border-[1.5px] border-emerald-500 bg-[#ECFDF5]/60 p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-emerald-200 pb-3">
+            <div>
+              <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-700">Non-Blocking Cashier (Node.js)</span>
+              <h3 class="text-base font-bold text-slate-900">1 Main Thread + Async Background I/O</h3>
+            </div>
+            <span id="nbStatusPill" class="font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-white text-slate-600 border border-slate-300">
+              IDLE
+            </span>
+          </div>
+
+          <!-- Architecture Pipeline -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center">
+            <div class="bg-white border-[1.5px] border-emerald-400 rounded-lg p-2.5 flex flex-col justify-between">
+              <div class="text-xs font-mono font-bold uppercase text-emerald-700">Node Main Thread</div>
+              <div id="nbMainState" class="my-auto py-3 text-xs font-mono font-semibold text-slate-500">
+                Ready
+              </div>
+              <div class="text-xs text-emerald-700 font-medium">Never freezes</div>
+            </div>
+            <div class="bg-[#F5F3FF] border-[1.5px] border-violet-400 rounded-lg p-2.5">
+              <div class="text-xs font-mono font-bold uppercase text-violet-700">Background I/O</div>
+              <div id="nbIoBox" class="mt-2 space-y-1 min-h-[72px] sm:min-h-[96px] flex flex-col justify-start">
+                <span class="text-xs text-slate-400 italic mt-4 sm:mt-6">Idle</span>
+              </div>
+            </div>
+            <div class="bg-white border border-emerald-300 rounded-lg p-2.5">
+              <div class="text-xs font-mono font-bold uppercase text-emerald-700">Completed</div>
+              <div id="nbDoneBox" class="mt-2 space-y-1 min-h-[72px] sm:min-h-[96px] flex flex-col justify-start">
+                <span class="text-xs text-slate-400 italic mt-4 sm:mt-6">0 saved</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Metrics -->
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-white border border-emerald-200 rounded-lg p-2.5">
+              <div class="text-[10px] font-mono uppercase text-slate-500">Completed</div>
+              <div id="nbMetricDone" class="text-base font-mono font-bold text-slate-900">0 / 0</div>
+            </div>
+            <div class="bg-white border border-emerald-200 rounded-lg p-2.5">
+              <div class="text-[10px] font-mono uppercase text-slate-500">Elapsed</div>
+              <div id="nbMetricTime" class="text-base font-mono font-bold text-emerald-700">0.00s</div>
+            </div>
+            <div class="bg-white border border-emerald-200 rounded-lg p-2.5">
+              <div class="text-[10px] font-mono uppercase text-slate-500">Queue Wait</div>
+              <div id="nbMetricWait" class="text-base font-mono font-bold text-emerald-700">0.00s</div>
+            </div>
+          </div>
+
+          <!-- Event Log -->
+          <div class="bg-white border border-slate-300 rounded-lg p-2.5">
+            <div class="text-[10px] font-mono font-bold uppercase text-slate-500 mb-1">Non-Blocking Event Log</div>
+            <div id="nbLog" class="font-mono text-[11px] text-slate-700 space-y-0.5 h-24 overflow-y-auto">
+              <div class="text-slate-400">Click "Run 4 Likes Race" to start...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 4: CLI ANATOMY, PROCESS & VERIFICATION ==================== -->
+    <section id="module-4" class="arch-card p-5 sm:p-6 space-y-6">
+      <div>
+        <div class="font-mono text-xs font-semibold uppercase tracking-wider text-violet-700">
+          Module 04 · Terminal Commands &amp; Exit Check
+        </div>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+          Node.js CLI Anatomy, <code class="font-mono text-violet-700">process</code> Object &amp; Quick Verification
+        </h2>
+      </div>
+
+      <!-- Interactive Command Dissector -->
+      <div class="rounded-xl border-[1.5px] border-slate-300 bg-slate-50 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap gap-2" id="m4CmdTabs">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Token Breakdown -->
+          <div class="bg-white border border-slate-300 rounded-xl p-4 space-y-3">
+            <div class="text-xs font-mono font-bold uppercase tracking-wider text-slate-500">Command Breakdown</div>
+            <div id="m4Tokens" class="flex flex-wrap gap-2"></div>
+            <div id="m4TokenDetails" class="space-y-2 pt-1 text-xs sm:text-sm"></div>
+          </div>
+
+          <!-- Realistic Terminal Output -->
+          <div class="bg-slate-900 text-slate-100 border border-slate-800 rounded-xl p-4 font-mono text-xs sm:text-[13px] flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between border-b border-slate-700 pb-2 mb-3">
+                <span class="text-slate-400 text-[11px]">VS Code Terminal · Node.js</span>
+                <span class="text-emerald-400 text-[11px]">v20.14.0</span>
+              </div>
+              <pre id="m4TerminalOut" class="whitespace-pre-wrap leading-relaxed text-slate-100"></pre>
+            </div>
+            <div id="m4ProcessNote" class="mt-3 pt-2.5 border-t border-slate-800 text-[11px] text-amber-300"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Predict Before You Run (3 Questions) -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Predict Before You Run — 3-Question Check</h3>
+          <span id="quizScoreBadge" class="font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-300">
+            0 / 3 Checked
+          </span>
+        </div>
+        <div id="quizGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Collapsible Interview Answer -->
+      <div class="rounded-xl border-[1.5px] border-emerald-600/40 bg-[#ECFDF5]/60 overflow-hidden">
+        <button id="interviewToggleBtn" type="button" class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-emerald-50 transition">
+          <div>
+            <div class="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-700">Interview Ready · What / Why / Real Example</div>
+            <div class="text-sm sm:text-base font-bold text-slate-900 mt-0.5">
+              Q: "What is Node.js and why do companies like Instagram and Netflix use it?"
+            </div>
+          </div>
+          <span id="interviewChevron" class="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-white border border-emerald-300 text-emerald-800 shrink-0 ml-3">
+            Show Answer
+          </span>
+        </button>
+        <div id="interviewBody" class="hidden px-5 pb-5 pt-2 border-t border-emerald-200 bg-white space-y-3 text-sm text-slate-700 leading-relaxed">
+          <p>
+            <strong class="text-slate-900">What it is:</strong> Node.js is a JavaScript runtime built on Chrome's V8 engine that lets JavaScript run outside the browser—directly on a server.
+          </p>
+          <p>
+            <strong class="text-slate-900">Why it exists:</strong> Companies use it for its non-blocking, event-driven I/O architecture. Instead of freezing a thread while waiting for a database query or file read to finish, Node.js starts the operation, immediately moves on to handle other incoming requests, and processes each result whenever it returns.
+          </p>
+          <p>
+            <strong class="text-slate-900">Real-world example:</strong> When thousands of users tap "like" on Instagram at the same second, a single Node.js server doesn't wait one-by-one for each database write—it dispatches them asynchronously and stays responsive, allowing high concurrent traffic on minimal hardware.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // MODULE 1: SAME LANGUAGE, TWO ENVIRONMENTS (SVG FLOW CONTROLLER)
+    // =========================================================================
+    const M1_SCENARIOS = {
+      like: {
+        steps: [
+          { num: 1, title: 'Browser UI Updates', desc: 'React JS in the phone browser turns the heart red immediately for instant feedback.' },
+          { num: 2, title: 'HTTP POST Sent', desc: 'Browser sends POST /api/likes over the network to Instagram’s backend.' },
+          { num: 3, title: 'Node.js Receives', desc: 'Node.js http module accepts the request on the server without blocking.' },
+          { num: 4, title: 'Async DB Save', desc: 'Node.js dispatches INSERT like to the Database and keeps serving other users.' },
+          { num: 5, title: '200 OK Returned', desc: 'DB confirms save (1241); Node returns 200 OK { likes: 1241 } to the client.' }
+        ]
+      },
+      'browser-fs': {
+        steps: [
+          { num: 1, title: 'JS Calls fs.readFile()', desc: 'A script inside a webpage tries to read a file from your computer’s local disk.' },
+          { num: 2, title: 'Hits Sandbox Wall', desc: 'BLOCKED! Browsers deliberately block filesystem access so websites cannot steal your files.' }
+        ]
+      },
+      'node-fs': {
+        steps: [
+          { num: 1, title: 'Node.js Calls fs.readFile()', desc: 'Server code running in Node.js invokes the built-in fs core module.' },
+          { num: 2, title: 'Reads OS Disk Cleanly', desc: 'Node.js bypasses browser restrictions, reads /data/posts.json via the OS, and returns the data.' }
+        ]
+      }
+    };
+
+    let m1Scenario = 'like';
+    let m1Step = 0;
+    let m1Timer = null;
+
+    function resetM1Visuals() {
+      const dimIds = ['m1-arrow-req', 'm1-arrow-db', 'm1-arrow-res', 'm1-badge-1', 'm1-badge-3'];
+      dimIds.forEach(id => document.getElementById(id).setAttribute('opacity', '0.25'));
+      document.getElementById('m1-arrow-blocked').setAttribute('opacity', '0');
+      document.getElementById('m1-arrow-nodefs').setAttribute('opacity', '0');
+      document.getElementById('m1-heart-text').textContent = '♡ Likes: 1,240';
+      document.getElementById('m1-db-count').textContent = 'likes: 1240';
+      document.getElementById('m1-disk-status').textContent = 'Ready';
+
+      // Mobile diagram reset
+      document.getElementById('m1-m-heart').textContent = '♡ Likes: 1,240';
+      document.getElementById('m1-m-db-count').textContent = 'post_id: 9821 · likes: 1240';
+      document.getElementById('m1-m-disk-status').textContent = '/data/posts.json · Ready';
+      document.getElementById('m1-m-b1').className = 'w-6 h-6 rounded-full bg-slate-200 text-slate-600 font-mono text-xs font-bold flex items-center justify-center shrink-0';
+      document.getElementById('m1-m-b3').className = 'w-6 h-6 rounded-full bg-slate-200 text-slate-600 font-mono text-xs font-bold flex items-center justify-center shrink-0';
+      document.getElementById('m1-m-sandbox').className = 'rounded-lg border border-dashed border-[#DC2626] bg-[#FEF2F2] p-2.5 transition';
+      document.getElementById('m1-m-conn-req').textContent = '↓ POST /api/likes · ↑ 200 OK';
+      document.getElementById('m1-m-conn-req').className = 'text-center font-mono text-xs font-semibold text-slate-400 transition';
+      document.getElementById('m1-m-conn-db').textContent = '↓ INSERT like / fs.readFile()';
+      document.getElementById('m1-m-conn-db').className = 'text-center font-mono text-xs font-semibold text-slate-400 transition';
+      document.getElementById('m1-m-react').className = 'rounded-lg border border-[#93C5FD] bg-white p-3 transition';
+      document.getElementById('m1-m-http').className = 'rounded-lg border border-[#6EE7B7] bg-white p-3 transition';
+      document.getElementById('m1-m-db').className = 'rounded-lg border border-[#C4B5FD] bg-white p-3 transition';
+      document.getElementById('m1-m-disk').className = 'rounded-lg border border-[#C4B5FD] bg-white p-3 transition';
+    }
+
+    function renderM1Timeline() {
+      const container = document.getElementById('m1Timeline');
+      const steps = M1_SCENARIOS[m1Scenario].steps;
+      container.className = steps.length === 5
+        ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3'
+        : 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+
+      container.innerHTML = steps.map((s) => {
+        const isActive = m1Step === s.num;
+        const isDone = m1Step > s.num;
+        const isBlocked = m1Scenario === 'browser-fs' && s.num === 2 && isActive;
+        let cardClass = 'rounded-xl border p-3.5 transition ';
+        let badgeClass = 'w-6 h-6 rounded-full flex items-center justify-center font-mono text-xs font-bold shrink-0 ';
+
+        if (isBlocked) {
+          cardClass += 'bg-[#FEF2F2] border-[#DC2626]';
+          badgeClass += 'bg-[#DC2626] text-white';
+        } else if (isActive) {
+          cardClass += 'bg-[#EFF6FF] border-[#3B82F6]';
+          badgeClass += 'bg-[#2563EB] text-white';
+        } else if (isDone) {
+          cardClass += 'bg-[#ECFDF5] border-[#059669]';
+          badgeClass += 'bg-[#059669] text-white';
+        } else {
+          cardClass += 'bg-white border-slate-200';
+          badgeClass += 'bg-slate-200 text-slate-600';
+        }
+
+        return `
+          <div class="${cardClass}">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="${badgeClass}">${s.num}</span>
+              <span class="text-xs font-bold text-slate-900">${s.title}</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">${s.desc}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function applyM1Step(step) {
+      m1Step = step;
+      resetM1Visuals();
+
+      if (m1Scenario === 'like') {
+        if (step >= 1) {
+          document.getElementById('m1-badge-1').setAttribute('opacity', '1');
+          document.getElementById('m1-heart-text').textContent = '♥ Likes: 1,241';
+          document.getElementById('m1-m-b1').className = 'w-6 h-6 rounded-full bg-[#2563EB] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0';
+          document.getElementById('m1-m-heart').textContent = '♥ Likes: 1,241';
+          document.getElementById('m1-m-react').className = 'rounded-lg border-2 border-[#2563EB] bg-white p-3 transition';
+        }
+        if (step >= 2) {
+          document.getElementById('m1-arrow-req').setAttribute('opacity', '1');
+          document.getElementById('m1-m-conn-req').textContent = '↓ POST /api/likes (sent)';
+          document.getElementById('m1-m-conn-req').className = 'text-center font-mono text-xs font-bold text-[#1D4ED8] transition';
+        }
+        if (step >= 3) {
+          document.getElementById('m1-badge-3').setAttribute('opacity', '1');
+          document.getElementById('m1-m-b3').className = 'w-6 h-6 rounded-full bg-[#059669] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0';
+          document.getElementById('m1-m-http').className = 'rounded-lg border-2 border-[#059669] bg-white p-3 transition';
+        }
+        if (step >= 4) {
+          document.getElementById('m1-arrow-db').setAttribute('opacity', '1');
+          document.getElementById('m1-db-count').textContent = 'likes: 1241 ✓';
+          document.getElementById('m1-m-conn-db').textContent = '↓ INSERT like (async)';
+          document.getElementById('m1-m-conn-db').className = 'text-center font-mono text-xs font-bold text-[#6D28D9] transition';
+          document.getElementById('m1-m-db-count').textContent = 'post_id: 9821 · likes: 1241 ✓';
+          document.getElementById('m1-m-db').className = 'rounded-lg border-2 border-[#7C3AED] bg-white p-3 transition';
+        }
+        if (step >= 5) {
+          document.getElementById('m1-arrow-res').setAttribute('opacity', '1');
+          document.getElementById('m1-m-conn-req').textContent = '↑ 200 OK { likes: 1241 } ✓';
+          document.getElementById('m1-m-conn-req').className = 'text-center font-mono text-xs font-bold text-[#047857] transition';
+        }
+      } else if (m1Scenario === 'browser-fs') {
+        if (step >= 2) {
+          document.getElementById('m1-arrow-blocked').setAttribute('opacity', '1');
+          document.getElementById('m1-m-sandbox').className = 'rounded-lg border-2 border-[#DC2626] bg-[#FEE2E2] p-2.5 transition';
+        }
+      } else if (m1Scenario === 'node-fs') {
+        if (step >= 2) {
+          document.getElementById('m1-arrow-nodefs').setAttribute('opacity', '1');
+          document.getElementById('m1-disk-status').textContent = '200 Read OK ✓';
+          document.getElementById('m1-m-conn-db').textContent = '↓ fs.readFile() → OK ✓';
+          document.getElementById('m1-m-conn-db').className = 'text-center font-mono text-xs font-bold text-[#047857] transition';
+          document.getElementById('m1-m-disk-status').textContent = '/data/posts.json · 200 Read OK ✓';
+          document.getElementById('m1-m-disk').className = 'rounded-lg border-2 border-[#059669] bg-white p-3 transition';
+        }
+      }
+      renderM1Timeline();
+    }
+
+    function stopM1Playback() {
+      if (m1Timer) {
+        clearInterval(m1Timer);
+        m1Timer = null;
+      }
+    }
+
+    document.querySelectorAll('.m1-scenario-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopM1Playback();
+        m1Scenario = btn.dataset.scenario;
+        document.querySelectorAll('.m1-scenario-btn').forEach(b => {
+          b.className = 'm1-scenario-btn min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-100 text-left sm:text-center';
+        });
+        btn.className = 'm1-scenario-btn min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold border transition bg-blue-600 text-white border-blue-700 text-left sm:text-center';
+        applyM1Step(0);
+      });
+    });
+
+    document.getElementById('m1PlayBtn').addEventListener('click', () => {
+      stopM1Playback();
+      const maxSteps = M1_SCENARIOS[m1Scenario].steps.length;
+      applyM1Step(1);
+      m1Timer = setInterval(() => {
+        if (m1Step < maxSteps) {
+          applyM1Step(m1Step + 1);
+        } else {
+          stopM1Playback();
+        }
+      }, 1100);
+    });
+
+    document.getElementById('m1StepBtn').addEventListener('click', () => {
+      stopM1Playback();
+      const maxSteps = M1_SCENARIOS[m1Scenario].steps.length;
+      applyM1Step(m1Step < maxSteps ? m1Step + 1 : 1);
+    });
+
+    document.getElementById('m1ResetBtn').addEventListener('click', () => {
+      stopM1Playback();
+      applyM1Step(0);
+    });
+
+    // =========================================================================
+    // MODULE 2: CORE MODULE INSPECTOR
+    // =========================================================================
+    const NODE_MODULES = {
+      fs: {
+        name: 'fs (File System)',
+        unlocks: 'Read, write, update, and delete files directly on the server’s hard drive.',
+        code: `const fs = require('fs');\nfs.readFile('posts.json', 'utf8', (err, data) => {\n  console.log(data);\n});`,
+        browserStatus: 'Blocked / Not Available (Security Sandbox)',
+        nodeStatus: 'Built-in Core Module'
+      },
+      http: {
+        name: 'http (Web Server)',
+        unlocks: 'Create web servers that listen on network ports and handle thousands of API requests.',
+        code: `const http = require('http');\nhttp.createServer((req, res) => {\n  res.end('Instagram API running');\n}).listen(3000);`,
+        browserStatus: 'Blocked / Not Available (Cannot open ports)',
+        nodeStatus: 'Built-in Core Module'
+      },
+      path: {
+        name: 'path (OS File Paths)',
+        unlocks: 'Safely join and resolve file paths across Windows (\\) and Linux/Mac (/).',
+        code: `const path = require('path');\nconst full = path.join(__dirname, 'data', 'users.json');`,
+        browserStatus: 'Not Available (No OS filesystem)',
+        nodeStatus: 'Built-in Core Module'
+      },
+      process: {
+        name: 'process (Running Program)',
+        unlocks: 'Inspect Node version, OS platform, and read secret environment variables (process.env).',
+        code: `console.log(process.version);  // v20.14.0\nconsole.log(process.platform); // win32\nconst dbUrl = process.env.DATABASE_URL;`,
+        browserStatus: 'Not Available (Browser has window, not process)',
+        nodeStatus: 'Built-in Global Object'
+      },
+      crypto: {
+        name: 'crypto (Cryptography)',
+        unlocks: 'Hash passwords, sign webhooks (HMAC), and generate cryptographically secure tokens.',
+        code: `const crypto = require('crypto');\nconst token = crypto.randomBytes(16).toString('hex');`,
+        browserStatus: 'Limited Web Crypto API only',
+        nodeStatus: 'Built-in Core Module (Full OpenSSL)'
+      }
+    };
+
+    let activeModuleKey = 'fs';
+
+    function renderM2Inspector() {
+      const pillsEl = document.getElementById('m2Pills');
+      pillsEl.innerHTML = Object.keys(NODE_MODULES).map(key => {
+        const active = key === activeModuleKey;
+        return `
+          <button type="button" data-mod="${key}" class="m2-pill min-h-[40px] font-mono text-xs font-bold px-3.5 py-2 rounded-lg border transition ${
+            active
+              ? 'bg-emerald-600 text-white border-emerald-700'
+              : 'bg-white text-slate-700 border-slate-300 hover:bg-emerald-50 hover:text-emerald-800'
+          }">${key}</button>
+        `;
+      }).join('');
+
+      pillsEl.querySelectorAll('.m2-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeModuleKey = btn.dataset.mod;
+          renderM2Inspector();
+        });
+      });
+
+      const mod = NODE_MODULES[activeModuleKey];
+      document.getElementById('m2SpecPanel').innerHTML = `
+        <div class="lg:col-span-5 space-y-2.5">
+          <div class="font-mono text-sm font-bold text-slate-900">${mod.name}</div>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${mod.unlocks}</p>
+          <div class="flex flex-col gap-1.5 pt-1 text-xs font-mono">
+            <div class="px-2.5 py-1.5 rounded-md bg-[#FEF2F2] border border-red-200 text-red-700">
+              <strong>Browser:</strong> ${mod.browserStatus}
+            </div>
+            <div class="px-2.5 py-1.5 rounded-md bg-[#ECFDF5] border border-emerald-200 text-emerald-800">
+              <strong>Node.js:</strong> ${mod.nodeStatus}
+            </div>
+          </div>
+        </div>
+        <div class="lg:col-span-7">
+          <pre class="bg-slate-900 text-slate-100 rounded-lg p-3.5 text-xs font-mono overflow-x-auto leading-relaxed">${mod.code}</pre>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MODULE 3: BLOCKING VS NON-BLOCKING I/O RACE SIMULATOR
+    // =========================================================================
+    const USERS = ['Mohammed', 'Ahmed', 'Sara', 'Priya', 'Ravi', 'Zara'];
+    let raceTimers = [];
+    let raceInterval = null;
+    let raceRunning = false;
+
+    function clearRace() {
+      raceTimers.forEach(t => clearTimeout(t));
+      raceTimers = [];
+      if (raceInterval) clearInterval(raceInterval);
+      raceInterval = null;
+      raceRunning = false;
+    }
+
+    function resetRaceUI() {
+      clearRace();
+      document.getElementById('blkStatusPill').textContent = 'IDLE';
+      document.getElementById('blkStatusPill').className = 'font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-white text-slate-600 border border-slate-300';
+      document.getElementById('nbStatusPill').textContent = 'IDLE';
+      document.getElementById('nbStatusPill').className = 'font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-white text-slate-600 border border-slate-300';
+
+      document.getElementById('blkQueueBox').innerHTML = '<span class="text-xs text-slate-400 italic mt-6">Empty</span>';
+      document.getElementById('blkWorkerState').textContent = 'Waiting for req';
+      document.getElementById('blkDoneBox').innerHTML = '<span class="text-xs text-slate-400 italic mt-6">0 saved</span>';
+      document.getElementById('nbMainState').textContent = 'Ready';
+      document.getElementById('nbIoBox').innerHTML = '<span class="text-xs text-slate-400 italic mt-6">Idle</span>';
+      document.getElementById('nbDoneBox').innerHTML = '<span class="text-xs text-slate-400 italic mt-6">0 saved</span>';
+
+      document.getElementById('blkMetricDone').textContent = '0 / 0';
+      document.getElementById('blkMetricTime').textContent = '0.00s';
+      document.getElementById('blkMetricWait').textContent = '0.00s';
+      document.getElementById('nbMetricDone').textContent = '0 / 0';
+      document.getElementById('nbMetricTime').textContent = '0.00s';
+      document.getElementById('nbMetricWait').textContent = '0.00s';
+
+      document.getElementById('blkLog').innerHTML = '<div class="text-slate-400">Click "Run 4 Likes Race" to start...</div>';
+      document.getElementById('nbLog').innerHTML = '<div class="text-slate-400">Click "Run 4 Likes Race" to start...</div>';
+    }
+
+    function appendLog(elId, msg, colorClass = 'text-slate-700') {
+      const el = document.getElementById(elId);
+      const line = document.createElement('div');
+      line.className = colorClass;
+      line.textContent = msg;
+      el.appendChild(line);
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function startRace(count) {
+      resetRaceUI();
+      raceRunning = true;
+      const batch = USERS.slice(0, count);
+      const startTime = performance.now();
+
+      // Blocking state
+      let blkQueue = [...batch];
+      let blkDone = [];
+      let blkFinishedAt = null;
+      let blkTotalWaitMs = 0;
+
+      // Non-blocking state
+      let nbIo = [];
+      let nbDone = [];
+      let nbFinishedAt = null;
+      let nbTotalWaitMs = 0;
+
+      document.getElementById('blkLog').innerHTML = '';
+      document.getElementById('nbLog').innerHTML = '';
+
+      document.getElementById('blkStatusPill').textContent = 'FROZEN ON DB';
+      document.getElementById('blkStatusPill').className = 'font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-red-100 text-red-800 border border-red-300';
+      document.getElementById('nbStatusPill').textContent = 'PROCESSING';
+      document.getElementById('nbStatusPill').className = 'font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300';
+
+      function renderBlockingBoxes() {
+        const qBox = document.getElementById('blkQueueBox');
+        qBox.innerHTML = blkQueue.length
+          ? blkQueue.map(u => `<div class="text-[11px] font-mono px-2 py-1 rounded bg-red-50 border border-red-200 text-red-800">${u} (waiting)</div>`).join('')
+          : '<span class="text-xs text-slate-400 italic mt-6">Empty</span>';
+
+        const dBox = document.getElementById('blkDoneBox');
+        dBox.innerHTML = blkDone.length
+          ? blkDone.map(u => `<div class="text-[11px] font-mono px-2 py-1 rounded bg-violet-100 border border-violet-300 text-violet-800">✓ ${u}</div>`).join('')
+          : '<span class="text-xs text-slate-400 italic mt-6">0 saved</span>';
+      }
+
+      function renderNonBlockingBoxes() {
+        const ioBox = document.getElementById('nbIoBox');
+        ioBox.innerHTML = nbIo.length
+          ? nbIo.map(u => `<div class="text-[11px] font-mono px-2 py-1 rounded bg-white border border-violet-300 text-violet-800">${u} → DB...</div>`).join('')
+          : '<span class="text-xs text-slate-400 italic mt-6">Idle</span>';
+
+        const dBox = document.getElementById('nbDoneBox');
+        dBox.innerHTML = nbDone.length
+          ? nbDone.map(u => `<div class="text-[11px] font-mono px-2 py-1 rounded bg-emerald-100 border border-emerald-300 text-emerald-800">✓ ${u}</div>`).join('')
+          : '<span class="text-xs text-slate-400 italic mt-6">0 saved</span>';
+      }
+
+      // 1. Run Blocking Lane sequentially (1.4s per DB call)
+      const DB_TIME = 1400;
+      function processNextBlocking() {
+        if (blkQueue.length === 0) {
+          blkFinishedAt = performance.now();
+          document.getElementById('blkWorkerState').textContent = 'All Done';
+          document.getElementById('blkStatusPill').textContent = 'DONE (SLOW)';
+          appendLog('blkLog', `Finished all ${count} likes sequentially.`, 'text-red-700 font-bold');
+          return;
+        }
+        const user = blkQueue.shift();
+        const waitMs = performance.now() - startTime;
+        blkTotalWaitMs += waitMs;
+        renderBlockingBoxes();
+        document.getElementById('blkWorkerState').innerHTML = `<span class="text-red-700">FROZEN on ${user}</span><br><span class="text-[10px] text-slate-500">waiting 1.4s for DB...</span>`;
+        appendLog('blkLog', `[${((performance.now() - startTime)/1000).toFixed(2)}s] Serving ${user} → THREAD FROZEN`);
+
+        const t = setTimeout(() => {
+          blkDone.push(user);
+          renderBlockingBoxes();
+          appendLog('blkLog', `[${((performance.now() - startTime)/1000).toFixed(2)}s] ✓ Saved ${user}'s like`, 'text-violet-700');
+          processNextBlocking();
+        }, DB_TIME);
+        raceTimers.push(t);
+      }
+      processNextBlocking();
+
+      // 2. Run Non-Blocking Node.js Lane (accepts each in 120ms, hands off to Background I/O)
+      batch.forEach((user, idx) => {
+        const acceptDelay = idx * 120;
+        const tAccept = setTimeout(() => {
+          nbTotalWaitMs += acceptDelay;
+          document.getElementById('nbMainState').innerHTML = `<span class="text-emerald-700">Accepted ${user}</span><br><span class="text-[10px] text-slate-500">handed to I/O → next!</span>`;
+          nbIo.push(user);
+          renderNonBlockingBoxes();
+          appendLog('nbLog', `[${((performance.now() - startTime)/1000).toFixed(2)}s] Started saving ${user}'s like → moved on`);
+
+          // DB returns asynchronously (slightly staggered 1.2s - 1.5s)
+          const ioDuration = 1200 + (idx % 3) * 140;
+          const tDone = setTimeout(() => {
+            nbIo = nbIo.filter(u => u !== user);
+            nbDone.push(user);
+            renderNonBlockingBoxes();
+            appendLog('nbLog', `[${((performance.now() - startTime)/1000).toFixed(2)}s] ✓ DB returned ${user}'s like`, 'text-emerald-700');
+            if (nbDone.length === count) {
+              nbFinishedAt = performance.now();
+              document.getElementById('nbMainState').textContent = 'All Done ✓';
+              document.getElementById('nbStatusPill').textContent = 'DONE (FAST)';
+              appendLog('nbLog', `Finished all ${count} likes non-blocking!`, 'text-emerald-800 font-bold');
+            }
+          }, ioDuration);
+          raceTimers.push(tDone);
+        }, acceptDelay);
+        raceTimers.push(tAccept);
+      });
+
+      // Live metrics ticker
+      raceInterval = setInterval(() => {
+        const now = performance.now();
+        const blkElapsed = ((blkFinishedAt || now) - startTime) / 1000;
+        const nbElapsed = ((nbFinishedAt || now) - startTime) / 1000;
+
+        document.getElementById('blkMetricDone').textContent = `${blkDone.length} / ${count}`;
+        document.getElementById('blkMetricTime').textContent = `${blkElapsed.toFixed(2)}s`;
+        document.getElementById('blkMetricWait').textContent = `${(blkTotalWaitMs / 1000).toFixed(2)}s`;
+
+        document.getElementById('nbMetricDone').textContent = `${nbDone.length} / ${count}`;
+        document.getElementById('nbMetricTime').textContent = `${nbElapsed.toFixed(2)}s`;
+        document.getElementById('nbMetricWait').textContent = `${(nbTotalWaitMs / 1000).toFixed(2)}s`;
+
+        if (blkFinishedAt && nbFinishedAt) {
+          clearInterval(raceInterval);
+          raceRunning = false;
+        }
+      }, 60);
+    }
+
+    document.getElementById('m3Run4Btn').addEventListener('click', () => startRace(4));
+    document.getElementById('m3Run6Btn').addEventListener('click', () => startRace(6));
+    document.getElementById('m3ResetBtn').addEventListener('click', resetRaceUI);
+
+    // =========================================================================
+    // MODULE 4: CLI ANATOMY & PREDICT BEFORE YOU RUN
+    // =========================================================================
+    const CLI_COMMANDS = [
+      {
+        id: 'version',
+        label: 'node --version',
+        tokens: [
+          { text: 'node', color: 'bg-emerald-50 text-emerald-800 border-emerald-300', desc: 'Runs the Node.js runtime executable.' },
+          { text: '--version', color: 'bg-blue-50 text-blue-800 border-blue-300', desc: 'Flag asking Node.js to print its installed version number and exit.' }
+        ],
+        output: `$ node --version\nv20.14.0`,
+        note: 'Proves Node.js is installed and tells you which runtime version is executing your code.'
+      },
+      {
+        id: 'file',
+        label: 'node stage1.js',
+        tokens: [
+          { text: 'node', color: 'bg-emerald-50 text-emerald-800 border-emerald-300', desc: 'Starts the Node.js runtime (V8 + libuv).' },
+          { text: 'stage1.js', color: 'bg-violet-50 text-violet-800 border-violet-300', desc: 'The JavaScript file to execute from top to bottom.' }
+        ],
+        output: `$ node stage1.js\nHello, I am Mohammed Inayath\nI am learning Node.js version: v20.14.0\nMy operating system is: win32`,
+        note: 'Uses process.version & process.platform — built-in Node.js globals. Later you will use process.env for database passwords & API keys.'
+      },
+      {
+        id: 'eval',
+        label: 'node -e "..."',
+        tokens: [
+          { text: 'node', color: 'bg-emerald-50 text-emerald-800 border-emerald-300', desc: 'Runs the Node.js program.' },
+          { text: '-e', color: 'bg-amber-50 text-amber-800 border-amber-300', desc: '"execute" — evaluates the following string directly as JavaScript without needing a file.' },
+          { text: '"console.log(\'Node.js is running\')"', color: 'bg-blue-50 text-blue-800 border-blue-300', desc: 'Inline JS code string to run immediately.' }
+        ],
+        output: `$ node -e "console.log('Node.js is running')"\nNode.js is running`,
+        note: 'Great for quick one-line checks in the terminal without creating a temporary .js file.'
+      },
+      {
+        id: 'repl',
+        label: 'node (REPL)',
+        tokens: [
+          { text: 'node', color: 'bg-emerald-50 text-emerald-800 border-emerald-300', desc: 'Running node with no file opens the interactive REPL (Read - Eval - Print - Loop).' }
+        ],
+        output: `$ node\nWelcome to Node.js v20.14.0.\n> 2 + 2\n4\n> "Mohammed".length\n8\n> .exit`,
+        note: 'Type JS directly and see instant results. Type .exit to leave the REPL.'
+      }
+    ];
+
+    let activeCliId = 'file';
+
+    function renderCliDissector() {
+      const tabsEl = document.getElementById('m4CmdTabs');
+      tabsEl.innerHTML = CLI_COMMANDS.map(cmd => {
+        const active = cmd.id === activeCliId;
+        return `
+          <button type="button" data-cli="${cmd.id}" class="m4-cli-tab min-h-[40px] font-mono text-xs font-bold px-3.5 py-2 rounded-lg border transition ${
+            active
+              ? 'bg-slate-900 text-white border-slate-900'
+              : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+          }">${cmd.label}</button>
+        `;
+      }).join('');
+
+      tabsEl.querySelectorAll('.m4-cli-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCliId = btn.dataset.cli;
+          renderCliDissector();
+        });
+      });
+
+      const cmd = CLI_COMMANDS.find(c => c.id === activeCliId);
+      document.getElementById('m4Tokens').innerHTML = cmd.tokens.map(t =>
+        `<span class="font-mono text-xs font-bold px-2.5 py-1 rounded-md border ${t.color}">${t.text}</span>`
+      ).join('');
+
+      document.getElementById('m4TokenDetails').innerHTML = cmd.tokens.map(t => `
+        <div class="flex items-start gap-2">
+          <span class="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded border ${t.color} shrink-0">${t.text}</span>
+          <span class="text-slate-600">${t.desc}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('m4TerminalOut').textContent = cmd.output;
+      document.getElementById('m4ProcessNote').textContent = `Note: ${cmd.note}`;
+    }
+
+    // Predict Before You Run Quiz
+    const QUIZ_DATA = [
+      {
+        q: '1. You run console.log(process.platform) inside Chrome DevTools. What happens?',
+        options: ['Prints "win32" or "darwin"', 'Throws ReferenceError: process is not defined', 'Prints "chrome"'],
+        correct: 1,
+        why: 'process is a Node.js-only global object. Browsers do not expose OS process details for security.'
+      },
+      {
+        q: '2. Why can a single Node.js server handle 10,000 Instagram likes without freezing?',
+        options: ['It creates 10,000 V8 engines', 'It uses Non-Blocking I/O and moves to the next request while DB saves run', 'JavaScript is multi-threaded by default'],
+        correct: 1,
+        why: 'Node.js never stands still waiting on slow I/O. It starts the DB operation, serves the next user, and handles results as they return.'
+      },
+      {
+        q: '3. Which JavaScript engine powers BOTH Google Chrome and Node.js?',
+        options: ['SpiderMonkey', 'JavaScriptCore', 'V8'],
+        correct: 2,
+        why: 'Ryan Dahl took Google’s V8 engine out of Chrome and embedded it into Node.js with C++/libuv OS bindings.'
+      }
+    ];
+
+    const quizAnswered = new Set();
+
+    function renderQuiz() {
+      const grid = document.getElementById('quizGrid');
+      grid.innerHTML = QUIZ_DATA.map((item, qIdx) => `
+        <div class="rounded-xl border border-slate-300 bg-white p-4 flex flex-col justify-between space-y-3">
+          <div class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${item.q}</div>
+          <div class="space-y-2" data-q="${qIdx}">
+            ${item.options.map((opt, oIdx) => `
+              <button type="button" data-q="${qIdx}" data-o="${oIdx}" class="quiz-opt w-full min-h-[42px] text-left px-3.5 py-2.5 rounded-lg text-sm font-medium border border-slate-300 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-slate-800 transition">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+          <div id="quiz-fb-${qIdx}" class="hidden text-xs p-2.5 rounded-lg leading-relaxed"></div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('.quiz-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const qIdx = Number(btn.dataset.q);
+          const oIdx = Number(btn.dataset.o);
+          const item = QUIZ_DATA[qIdx];
+          const fb = document.getElementById(`quiz-fb-${qIdx}`);
+          quizAnswered.add(qIdx);
+          document.getElementById('quizScoreBadge').textContent = `${quizAnswered.size} / ${QUIZ_DATA.length} Checked`;
+
+          const isRight = oIdx === item.correct;
+          fb.classList.remove('hidden');
+          if (isRight) {
+            fb.className = 'text-xs p-2.5 rounded-lg leading-relaxed bg-[#ECFDF5] border border-emerald-300 text-emerald-900';
+            fb.innerHTML = `<strong>Correct.</strong> ${item.why}`;
+          } else {
+            fb.className = 'text-xs p-2.5 rounded-lg leading-relaxed bg-[#FEF2F2] border border-red-300 text-red-900';
+            fb.innerHTML = `<strong>Not quite.</strong> ${item.why}`;
+          }
+        });
+      });
+    }
+
+    // Interview Answer Toggle
+    document.getElementById('interviewToggleBtn').addEventListener('click', () => {
+      const body = document.getElementById('interviewBody');
+      const chev = document.getElementById('interviewChevron');
+      const isHidden = body.classList.contains('hidden');
+      body.classList.toggle('hidden');
+      chev.textContent = isHidden ? 'Hide Answer' : 'Show Answer';
+    });
+
+    // Initialize all modules on load
+    window.onload = function () {
+      applyM1Step(0);
+      renderM2Inspector();
+      renderCliDissector();
+      renderQuiz();
+    };
+  </script>
+</body>
+</html>

@@ -12,5 +12,12 @@
     "topic": "K6 • Networking & Traffic Routing",
     "path": "k8s/kubernetes_ingress_interactive_visualizer.html",
     "description": "Simulate HTTP requests and watch how DNS, LoadBalancer, Ingress Controller, rewrite-target rules, Services, and Pods route traffic inside a cluster."
+  },
+  {
+    "title": "Stage 1 (J1): JavaScript & Node.js System Architecture",
+    "subject": "Tech Skills",
+    "topic": "J1 • Runtime, V8 & Non-Blocking I/O",
+    "path": "tech-skills/stage_1_javascript_node_js_architecture_visualizer.html",
+    "description": "Same language, same V8 engine, two environments: compare Browser sandbox vs. Node.js server, inspect core modules, race Blocking vs. Non-Blocking I/O, and dissect CLI commands."
   }
 ]

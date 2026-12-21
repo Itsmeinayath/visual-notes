@@ -3,187 +3,181 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Visual Notes — Systems &amp; CS Visualizer Index</title>
-  <meta name="description" content="Interactive HTML visualizers for Operating Systems (25CS411), Kubernetes & DevOps, and Full Stack Architecture. Mobile-first and Notion-embed ready." />
+  <title>Visual Notes — Systems &amp; CS Architecture Visualizers</title>
+  <meta name="description" content="Interactive ByteByteGo-style HTML visualizers for Operating Systems (25CS411), Kubernetes & DevOps, JavaScript/Node.js, and Full Stack Development. Notion-embed and mobile ready." />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
-          },
-        },
-      },
-    };
-  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --canvas-bg: #F8FAFC;
+      --card-bg: #FFFFFF;
+      --border-subtle: #CBD5E1;
+      --ink-primary: #0F172A;
+      --ink-body: #334155;
+      --ink-muted: #64748B;
+    }
+
     html,
     body {
       overflow-x: hidden;
       max-width: 100%;
-      background-color: #09090b;
-      color: #f4f4f5;
     }
 
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      background-color: var(--canvas-bg);
+      color: var(--ink-body);
     }
 
-    /* Subtle dot-free hairline focus states */
-    .filter-tab {
-      position: relative;
-      margin-bottom: -1px;
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
 
-    .module-row {
-      transition: background-color 0.15s ease;
+    .arch-card {
+      background-color: #FFFFFF;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
 
-    .module-row:hover {
-      background-color: #111114;
+    .dot-grid-bg {
+      background-color: #FFFFFF;
+      background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    .module-card {
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+
+    .module-card:hover {
+      box-shadow: 0 6px 18px -8px rgba(15, 23, 42, 0.14);
+      transform: translateY(-1px);
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .module-row,
+      .module-card,
       #toast {
         transition: none !important;
       }
+      .module-card:hover {
+        transform: none;
+      }
     }
 
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #09090b;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #27272a;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #3f3f46;
-    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
   </style>
 </head>
-<body class="min-h-screen antialiased flex flex-col selection:bg-zinc-700 selection:text-white">
+<body class="min-h-screen antialiased flex flex-col selection:bg-blue-100 selection:text-blue-900">
+  <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 flex-1 min-w-0">
 
-  <!-- Top Bar -->
-  <header class="border-b border-zinc-800/90 bg-[#09090b]/95 sticky top-0 z-20">
-    <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 min-w-0">
-      <div class="flex items-center gap-2.5 min-w-0 text-sm">
-        <a href="./index.html" class="font-semibold tracking-tight text-zinc-100 hover:text-white whitespace-nowrap">
-          visual-notes
-        </a>
-        <span class="text-zinc-600 select-none" aria-hidden="true">/</span>
-        <span class="text-zinc-400 truncate">Systems &amp; CS Index</span>
+    <!-- ==================== HEADER CARD ==================== -->
+    <header class="arch-card p-5 sm:p-6 min-w-0">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 min-w-0">
+        <div class="space-y-2 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-600/30">
+              VISUAL NOTES
+            </span>
+            <span class="font-mono text-xs font-medium px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 border border-slate-300">
+              INTERACTIVE ARCHITECTURE INDEX
+            </span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+            Systems &amp; CS Architecture Visualizers
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed">
+            Interactive HTML diagrams for Operating Systems (25CS411), Kubernetes &amp; DevOps, JavaScript/Node.js, and Full Stack Architecture — ready for Notion <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-800">/embed</code> and mobile phones.
+          </p>
+        </div>
+
+        <!-- Semantic Track Legend -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 shrink-0">
+          <div class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-500 mb-2">
+            Track Layer Legend
+          </div>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs font-medium text-slate-700">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-[#EFF6FF] border-[1.5px] border-[#3B82F6] shrink-0" aria-hidden="true"></span>
+              <span>OS (25CS411)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-[#ECFDF5] border-[1.5px] border-[#059669] shrink-0" aria-hidden="true"></span>
+              <span>K8s &amp; DevOps</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-[#FFFBEB] border-[1.5px] border-[#D97706] shrink-0" aria-hidden="true"></span>
+              <span>Tech Skills</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-[#F5F3FF] border-[1.5px] border-[#7C3AED] shrink-0" aria-hidden="true"></span>
+              <span>FSD &amp; DBMS</span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <nav class="flex items-center gap-4 text-sm shrink-0" aria-label="Primary links">
-        <a href="./DESIGN_RULES.md" class="hidden sm:inline text-zinc-400 hover:text-zinc-100 transition">Spec</a>
-        <a href="./README.md" class="hidden sm:inline text-zinc-400 hover:text-zinc-100 transition">Docs</a>
-        <a
-          href="https://github.com/Itsmeinayath/visual-notes"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="min-h-[36px] inline-flex items-center gap-1.5 text-zinc-300 hover:text-white transition"
-        >
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.69-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.55A11.52 11.52 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
-          </svg>
-          <span>GitHub</span>
-        </a>
+      <!-- Track Filter Nav Bar -->
+      <nav id="filterTabs" role="tablist" aria-label="Filter by subject track" class="mt-5 pt-4 border-t border-slate-200 grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+        <button type="button" role="tab" data-subject="All" aria-selected="true" class="filter-tab min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold border inline-flex items-center justify-center sm:justify-start gap-2 transition">
+          <span>All Tracks</span>
+          <span class="tab-count font-mono text-xs px-1.5 py-0.5 rounded">0</span>
+        </button>
+        <button type="button" role="tab" data-subject="OS" aria-selected="false" class="filter-tab min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold border inline-flex items-center justify-center sm:justify-start gap-2 transition">
+          <span>OS</span>
+          <span class="tab-count font-mono text-xs px-1.5 py-0.5 rounded">0</span>
+        </button>
+        <button type="button" role="tab" data-subject="K8s" aria-selected="false" class="filter-tab min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold border inline-flex items-center justify-center sm:justify-start gap-2 transition">
+          <span>K8s</span>
+          <span class="tab-count font-mono text-xs px-1.5 py-0.5 rounded">0</span>
+        </button>
+        <button type="button" role="tab" data-subject="Tech Skills" aria-selected="false" class="filter-tab min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold border inline-flex items-center justify-center sm:justify-start gap-2 transition">
+          <span>Tech Skills</span>
+          <span class="tab-count font-mono text-xs px-1.5 py-0.5 rounded">0</span>
+        </button>
+        <button type="button" role="tab" data-subject="FSD" aria-selected="false" class="filter-tab col-span-2 sm:col-span-1 min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold border inline-flex items-center justify-center sm:justify-start gap-2 transition">
+          <span>FSD</span>
+          <span class="tab-count font-mono text-xs px-1.5 py-0.5 rounded">0</span>
+        </button>
       </nav>
-    </div>
-  </header>
+    </header>
 
-  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 min-w-0">
-
-    <!-- Compact Editorial Intro -->
-    <section class="space-y-4 min-w-0">
-      <div class="space-y-2 max-w-2xl">
-        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50 leading-tight">
-          Interactive Architecture Visualizers
-        </h1>
-        <p class="text-sm sm:text-[15px] text-zinc-400 leading-relaxed">
-          Self-contained HTML diagrams for Operating Systems (25CS411), Kubernetes &amp; DevOps, and Full Stack Architecture. Designed to embed cleanly in Notion and render at 360px+.
-        </p>
-      </div>
-
-      <!-- Quiet Spec Metadata Line -->
-      <dl class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 border-t border-zinc-800/80 text-xs font-mono text-zinc-400">
-        <div class="flex items-center gap-2">
-          <dt class="text-zinc-500">modules</dt>
-          <dd id="metricTotal" class="text-zinc-200 font-medium">—</dd>
-        </div>
-        <div class="flex items-center gap-2">
-          <dt class="text-zinc-500">tracks</dt>
-          <dd class="text-zinc-200 font-medium">os · k8s · fsd</dd>
-        </div>
-        <div class="flex items-center gap-2">
-          <dt class="text-zinc-500">registry</dt>
-          <dd class="text-zinc-200 font-medium">visuals.json</dd>
-        </div>
-        <div class="flex items-center gap-2 min-w-0">
-          <dt class="text-zinc-500">embed</dt>
-          <dd class="text-zinc-300 truncate">notion /embed</dd>
-        </div>
-      </dl>
-    </section>
-
-    <!-- Controls: Underline Filter Tabs + Crisp Search -->
-    <section aria-label="Filter and search visualizers" class="space-y-4 min-w-0">
-      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-zinc-800">
-        <!-- Tabs -->
-        <div id="filterTabs" role="tablist" aria-label="Filter by subject" class="flex items-center gap-1 sm:gap-2 overflow-x-auto min-w-0">
-          <button type="button" role="tab" data-subject="All" aria-selected="true" class="filter-tab min-h-[42px] px-3 py-2 text-sm font-medium inline-flex items-center gap-2 border-b-2 transition whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500">
-            <span>All</span>
-            <span class="tab-count text-xs font-mono">0</span>
-          </button>
-          <button type="button" role="tab" data-subject="OS" aria-selected="false" class="filter-tab min-h-[42px] px-3 py-2 text-sm font-medium inline-flex items-center gap-2 border-b-2 transition whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500">
-            <span class="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" aria-hidden="true"></span>
-            <span>OS</span>
-            <span class="tab-count text-xs font-mono">0</span>
-          </button>
-          <button type="button" role="tab" data-subject="K8s" aria-selected="false" class="filter-tab min-h-[42px] px-3 py-2 text-sm font-medium inline-flex items-center gap-2 border-b-2 transition whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" aria-hidden="true"></span>
-            <span>K8s</span>
-            <span class="tab-count text-xs font-mono">0</span>
-          </button>
-          <button type="button" role="tab" data-subject="FSD" aria-selected="false" class="filter-tab min-h-[42px] px-3 py-2 text-sm font-medium inline-flex items-center gap-2 border-b-2 transition whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" aria-hidden="true"></span>
-            <span>FSD</span>
-            <span class="tab-count text-xs font-mono">0</span>
-          </button>
+    <!-- ==================== SEARCH + DIRECTORY CARD ==================== -->
+    <main class="arch-card p-4 sm:p-6 space-y-5 min-w-0">
+      <!-- Toolbar -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3 min-w-0">
+        <div class="flex items-center gap-2.5 text-sm font-semibold text-slate-800 px-1">
+          <span id="statsSummary" class="font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-white border border-slate-300 text-slate-700">
+            Loading…
+          </span>
+          <span class="text-slate-500 text-xs font-mono hidden sm:inline">from visuals.json</span>
         </div>
 
         <!-- Search Input -->
-        <div class="w-full sm:w-72 pb-2.5 sm:pb-2 shrink-0 min-w-0">
+        <div class="w-full sm:w-80 shrink-0 min-w-0">
           <div class="relative">
             <label for="searchInput" class="sr-only">Search visualizers</label>
-            <svg class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
               <path d="m21 21-4.3-4.3"></path>
             </svg>
             <input
               id="searchInput"
               type="search"
-              placeholder="Filter by title or topic…"
+              placeholder="Search title, topic, or folder…"
               autocomplete="off"
-              class="w-full min-h-[40px] pl-9 pr-10 py-1.5 rounded-md bg-zinc-950 border border-zinc-800 text-base sm:text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500 transition"
+              class="w-full min-h-[42px] pl-9 pr-11 py-2 rounded-lg bg-white border border-slate-300 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition"
             />
-            <kbd id="searchKbd" class="hidden sm:inline-flex items-center justify-center absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-zinc-500 px-1.5 py-0.5 rounded border border-zinc-800 bg-zinc-900 pointer-events-none">/</kbd>
+            <kbd id="searchKbd" class="hidden sm:inline-flex items-center justify-center absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-slate-500 px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 pointer-events-none">/</kbd>
             <button
               id="clearSearchBtn"
               type="button"
               aria-label="Clear search"
-              class="hidden absolute right-1 top-1/2 -translate-y-1/2 min-w-[34px] min-h-[34px] rounded inline-flex items-center justify-center text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition focus:outline-none"
+              class="hidden absolute right-1 top-1/2 -translate-y-1/2 min-w-[34px] min-h-[34px] rounded-md inline-flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition focus:outline-none"
             >
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M18 6 6 18"></path>
@@ -194,43 +188,43 @@
         </div>
       </div>
 
-      <!-- Registry Listing -->
-      <div id="directoryRoot" class="space-y-8 min-w-0 pt-1" aria-live="polite">
-        <div class="border border-zinc-800 rounded-lg divide-y divide-zinc-800">
-          <div class="h-28 bg-zinc-900/30 animate-pulse"></div>
-          <div class="h-28 bg-zinc-900/30 animate-pulse"></div>
+      <!-- Dot-Grid Directory Canvas -->
+      <div id="directoryRoot" class="dot-grid-bg rounded-xl border-[1.5px] border-slate-300 p-3.5 sm:p-5 space-y-6 min-w-0" aria-live="polite">
+        <div class="space-y-3">
+          <div class="h-28 rounded-xl bg-white border border-slate-200 animate-pulse"></div>
+          <div class="h-28 rounded-xl bg-white border border-slate-200 animate-pulse"></div>
         </div>
       </div>
-    </section>
+    </main>
 
-  </main>
+  </div>
 
-  <!-- Minimal Technical Footer -->
-  <footer class="border-t border-zinc-800/90 mt-8">
-    <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs sm:text-sm text-zinc-500">
-      <div class="font-mono text-xs break-all min-w-0">
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-slate-200 bg-white mt-6">
+    <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs sm:text-sm text-slate-500">
+      <div class="font-mono text-xs text-slate-600 break-all min-w-0">
         https://itsmeinayath.github.io/visual-notes/
       </div>
-      <div class="flex flex-wrap items-center gap-5 shrink-0">
-        <a href="./DESIGN_RULES.md" class="hover:text-zinc-200 transition">DESIGN_RULES.md</a>
-        <a href="./README.md" class="hover:text-zinc-200 transition">README.md</a>
-        <a href="https://github.com/Itsmeinayath/visual-notes" target="_blank" rel="noopener noreferrer" class="hover:text-zinc-200 transition">Repository</a>
+      <div class="flex flex-wrap items-center gap-5 shrink-0 font-medium">
+        <a href="./DESIGN_RULES.md" class="text-slate-600 hover:text-slate-900 transition">DESIGN_RULES.md</a>
+        <a href="./README.md" class="text-slate-600 hover:text-slate-900 transition">README.md</a>
+        <a href="https://github.com/Itsmeinayath/visual-notes" target="_blank" rel="noopener noreferrer" class="text-slate-600 hover:text-slate-900 transition">GitHub</a>
       </div>
     </div>
   </footer>
 
-  <!-- Quiet Toast Notification -->
+  <!-- Toast Notification -->
   <div
     id="toast"
     role="status"
     aria-live="polite"
     class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-sm z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-150"
   >
-    <div class="bg-zinc-900 border border-zinc-700 rounded-md px-3.5 py-2.5 shadow-xl flex items-center gap-2.5 text-sm text-zinc-100">
-      <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 shadow-lg flex items-center gap-2.5 text-sm text-white">
+      <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M20 6 9 17l-5-5"></path>
       </svg>
-      <span id="toastText" class="min-w-0 break-words">Copied URL</span>
+      <span id="toastText" class="min-w-0 break-words">Embed URL copied!</span>
     </div>
   </div>
 
@@ -243,26 +237,57 @@
           label: 'Operating Systems & Administration',
           code: '25CS411',
           folder: 'os/',
-          dotClass: 'bg-sky-400',
-          tagClass: 'text-sky-300 border-sky-500/30 bg-sky-500/10',
+          zoneBg: 'bg-[#EFF6FF]',
+          zoneBorder: 'border-[#3B82F6]',
+          zoneBadge: 'bg-[#DBEAFE] text-[#1D4ED8] border-[#3B82F6]',
+          indexCircle: 'bg-[#2563EB] text-white',
+          cardBorder: 'border-blue-300 hover:border-[#2563EB]',
+          tagClass: 'bg-blue-50 text-blue-700 border-blue-200',
+          tabInactive: 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100',
+          tabActive: 'bg-blue-600 text-white border-blue-700',
         },
         K8s: {
           label: 'Kubernetes & DevOps',
           code: 'INFRA',
           folder: 'k8s/',
-          dotClass: 'bg-emerald-400',
-          tagClass: 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10',
+          zoneBg: 'bg-[#ECFDF5]',
+          zoneBorder: 'border-[#059669]',
+          zoneBadge: 'bg-[#D1FAE5] text-[#047857] border-[#059669]',
+          indexCircle: 'bg-[#059669] text-white',
+          cardBorder: 'border-emerald-300 hover:border-[#059669]',
+          tagClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          tabInactive: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100',
+          tabActive: 'bg-emerald-600 text-white border-emerald-700',
+        },
+        'Tech Skills': {
+          label: 'Technical Skills Learning',
+          code: 'JS / NODE',
+          folder: 'tech-skills/',
+          zoneBg: 'bg-[#FFFBEB]',
+          zoneBorder: 'border-[#D97706]',
+          zoneBadge: 'bg-[#FEF3C7] text-[#92400E] border-[#D97706]',
+          indexCircle: 'bg-[#D97706] text-white',
+          cardBorder: 'border-amber-300 hover:border-[#D97706]',
+          tagClass: 'bg-amber-50 text-amber-800 border-amber-200',
+          tabInactive: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100',
+          tabActive: 'bg-amber-600 text-white border-amber-700',
         },
         FSD: {
           label: 'Full Stack Development & DBMS',
           code: 'WEB / DB',
           folder: 'fsd/',
-          dotClass: 'bg-amber-400',
-          tagClass: 'text-amber-300 border-amber-500/30 bg-amber-500/10',
+          zoneBg: 'bg-[#F5F3FF]',
+          zoneBorder: 'border-[#7C3AED]',
+          zoneBadge: 'bg-[#EDE9FE] text-[#6D28D9] border-[#7C3AED]',
+          indexCircle: 'bg-[#7C3AED] text-white',
+          cardBorder: 'border-violet-300 hover:border-[#7C3AED]',
+          tagClass: 'bg-violet-50 text-violet-700 border-violet-200',
+          tabInactive: 'bg-violet-50 text-violet-800 border-violet-200 hover:bg-violet-100',
+          tabActive: 'bg-violet-600 text-white border-violet-700',
         },
       };
 
-      const SUBJECT_ORDER = ['OS', 'K8s', 'FSD'];
+      const SUBJECT_ORDER = ['OS', 'K8s', 'Tech Skills', 'FSD'];
 
       const state = {
         visuals: [],
@@ -271,7 +296,7 @@
       };
 
       const directoryRoot = document.getElementById('directoryRoot');
-      const metricTotal = document.getElementById('metricTotal');
+      const statsSummary = document.getElementById('statsSummary');
       const searchInput = document.getElementById('searchInput');
       const searchKbd = document.getElementById('searchKbd');
       const clearSearchBtn = document.getElementById('clearSearchBtn');
@@ -308,7 +333,7 @@
         toastTimer = setTimeout(() => {
           toastEl.classList.remove('opacity-100', 'translate-y-0');
           toastEl.classList.add('opacity-0', 'translate-y-2');
-        }, 2200);
+        }, 2300);
       }
 
       async function copyText(text) {
@@ -338,7 +363,7 @@
         svg.setAttribute('viewBox', '0 0 24 24');
         svg.setAttribute('fill', 'none');
         svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '1.9');
+        svg.setAttribute('stroke-width', '2');
         svg.setAttribute('stroke-linecap', 'round');
         svg.setAttribute('stroke-linejoin', 'round');
         svg.setAttribute('class', className);
@@ -356,20 +381,24 @@
           label: subject || 'Other',
           code: 'MOD',
           folder: '',
-          dotClass: 'bg-zinc-400',
-          tagClass: 'text-zinc-300 border-zinc-700 bg-zinc-800/60',
+          zoneBg: 'bg-slate-50',
+          zoneBorder: 'border-slate-400',
+          zoneBadge: 'bg-slate-200 text-slate-800 border-slate-400',
+          indexCircle: 'bg-slate-700 text-white',
+          cardBorder: 'border-slate-300 hover:border-slate-500',
+          tagClass: 'bg-slate-100 text-slate-700 border-slate-300',
+          tabInactive: 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200',
+          tabActive: 'bg-slate-900 text-white border-slate-900',
         };
       }
 
       function updateFilterUI() {
-        const counts = { All: state.visuals.length, OS: 0, K8s: 0, FSD: 0 };
+        const counts = { All: state.visuals.length, OS: 0, K8s: 0, 'Tech Skills': 0, FSD: 0 };
         state.visuals.forEach((item) => {
           if (Object.prototype.hasOwnProperty.call(counts, item.subject)) {
             counts[item.subject] += 1;
           }
         });
-
-        metricTotal.textContent = String(state.visuals.length);
 
         filterButtons.forEach((btn) => {
           const subject = btn.dataset.subject;
@@ -379,90 +408,94 @@
           const countEl = btn.querySelector('.tab-count');
           if (countEl) countEl.textContent = String(counts[subject] ?? 0);
 
-          btn.className = isActive
-            ? 'filter-tab min-h-[42px] px-3 py-2 text-sm font-medium inline-flex items-center gap-2 border-b-2 border-zinc-100 text-zinc-50 transition whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500'
-            : 'filter-tab min-h-[42px] px-3 py-2 text-sm font-medium inline-flex items-center gap-2 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500';
+          const colSpan = subject === 'FSD' ? ' col-span-2 sm:col-span-1' : '';
+          const activeClasses = subject === 'All'
+            ? 'bg-slate-900 text-white border-slate-900'
+            : getMeta(subject).tabActive;
+          const inactiveClasses = subject === 'All'
+            ? 'bg-slate-100 text-slate-800 border-slate-300 hover:bg-slate-200'
+            : getMeta(subject).tabInactive;
+
+          btn.className = `filter-tab${colSpan} min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold border inline-flex items-center justify-center sm:justify-start gap-2 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 ${isActive ? activeClasses : inactiveClasses}`;
 
           if (countEl) {
             countEl.className = isActive
-              ? 'tab-count text-xs font-mono text-zinc-300'
-              : 'tab-count text-xs font-mono text-zinc-500';
+              ? 'tab-count font-mono text-xs px-1.5 py-0.5 rounded bg-white/20 text-white'
+              : 'tab-count font-mono text-xs px-1.5 py-0.5 rounded bg-white/80 text-slate-700 border border-black/10';
           }
         });
+
+        const total = state.visuals.length;
+        statsSummary.textContent = `${total} ${total === 1 ? 'visualizer' : 'visualizers'} live`;
       }
 
-      function createRow(item, indexNum) {
-        const meta = getMeta(item.subject);
+      function createModuleCard(item, indexNum, meta) {
         const embedUrl = buildEmbedUrl(item.path);
         const href = buildRelativeHref(item.path);
 
-        const row = document.createElement('article');
-        row.className = 'module-row p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 min-w-0';
+        const card = document.createElement('article');
+        card.className = `module-card bg-white rounded-xl border-[1.5px] ${meta.cardBorder} p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 min-w-0`;
 
         // Left Info Column
         const info = document.createElement('div');
-        info.className = 'space-y-1.5 min-w-0 flex-1';
+        info.className = 'space-y-2 min-w-0 flex-1';
 
-        // Top Meta Line
         const metaLine = document.createElement('div');
-        metaLine.className = 'flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono min-w-0';
+        metaLine.className = 'flex flex-wrap items-center gap-2 min-w-0';
 
-        const idx = document.createElement('span');
-        idx.className = 'text-zinc-500';
-        idx.textContent = String(indexNum).padStart(2, '0');
-        metaLine.appendChild(idx);
+        const numBadge = document.createElement('span');
+        numBadge.className = `w-6 h-6 rounded-full inline-flex items-center justify-center font-mono text-xs font-bold shrink-0 ${meta.indexCircle}`;
+        numBadge.textContent = String(indexNum);
+        metaLine.appendChild(numBadge);
 
         const subjTag = document.createElement('span');
-        subjTag.className = `inline-flex items-center px-1.5 py-0.5 rounded border text-[11px] leading-none font-medium ${meta.tagClass}`;
+        subjTag.className = `font-mono text-xs font-semibold px-2 py-0.5 rounded-md border ${meta.tagClass}`;
         subjTag.textContent = item.subject || 'Other';
         metaLine.appendChild(subjTag);
 
         if (item.topic) {
           const topic = document.createElement('span');
-          topic.className = 'text-zinc-400 break-words min-w-0';
+          topic.className = 'font-mono text-xs text-slate-500 break-words min-w-0';
           topic.textContent = item.topic;
           metaLine.appendChild(topic);
         }
 
-        // Title Link
         const titleHeading = document.createElement('h3');
-        titleHeading.className = 'text-base sm:text-[17px] font-semibold tracking-tight text-zinc-100 leading-snug break-words';
+        titleHeading.className = 'text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-snug break-words';
         const titleLink = document.createElement('a');
         titleLink.href = href;
-        titleLink.className = 'hover:text-white hover:underline underline-offset-4 decoration-zinc-600 focus:outline-none focus-visible:underline';
+        titleLink.className = 'hover:text-blue-700 transition focus:outline-none focus-visible:underline';
         titleLink.textContent = item.title;
         titleHeading.appendChild(titleLink);
 
-        // Description
         const desc = document.createElement('p');
-        desc.className = 'text-sm text-zinc-400 leading-relaxed max-w-2xl break-words';
+        desc.className = 'text-sm text-slate-600 leading-relaxed max-w-3xl break-words';
         desc.textContent = item.description;
 
-        // Monospace Path
         const pathLine = document.createElement('div');
-        pathLine.className = 'text-xs font-mono text-zinc-500 pt-0.5 break-all';
+        pathLine.className = 'inline-block font-mono text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 break-all max-w-full';
         pathLine.textContent = normalizePath(item.path);
 
         info.append(metaLine, titleHeading, desc, pathLine);
 
-        // Right Action Controls
+        // Right Actions
         const actions = document.createElement('div');
         actions.className = 'grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-row gap-2 shrink-0 pt-1 lg:pt-0';
 
         const openLink = document.createElement('a');
         openLink.href = href;
-        openLink.className = 'min-h-[42px] px-4 py-2 rounded-md text-sm font-medium bg-zinc-100 hover:bg-white text-zinc-950 inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400';
+        openLink.className = 'min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
         openLink.append(
           document.createTextNode('Open Visualizer'),
           createSvgIcon([
-            ['path', { d: 'M7 17 17 7' }],
-            ['path', { d: 'M7 7h10v10' }],
-          ], 'w-3.5 h-3.5 shrink-0')
+            ['path', { d: 'M5 12h14' }],
+            ['path', { d: 'm12 5 7 7-7 7' }],
+          ], 'w-4 h-4 shrink-0')
         );
 
         const copyBtn = document.createElement('button');
         copyBtn.type = 'button';
-        copyBtn.setAttribute('aria-label', `Copy embed URL for ${item.title}`);
+        copyBtn.setAttribute('aria-label', `Copy Notion embed URL for ${item.title}`);
 
         const copyIconPaths = [
           ['rect', { x: '9', y: '9', width: '13', height: '13', rx: '2', ry: '2' }],
@@ -474,10 +507,10 @@
 
         function setCopyDefault() {
           copyBtn.replaceChildren(
-            createSvgIcon(copyIconPaths, 'w-3.5 h-3.5 shrink-0'),
+            createSvgIcon(copyIconPaths, 'w-4 h-4 shrink-0'),
             document.createTextNode('Copy Embed Link')
           );
-          copyBtn.className = 'min-h-[42px] px-4 py-2 rounded-md text-sm font-medium bg-transparent hover:bg-zinc-800/80 text-zinc-200 border border-zinc-700 inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400';
+          copyBtn.className = 'min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
         }
         setCopyDefault();
 
@@ -486,64 +519,64 @@
           const ok = await copyText(embedUrl);
           if (ok) {
             copyBtn.replaceChildren(
-              createSvgIcon(checkIconPaths, 'w-3.5 h-3.5 shrink-0 text-emerald-400'),
-              document.createTextNode('Copied')
+              createSvgIcon(checkIconPaths, 'w-4 h-4 shrink-0'),
+              document.createTextNode('Copied!')
             );
-            copyBtn.className = 'min-h-[42px] px-4 py-2 rounded-md text-sm font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/40 inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400';
-            showToast('Embed URL copied to clipboard');
+            copyBtn.className = 'min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white border border-emerald-700 inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400';
+            showToast(`Copied embed URL for "${item.title}"`);
             clearTimeout(resetTimer);
-            resetTimer = setTimeout(setCopyDefault, 1800);
+            resetTimer = setTimeout(setCopyDefault, 1900);
           } else {
             showToast(`Copy manually: ${embedUrl}`);
           }
         });
 
         actions.append(openLink, copyBtn);
-        row.append(info, actions);
-        return row;
+        card.append(info, actions);
+        return card;
       }
 
       function renderEmptySubject(subject) {
         const meta = getMeta(subject);
-        const box = document.createElement('section');
-        box.className = 'border border-dashed border-zinc-800 rounded-lg px-5 py-10 text-center space-y-2';
+        const zone = document.createElement('section');
+        zone.className = `rounded-xl border-[1.5px] border-dashed ${meta.zoneBorder} ${meta.zoneBg} px-5 py-10 text-center space-y-2.5`;
 
-        const heading = document.createElement('h2');
-        heading.className = 'text-base font-medium text-zinc-200';
-        heading.textContent = `${meta.label} — no modules yet`;
+        const h = document.createElement('h2');
+        h.className = 'text-base sm:text-lg font-bold text-slate-900';
+        h.textContent = `${meta.label} — Coming Soon`;
 
-        const text = document.createElement('p');
-        text.className = 'text-sm text-zinc-400 max-w-md mx-auto';
+        const p = document.createElement('p');
+        p.className = 'text-sm text-slate-600 max-w-md mx-auto leading-relaxed';
         const c1 = document.createElement('code');
-        c1.className = 'font-mono text-xs text-zinc-200 bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 rounded';
-        c1.textContent = `${meta.folder || 'subject/'}file.html`;
+        c1.className = 'font-mono text-xs px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-800';
+        c1.textContent = `${meta.folder || 'folder/'}your-file.html`;
         const c2 = document.createElement('code');
-        c2.className = 'font-mono text-xs text-zinc-200 bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 rounded';
+        c2.className = 'font-mono text-xs px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-800';
         c2.textContent = 'visuals.json';
-        text.append(
-          document.createTextNode('Add a file under '),
+        p.append(
+          document.createTextNode('Drop a new visualizer in '),
           c1,
           document.createTextNode(' and register it in '),
           c2,
           document.createTextNode('.')
         );
 
-        box.append(heading, text);
-        return box;
+        zone.append(h, p);
+        return zone;
       }
 
       function renderNoMatches() {
         const box = document.createElement('section');
-        box.className = 'border border-dashed border-zinc-800 rounded-lg px-5 py-10 text-center space-y-4';
+        box.className = 'rounded-xl border-[1.5px] border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center space-y-4';
 
-        const text = document.createElement('p');
-        text.className = 'text-sm text-zinc-400';
-        text.textContent = `No visualizers match "${state.query}"${state.activeSubject === 'All' ? '' : ` in ${state.activeSubject}`}.`;
+        const p = document.createElement('p');
+        p.className = 'text-sm text-slate-600';
+        p.textContent = `No visualizers match "${state.query}"${state.activeSubject === 'All' ? '' : ` in ${state.activeSubject}`}.`;
 
         const resetBtn = document.createElement('button');
         resetBtn.type = 'button';
-        resetBtn.className = 'min-h-[40px] px-4 py-1.5 rounded-md text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 transition';
-        resetBtn.textContent = 'Clear filter';
+        resetBtn.className = 'min-h-[40px] px-4 py-2 rounded-lg text-sm font-semibold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 transition';
+        resetBtn.textContent = 'Reset filters';
         resetBtn.addEventListener('click', () => {
           state.activeSubject = 'All';
           state.query = '';
@@ -553,7 +586,7 @@
           render();
         });
 
-        box.append(text, resetBtn);
+        box.append(p, resetBtn);
         return box;
       }
 
@@ -592,57 +625,59 @@
           if (items.length === 0) return;
 
           const meta = getMeta(subject);
-          const section = document.createElement('section');
-          section.className = 'space-y-2.5 min-w-0';
-          section.setAttribute('aria-label', meta.label);
+          // ByteByteGo Zone Container per Subject Track
+          const zone = document.createElement('section');
+          zone.className = `rounded-xl border-[1.5px] ${meta.zoneBorder} ${meta.zoneBg} p-3.5 sm:p-4 space-y-3 min-w-0`;
+          zone.setAttribute('aria-label', meta.label);
 
-          // Quiet Section Header
           const header = document.createElement('div');
-          header.className = 'flex items-center justify-between gap-3 px-0.5';
+          header.className = 'flex flex-wrap items-center justify-between gap-2 px-0.5';
 
           const left = document.createElement('div');
-          left.className = 'flex items-center gap-2 min-w-0';
-          const dot = document.createElement('span');
-          dot.className = `w-2 h-2 rounded-full shrink-0 ${meta.dotClass}`;
-          dot.setAttribute('aria-hidden', 'true');
+          left.className = 'flex flex-wrap items-center gap-2 min-w-0';
+
+          const zoneBadge = document.createElement('span');
+          zoneBadge.className = `font-mono text-xs font-bold uppercase px-2.5 py-0.5 rounded-md border ${meta.zoneBadge}`;
+          zoneBadge.textContent = meta.code;
+
           const h2 = document.createElement('h2');
-          h2.className = 'text-sm font-semibold text-zinc-200 tracking-tight truncate';
+          h2.className = 'text-sm sm:text-base font-bold text-slate-900';
           h2.textContent = meta.label;
-          left.append(dot, h2);
+
+          left.append(zoneBadge, h2);
 
           const right = document.createElement('span');
-          right.className = 'text-xs font-mono text-zinc-500 shrink-0';
-          right.textContent = `${meta.code} · ${items.length}`;
+          right.className = 'font-mono text-xs font-medium text-slate-600';
+          right.textContent = `${items.length} ${items.length === 1 ? 'module' : 'modules'}`;
 
           header.append(left, right);
 
-          // Single Hairline-Divided Spec Table Container (No awkward orphan columns)
-          const list = document.createElement('div');
-          list.className = 'border border-zinc-800 rounded-lg bg-[#0c0c0f] divide-y divide-zinc-800/90 overflow-hidden min-w-0';
+          const stack = document.createElement('div');
+          stack.className = 'space-y-3 min-w-0';
           items.forEach((item) => {
             globalIndex += 1;
-            list.appendChild(createRow(item, globalIndex));
+            stack.appendChild(createModuleCard(item, globalIndex, meta));
           });
 
-          section.append(header, list);
-          directoryRoot.appendChild(section);
+          zone.append(header, stack);
+          directoryRoot.appendChild(zone);
         });
       }
 
       function renderError(message) {
-        metricTotal.textContent = 'error';
+        statsSummary.textContent = 'Registry error';
         directoryRoot.replaceChildren();
         const box = document.createElement('section');
-        box.className = 'border border-red-900/60 bg-red-950/20 rounded-lg p-5 space-y-2';
+        box.className = 'rounded-xl border-[1.5px] border-[#DC2626] bg-[#FEF2F2] p-5 space-y-2';
         const h = document.createElement('h2');
-        h.className = 'text-sm font-semibold text-red-200';
-        h.textContent = 'Failed to load visuals.json';
+        h.className = 'text-base font-bold text-red-900';
+        h.textContent = 'Could not load visuals.json';
         const p = document.createElement('p');
-        p.className = 'text-sm text-zinc-300';
+        p.className = 'text-sm text-red-800';
         p.textContent = message;
         const hint = document.createElement('p');
-        hint.className = 'text-xs font-mono text-zinc-400';
-        hint.textContent = 'Serve locally over HTTP: python -m http.server 8000';
+        hint.className = 'text-xs font-mono text-red-700';
+        hint.textContent = 'If opened via file://, run: python -m http.server 8000';
         box.append(h, p, hint);
         directoryRoot.appendChild(box);
       }
