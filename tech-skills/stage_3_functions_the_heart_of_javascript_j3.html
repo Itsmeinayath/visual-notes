@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 3: Functions — The Heart of JavaScript (J3)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       THEME TOKENS — CALM DARK MODE (DEFAULT) & CRISP LIGHT MODE
+       Zero neon glow, zero blurry drop-shadows, high-contrast editorial clarity
+       ========================================================================= */
+    :root,
+    [data-theme="dark"] {
+      --bg-canvas: #0F172A;
+      --bg-card: #1E293B;
+      --bg-subtle: #0F172A;
+      --bg-code: #0B1120;
+      --border-main: #334155;
+      --border-soft: #263348;
+      --text-primary: #F1F5F9;
+      --text-secondary: #CBD5E1;
+      --text-muted: #94A3B8;
+
+      /* Semantic Tints (Dark) */
+      --sky-bg: rgba(56, 189, 248, 0.12);
+      --sky-border: #0284C7;
+      --sky-text: #7DD3FC;
+
+      --emerald-bg: rgba(16, 185, 129, 0.12);
+      --emerald-border: #059669;
+      --emerald-text: #6EE7B7;
+
+      --violet-bg: rgba(139, 92, 246, 0.14);
+      --violet-border: #7C3AED;
+      --violet-text: #C4B5FD;
+
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --amber-border: #D97706;
+      --amber-text: #FCD34D;
+
+      --rose-bg: rgba(244, 63, 94, 0.14);
+      --rose-border: #E11D48;
+      --rose-text: #FDA4AF;
+    }
+
+    [data-theme="light"] {
+      --bg-canvas: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --bg-code: #0F172A;
+      --border-main: #E2E8F0;
+      --border-soft: #CBD5E1;
+      --text-primary: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #64748B;
+
+      /* Semantic Tints (Light) */
+      --sky-bg: #EFF6FF;
+      --sky-border: #3B82F6;
+      --sky-text: #1D4ED8;
+
+      --emerald-bg: #ECFDF5;
+      --emerald-border: #10B981;
+      --emerald-text: #047857;
+
+      --violet-bg: #F5F3FF;
+      --violet-border: #8B5CF6;
+      --violet-text: #6D28D9;
+
+      --amber-bg: #FFFBEB;
+      --amber-border: #F59E0B;
+      --amber-text: #B45309;
+
+      --rose-bg: #FFF1F2;
+      --rose-border: #F43F5E;
+      --rose-text: #BE123C;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-secondary);
+      transition: background-color 0.2s ease, color 0.2s ease;
+      overflow-x: hidden;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Core Surface Utility Classes */
+    .surface-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-main);
+      border-radius: 14px;
+    }
+
+    .surface-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-main);
+      border-radius: 12px;
+    }
+
+    .surface-code {
+      background-color: var(--bg-code);
+      border: 1px solid var(--border-main);
+      color: #E2E8F0;
+      border-radius: 10px;
+    }
+
+    .text-main { color: var(--text-primary); }
+    .text-sub { color: var(--text-secondary); }
+    .text-dim { color: var(--text-muted); }
+
+    /* Semantic Badges & Boxes */
+    .sem-sky { background-color: var(--sky-bg); border: 1px solid var(--sky-border); color: var(--sky-text); }
+    .sem-emerald { background-color: var(--emerald-bg); border: 1px solid var(--emerald-border); color: var(--emerald-text); }
+    .sem-violet { background-color: var(--violet-bg); border: 1px solid var(--violet-border); color: var(--violet-text); }
+    .sem-amber { background-color: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber-text); }
+    .sem-rose { background-color: var(--rose-bg); border: 1px solid var(--rose-border); color: var(--rose-text); }
+
+    /* Purposeful Micro-Animations (No Neon) */
+    @keyframes slideInSlot {
+      0% { transform: translateY(-14px) scale(0.95); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .anim-slide-in {
+      animation: slideInSlot 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes stackPopWipe {
+      0% { transform: scale(1); opacity: 1; }
+      45% { transform: scale(1.02); opacity: 1; }
+      100% { transform: translateY(-10px) scale(0.94); opacity: 0; }
+    }
+    .anim-wipe {
+      animation: stackPopWipe 0.55s ease-in forwards;
+    }
+
+    @keyframes tetherPulse {
+      0%, 100% { stroke-dashoffset: 0; opacity: 0.7; }
+      50% { stroke-dashoffset: -12; opacity: 1; }
+    }
+    .tether-active {
+      animation: tetherPulse 0.45s ease-in-out 2;
+    }
+
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .anim-shake {
+      animation: shakeError 0.4s ease-in-out;
+    }
+
+    /* Clean Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-main); border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- ==================== STICKY HEADER & THEME TOGGLE ==================== -->
+  <header class="sticky top-0 z-40 border-b" style="background-color: var(--bg-card); border-color: var(--border-main);">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand / Stage Title -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="sem-violet font-mono text-xs font-bold px-2.5 py-1 rounded-lg shrink-0">J3</span>
+        <span class="text-main font-bold text-sm sm:text-base truncate">Stage 3: Functions &amp; Closures</span>
+      </div>
+
+      <!-- Smooth-Scroll Module Pills (Desktop) -->
+      <nav aria-label="Module Navigation" class="hidden md:flex items-center gap-1">
+        <a href="#mod-1" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-sub hover:text-main transition">1. Params</a>
+        <a href="#mod-2" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-sub hover:text-main transition">2. 3 Styles</a>
+        <a href="#mod-3" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-sub hover:text-main transition">3. Closures</a>
+        <a href="#mod-4" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-sub hover:text-main transition">4. Private Memory</a>
+        <a href="#mod-5" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-sub hover:text-main transition">5. Predict</a>
+      </nav>
+
+      <!-- One-Click Dark / Light Mode Toggle -->
+      <button id="themeToggleBtn" type="button" aria-label="Toggle Dark and Light Mode" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition shrink-0" style="background-color: var(--bg-subtle); border-color: var(--border-main); color: var(--text-primary);">
+        <span id="themeIcon" aria-hidden="true">☀️</span>
+        <span id="themeLabel">Light Mode</span>
+      </button>
+    </div>
+
+    <!-- Mobile Scrollable Nav Strip -->
+    <nav aria-label="Mobile Module Navigation" class="flex md:hidden items-center gap-1.5 px-4 py-2 overflow-x-auto border-t" style="border-color: var(--border-main);">
+      <a href="#mod-1" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold surface-subtle text-main">1. Params</a>
+      <a href="#mod-2" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold surface-subtle text-main">2. 3 Styles</a>
+      <a href="#mod-3" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold surface-subtle text-main">3. Closures</a>
+      <a href="#mod-4" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold surface-subtle text-main">4. Private Memory</a>
+      <a href="#mod-5" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold surface-subtle text-main">5. Predict</a>
+    </nav>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+
+    <!-- ==================== HERO INTRO ==================== -->
+    <section class="surface-card p-5 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1.5 max-w-2xl">
+          <div class="font-mono text-xs font-semibold text-dim uppercase tracking-wider">JavaScript Core · Stage 3 of 10</div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-main tracking-tight">Functions — The Heart of JavaScript</h1>
+          <p class="text-sm sm:text-base text-sub leading-relaxed">
+            Write logic once, reuse it everywhere. Click through each interactive lab below to see how arguments fill slots, why closures carry a private "memory backpack", and where interviewers try to trip you up.
+          </p>
+        </div>
+
+        <!-- Clean Color Meaning Legend -->
+        <div class="surface-subtle p-3.5 shrink-0">
+          <div class="font-mono text-[11px] font-bold uppercase tracking-wider text-dim mb-2">Color Key</div>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs font-medium text-sub">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm sem-sky"></span>Inputs / Arguments</div>
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm sem-emerald"></span>Return / Success</div>
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm sem-violet"></span>Closure Backpack</div>
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm sem-amber"></span>Defaults / Scope</div>
+            <div class="flex items-center gap-2 col-span-2"><span class="w-2.5 h-2.5 rounded-sm sem-rose"></span>Wiped Stack / Errors</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 1: PARAMETERS VS. ARGUMENTS & DEFAULTS ==================== -->
+    <section id="mod-1" class="surface-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div>
+        <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--sky-text);">Module 01 · Spotify Analogy</span>
+        <h2 class="text-xl sm:text-2xl font-bold text-main mt-0.5">Parameters vs. Arguments &amp; Default Fallbacks</h2>
+      </div>
+
+      <!-- Plain-English Rule Banner -->
+      <div class="sem-sky rounded-xl px-4 py-3 text-xs sm:text-sm font-medium leading-relaxed">
+        <strong>Simple Rule:</strong> <span class="underline decoration-dotted">Parameter</span> = Placeholder (blank on a form). <span class="underline decoration-dotted">Argument</span> = Actual value you pass in.
+      </div>
+
+      <!-- Interactive Spotify Playlist Machine -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- Left: Choose Arguments -->
+        <div class="lg:col-span-5 surface-subtle p-4 space-y-4 flex flex-col justify-between">
+          <div class="space-y-3.5">
+            <div class="font-mono text-xs font-bold uppercase tracking-wider text-dim">1. Pick Your Arguments</div>
+
+            <div>
+              <label for="m1SongSelect" class="block text-xs font-semibold text-sub mb-1.5">Song Argument (1st input)</label>
+              <select id="m1SongSelect" class="w-full px-3 py-2.5 rounded-lg text-sm font-mono border focus:outline-none" style="background-color: var(--bg-card); border-color: var(--border-main); color: var(--text-primary);">
+                <option value="Blinding Lights">"Blinding Lights"</option>
+                <option value="Starboy">"Starboy"</option>
+                <option value="Levitating">"Levitating"</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="m1PlaylistSelect" class="block text-xs font-semibold text-sub mb-1.5">Playlist Argument (2nd input)</label>
+              <select id="m1PlaylistSelect" class="w-full px-3 py-2.5 rounded-lg text-sm font-mono border focus:outline-none" style="background-color: var(--bg-card); border-color: var(--border-main); color: var(--text-primary);">
+                <option value="">(leave empty → triggers default)</option>
+                <option value="Workout Mix">"Workout Mix"</option>
+                <option value="Late Night">"Late Night"</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="m1RunBtn" type="button" class="w-full py-2.5 px-4 rounded-xl text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 transition active:scale-[0.98]">
+            ▶ Run addToPlaylist()
+          </button>
+        </div>
+
+        <!-- Right: Function Machine Slots & Output -->
+        <div class="lg:col-span-7 surface-subtle p-4 space-y-4 flex flex-col justify-between">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-bold uppercase tracking-wider text-dim">2. Inside Function Definition</span>
+              <span class="font-mono text-[11px] text-dim">playlist = "My Playlist"</span>
+            </div>
+
+            <!-- Parameter Slots -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="rounded-xl p-3 border" style="background-color: var(--bg-card); border-color: var(--border-main);">
+                <div class="font-mono text-[11px] text-dim mb-1.5">Parameter: <strong class="text-main">songName</strong></div>
+                <div id="m1SlotSong" class="min-h-[38px] rounded-lg px-3 py-2 font-mono text-xs font-bold flex items-center justify-between sem-sky">
+                  <span>"Blinding Lights"</span>
+                  <span class="text-[10px] opacity-80">ARG</span>
+                </div>
+              </div>
+
+              <div class="rounded-xl p-3 border" style="background-color: var(--bg-card); border-color: var(--border-main);">
+                <div class="font-mono text-[11px] text-dim mb-1.5">Parameter: <strong class="text-main">playlist</strong></div>
+                <div id="m1SlotPlaylist" class="min-h-[38px] rounded-lg px-3 py-2 font-mono text-xs font-bold flex items-center justify-between sem-amber">
+                  <span>"My Playlist"</span>
+                  <span class="text-[10px]">DEFAULT FALLBACK</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Call Line -->
+            <div class="surface-code p-3 font-mono text-xs overflow-x-auto">
+              <span class="text-slate-400">// Calling the function:</span><br />
+              <span id="m1CallCode" class="text-sky-300">addToPlaylist("Blinding Lights");</span>
+            </div>
+          </div>
+
+          <!-- Returned Output -->
+          <div id="m1ReturnBox" class="sem-emerald rounded-xl px-4 py-3 font-mono text-xs sm:text-sm font-semibold">
+            Return → "Blinding Lights has been added to My Playlist"
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsible Under the Hood -->
+      <div class="border-t pt-3" style="border-color: var(--border-main);">
+        <button type="button" data-hood="hood-1" class="hood-toggle inline-flex items-center gap-2 text-xs font-mono font-bold text-dim hover:text-main transition">
+          <span class="hood-arrow">▸</span> Under the Hood (V8 Internals)
+        </button>
+        <div id="hood-1" class="hidden mt-3 surface-subtle p-4 text-xs sm:text-sm text-sub space-y-2 leading-relaxed">
+          <p>• When you call a function, V8 pushes a fresh <strong>Local Execution Context</strong> onto the Call Stack and binds each argument to its parameter strictly by position (1st to 1st, 2nd to 2nd).</p>
+          <p>• If an argument is omitted, JavaScript automatically sets that parameter to <code class="font-mono text-main">undefined</code>. Default parameters (<code class="font-mono text-main">playlist = "My Playlist"</code>) ONLY trigger when the incoming value is strictly <code class="font-mono text-main">undefined</code>—just like <code class="font-mono text-main">const PORT = process.env.PORT || 3000</code> in Node.js.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 2: THE 3 FUNCTION STYLES & ARROW SHORTHAND ==================== -->
+    <section id="mod-2" class="surface-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div>
+        <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--amber-text);">Module 02 · Syntax &amp; Return Rules</span>
+        <h2 class="text-xl sm:text-2xl font-bold text-main mt-0.5">The 3 Function Styles &amp; Arrow Shorthand</h2>
+        <p class="text-sm text-sub mt-1">All three do the same job, but Arrow Functions are the modern standard you will write daily.</p>
+      </div>
+
+      <!-- 3-Style Switcher -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-style="decl" class="m2-style-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition sem-sky">1. Function Declaration</button>
+          <button type="button" data-style="expr" class="m2-style-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition surface-subtle text-sub">2. Function Expression</button>
+          <button type="button" data-style="arrow" class="m2-style-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition surface-subtle text-sub">3. Arrow Function</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 surface-code p-4 font-mono text-xs sm:text-[13px] leading-relaxed overflow-x-auto">
+            <pre id="m2StyleCode"></pre>
+          </div>
+          <div class="lg:col-span-5 surface-subtle p-4 flex flex-col justify-center space-y-2">
+            <div id="m2StyleTitle" class="text-sm font-bold text-main"></div>
+            <p id="m2StyleDesc" class="text-xs sm:text-sm text-sub leading-relaxed"></p>
+            <div class="sem-emerald rounded-lg px-3 py-2 font-mono text-xs font-semibold mt-1">
+              Output: "Now playing: Blinding Lights"
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Arrow Shorthand & Common Bug Box -->
+      <div class="surface-subtle p-4 space-y-3.5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <div class="text-sm font-bold text-main">Arrow Function Shorthand Rule</div>
+            <div class="text-xs text-sub">Use <code class="font-mono font-bold text-main">{ }</code> → must write <code class="font-mono font-bold text-main">return</code>. Skip <code class="font-mono font-bold text-main">{ }</code> → returns automatically.</div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-arrow="full" class="m2-arrow-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold sem-sky">Full { return }</button>
+            <button type="button" data-arrow="short" class="m2-arrow-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold surface-card text-sub">Shorthand</button>
+            <button type="button" data-arrow="bug" class="m2-arrow-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold sem-rose">Common Bug</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+          <div class="md:col-span-7 surface-code p-3.5 font-mono text-xs overflow-x-auto">
+            <pre id="m2ArrowCode"></pre>
+          </div>
+          <div id="m2ArrowResult" class="md:col-span-5 rounded-xl p-3.5 text-xs sm:text-sm font-medium"></div>
+        </div>
+      </div>
+
+      <!-- Collapsible Under the Hood: Hoisting Test -->
+      <div class="border-t pt-3" style="border-color: var(--border-main);">
+        <button type="button" data-hood="hood-2" class="hood-toggle inline-flex items-center gap-2 text-xs font-mono font-bold text-dim hover:text-main transition">
+          <span class="hood-arrow">▸</span> Under the Hood (Hoisting Test: Call BEFORE Line 1)
+        </button>
+        <div id="hood-2" class="hidden mt-3 surface-subtle p-4 space-y-3">
+          <p class="text-xs sm:text-sm text-sub">What happens if you call a function <strong>above</strong> the line where it is defined?</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="m2HoistDeclBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold sem-emerald">Test Declaration Before Line 1</button>
+            <button id="m2HoistArrowBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold sem-rose">Test Arrow / Expression Before Line 1</button>
+          </div>
+          <div id="m2HoistOutput" class="surface-code p-3.5 font-mono text-xs leading-relaxed text-slate-300">
+            Click either button above to run the V8 Hoisting test.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 3: CLOSURES — NORMAL VS MEMORY BACKPACK ==================== -->
+    <section id="mod-3" class="surface-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--violet-text);">Module 03 · Core Interview Concept</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-main mt-0.5">Closures — Normal Function vs. "The Memory Backpack"</h2>
+        </div>
+        <button id="m3ResetBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold surface-subtle text-sub hover:text-main transition self-start sm:self-auto">
+          Reset Counters
+        </button>
+      </div>
+
+      <!-- Plain-English Rule Banner -->
+      <div class="sem-violet rounded-xl px-4 py-3 text-xs sm:text-sm font-medium leading-relaxed">
+        <strong>Simple Rule:</strong> A closure is an inner function that carries a private <strong>"Memory Backpack"</strong> of variables from its outer function — even after the outer function finishes.
+      </div>
+
+      <!-- Side-by-Side Animated Simulator -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+        <!-- LEFT PANEL: Normal Function (NO Memory) -->
+        <div class="surface-subtle p-4 sm:p-5 space-y-4 flex flex-col justify-between">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="font-mono text-[11px] font-bold uppercase" style="color: var(--rose-text);">No Memory Between Calls</div>
+                <h3 class="text-base font-bold text-main">Normal Function: <code class="font-mono">addView()</code></h3>
+              </div>
+              <span id="m3NormalOut" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg sem-rose">Last Return: —</span>
+            </div>
+
+            <div class="surface-code p-3 font-mono text-xs leading-relaxed">
+<pre>function addView() {
+  let views = 0;      // recreated every call!
+  views = views + 1;
+  return views;
+}</pre>
+            </div>
+
+            <!-- Call Stack Box -->
+            <div class="rounded-xl border p-3.5 min-h-[120px] flex flex-col justify-between" style="background-color: var(--bg-card); border-color: var(--border-main);">
+              <div class="font-mono text-[11px] font-bold text-dim uppercase">Call Stack (Temporary)</div>
+              <div id="m3NormalStack" class="my-2 text-xs font-mono text-dim text-center py-3">
+                Stack is empty. Click below to call.
+              </div>
+              <div id="m3NormalNote" class="text-[11px] text-dim">Every call creates <code class="font-mono">views = 0</code> and destroys it on return.</div>
+            </div>
+          </div>
+
+          <button id="m3NormalBtn" type="button" class="w-full py-2.5 px-4 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 transition active:scale-[0.98]">
+            Call addView()
+          </button>
+        </div>
+
+        <!-- RIGHT PANEL: Closure (Memory Backpack) -->
+        <div class="surface-subtle p-4 sm:p-5 space-y-4 flex flex-col justify-between">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="font-mono text-[11px] font-bold uppercase" style="color: var(--violet-text);">Remembers Between Calls</div>
+                <h3 class="text-base font-bold text-main">Closure: <code class="font-mono">biryaniVideoViews()</code></h3>
+              </div>
+              <span id="m3ClosureOut" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg sem-emerald">Last Return: —</span>
+            </div>
+
+            <div class="surface-code p-3 font-mono text-xs leading-relaxed">
+<pre>function createVideoCounter() {
+  let views = 0;      // saved in Backpack!
+  return function addView() {
+    views = views + 1;
+    return views;
+  };
+}</pre>
+            </div>
+
+            <!-- Call Stack + Tether + Memory Backpack -->
+            <div class="grid grid-cols-11 gap-2 items-center min-h-[120px]">
+              <!-- Stack Frame -->
+              <div class="col-span-5 rounded-xl border p-3 h-full flex flex-col justify-between" style="background-color: var(--bg-card); border-color: var(--border-main);">
+                <div class="font-mono text-[10px] font-bold text-dim uppercase">Call Stack</div>
+                <div id="m3ClosureStack" class="my-1.5 text-[11px] font-mono text-dim text-center py-2">
+                  Idle (popped)
+                </div>
+                <div class="text-[10px] text-dim">Runs &amp; pops</div>
+              </div>
+
+              <!-- Dotted Tether SVG -->
+              <div class="col-span-1 flex items-center justify-center">
+                <svg width="32" height="24" viewBox="0 0 32 24" class="overflow-visible">
+                  <line id="m3TetherLine" x1="0" y1="12" x2="28" y2="12" stroke="#8B5CF6" stroke-width="2.5" stroke-dasharray="4 3" />
+                  <polygon points="24,7 32,12 24,17" fill="#8B5CF6" />
+                </svg>
+              </div>
+
+              <!-- Violet Memory Backpack (Heap) -->
+              <div id="m3BackpackCard" class="col-span-5 rounded-xl p-3 h-full flex flex-col justify-between sem-violet">
+                <div class="font-mono text-[10px] font-bold uppercase">🎒 Memory Backpack</div>
+                <div class="my-1.5 text-center">
+                  <div class="font-mono text-xs opacity-80">views</div>
+                  <div id="m3BackpackVal" class="font-mono text-2xl font-extrabold">0</div>
+                </div>
+                <div class="text-[10px] opacity-80">Alive in Heap!</div>
+              </div>
+            </div>
+          </div>
+
+          <button id="m3ClosureBtn" type="button" class="w-full py-2.5 px-4 rounded-xl text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 transition active:scale-[0.98]">
+            Call biryaniVideoViews()
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Under the Hood -->
+      <div class="border-t pt-3" style="border-color: var(--border-main);">
+        <button type="button" data-hood="hood-3" class="hood-toggle inline-flex items-center gap-2 text-xs font-mono font-bold text-dim hover:text-main transition">
+          <span class="hood-arrow">▸</span> Under the Hood (V8 Heap &amp; Garbage Collection)
+        </button>
+        <div id="hood-3" class="hidden mt-3 surface-subtle p-4 text-xs sm:text-sm text-sub space-y-2 leading-relaxed">
+          <p>• Normally, when a function finishes, its local variables are wiped off the Call Stack. So why doesn't V8 delete <code class="font-mono text-main">views</code>?</p>
+          <p>• Because V8 attaches a hidden internal pointer called <code class="font-mono text-main">[[Environment]]</code> to the returned <code class="font-mono text-main">addView</code> function. That pointer references the outer Lexical Environment stored in the <strong>Heap</strong>. As long as <code class="font-mono text-main">biryaniVideoViews</code> exists, the Garbage Collector sees <code class="font-mono text-main">views</code> is still reachable and refuses to delete it.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 4: PRIVATE MEMORY PER INSTANCE ==================== -->
+    <section id="mod-4" class="surface-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--emerald-text);">Module 04 · Real-World Closures</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-main mt-0.5">Private Memory Per Instance (Instagram Stories + Express)</h2>
+          <p class="text-sm text-sub mt-1">Each time you call <code class="font-mono text-main">createStoryViewTracker()</code>, JavaScript creates a brand-new, separate backpack. They never mix.</p>
+        </div>
+        <button id="m4HackBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold sem-rose hover:opacity-90 transition shrink-0">
+          Try: viewCount = 999 (Hack)
+        </button>
+      </div>
+
+      <!-- Hack Attempt Feedback -->
+      <div id="m4HackFeedback" class="hidden sem-rose rounded-xl px-4 py-3 font-mono text-xs sm:text-sm">
+        ✕ ReferenceError: viewCount is not defined — Blocked! Outer code CANNOT touch or reset a closure's private backpack directly.
+      </div>
+
+      <!-- Two Independent Story Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Mohammed's Story -->
+        <div class="surface-subtle p-4 space-y-3.5 border-t-4" style="border-top-color: var(--sky-border);">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="font-mono text-[11px] font-bold" style="color: var(--sky-text);">INSTANCE 1</div>
+              <h3 class="text-base font-bold text-main">Mohammed's Story</h3>
+            </div>
+            <span id="m4MohCount" class="font-mono text-sm font-extrabold px-3 py-1 rounded-lg sem-sky">0 views</span>
+          </div>
+
+          <div class="rounded-lg p-3 border text-xs font-mono space-y-1" style="background-color: var(--bg-card); border-color: var(--border-main);">
+            <div class="text-dim">🎒 Private Backpack:</div>
+            <div class="text-main">viewers: <span id="m4MohViewers" class="text-sky-400">[]</span></div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-owner="mohammed" data-viewer="Ahmed" class="m4-view-btn px-3 py-1.5 rounded-lg text-xs font-semibold sem-sky hover:opacity-90 transition">+ Ahmed viewed</button>
+            <button type="button" data-owner="mohammed" data-viewer="Sara" class="m4-view-btn px-3 py-1.5 rounded-lg text-xs font-semibold sem-sky hover:opacity-90 transition">+ Sara viewed</button>
+            <button type="button" data-owner="mohammed" data-viewer="Zara" class="m4-view-btn px-3 py-1.5 rounded-lg text-xs font-semibold sem-sky hover:opacity-90 transition">+ Zara viewed</button>
+          </div>
+        </div>
+
+        <!-- Priya's Story -->
+        <div class="surface-subtle p-4 space-y-3.5 border-t-4" style="border-top-color: var(--emerald-border);">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="font-mono text-[11px] font-bold" style="color: var(--emerald-text);">INSTANCE 2</div>
+              <h3 class="text-base font-bold text-main">Priya's Story</h3>
+            </div>
+            <span id="m4PriyaCount" class="font-mono text-sm font-extrabold px-3 py-1 rounded-lg sem-emerald">0 views</span>
+          </div>
+
+          <div class="rounded-lg p-3 border text-xs font-mono space-y-1" style="background-color: var(--bg-card); border-color: var(--border-main);">
+            <div class="text-dim">🎒 Private Backpack:</div>
+            <div class="text-main">viewers: <span id="m4PriyaViewers" class="text-emerald-400">[]</span></div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-owner="priya" data-viewer="Ravi" class="m4-view-btn px-3 py-1.5 rounded-lg text-xs font-semibold sem-emerald hover:opacity-90 transition">+ Ravi viewed</button>
+            <button type="button" data-owner="priya" data-viewer="Ahmed" class="m4-view-btn px-3 py-1.5 rounded-lg text-xs font-semibold sem-emerald hover:opacity-90 transition">+ Ahmed viewed</button>
+            <button type="button" data-owner="priya" data-viewer="Sara" class="m4-view-btn px-3 py-1.5 rounded-lg text-xs font-semibold sem-emerald hover:opacity-90 transition">+ Sara viewed</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Console Output Log -->
+      <div class="surface-code p-3.5 font-mono text-xs space-y-1 max-h-36 overflow-y-auto" id="m4ConsoleLog">
+        <div class="text-slate-400">// Click any viewer button above to see interleaved, independent closure calls...</div>
+      </div>
+
+      <!-- Real Project Connection: Express.js -->
+      <div class="surface-subtle p-4 space-y-2.5 border-l-4" style="border-left-color: var(--violet-border);">
+        <div class="font-mono text-xs font-bold uppercase" style="color: var(--violet-text);">Real Project Connection · Express.js</div>
+        <p class="text-xs sm:text-sm text-sub">You already write closures in every Express route! The inner database callback reaches out and closes over <code class="font-mono font-bold text-main">res</code> from the outer route handler:</p>
+        <div class="surface-code p-3.5 font-mono text-xs overflow-x-auto leading-relaxed">
+<pre>app.get('/api/users', (req, <span class="px-1.5 py-0.5 rounded bg-violet-600/40 text-violet-200 font-bold">res</span>) =&gt; {
+  db.find(userId, (err, user) =&gt; {
+    <span class="px-1.5 py-0.5 rounded bg-violet-600/40 text-violet-200 font-bold">res</span>.json(user); <span class="text-violet-300">// ← Closure! Inner callback remembers "res" from outer scope</span>
+  });
+});</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 5: PREDICT BEFORE YOU RUN + INTERVIEW ANSWER ==================== -->
+    <section id="mod-5" class="surface-card p-5 sm:p-6 space-y-6 scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--rose-text);">Module 05 · Exit Check</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-main mt-0.5">Predict Before You Run — 3 Interview Traps</h2>
+        </div>
+        <span id="m5Score" class="font-mono text-xs font-bold px-3 py-1.5 rounded-lg sem-sky self-start sm:self-auto">0 / 3 Checked</span>
+      </div>
+
+      <!-- 3 Bite-Sized Multiple-Choice Traps -->
+      <div id="m5QuizGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Copyable Interview Answer Card -->
+      <div class="surface-subtle p-4 sm:p-5 space-y-3 border-l-4" style="border-left-color: var(--emerald-border);">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="font-mono text-[11px] font-bold uppercase" style="color: var(--emerald-text);">Strong Interview Answer (What / Why / Real Example)</div>
+            <h3 class="text-sm sm:text-base font-bold text-main mt-0.5">Q: "What is a closure? Give an example."</h3>
+          </div>
+          <button id="copyInterviewBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold sem-emerald hover:opacity-90 transition shrink-0 self-start sm:self-auto">
+            Copy Answer
+          </button>
+        </div>
+
+        <p id="interviewAnswerText" class="text-xs sm:text-sm text-sub leading-relaxed">
+          "A closure is when an inner function retains access to variables from its outer function's scope, even after the outer function has finished executing. This happens because JavaScript keeps those variables alive in Heap memory as long as the inner function still references them. A practical example from my own work: every Express route handler is a closure — the inner database callback accesses req and res from the outer route handler. I also use closures deliberately when I need private, persistent state like a view counter or bank balance that cannot be directly modified from outside."
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // THEME TOGGLE (DEFAULT: CALM DARK MODE)
+    // =========================================================================
+    const htmlEl = document.documentElement;
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+
+    themeToggleBtn.addEventListener('click', () => {
+      const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+      htmlEl.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      themeIcon.textContent = isDark ? '🌙' : '☀️';
+      themeLabel.textContent = isDark ? 'Dark Mode' : 'Light Mode';
+    });
+
+    // Collapsible "Under the Hood" Toggles
+    document.querySelectorAll('.hood-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.dataset.hood);
+        const arrow = btn.querySelector('.hood-arrow');
+        const isHidden = target.classList.contains('hidden');
+        target.classList.toggle('hidden');
+        arrow.textContent = isHidden ? '▾' : '▸';
+      });
+    });
+
+    // =========================================================================
+    // MODULE 1: SPOTIFY PLAYLIST MACHINE
+    // =========================================================================
+    const m1SongSelect = document.getElementById('m1SongSelect');
+    const m1PlaylistSelect = document.getElementById('m1PlaylistSelect');
+    const m1SlotSong = document.getElementById('m1SlotSong');
+    const m1SlotPlaylist = document.getElementById('m1SlotPlaylist');
+    const m1CallCode = document.getElementById('m1CallCode');
+    const m1ReturnBox = document.getElementById('m1ReturnBox');
+
+    function runSpotifyMachine() {
+      const song = m1SongSelect.value;
+      const playlistInput = m1PlaylistSelect.value;
+      const usedDefault = playlistInput === '';
+      const finalPlaylist = usedDefault ? 'My Playlist' : playlistInput;
+
+      // Retrigger clean slide-in animation
+      [m1SlotSong, m1SlotPlaylist, m1ReturnBox].forEach(el => {
+        el.classList.remove('anim-slide-in');
+        void el.offsetWidth;
+        el.classList.add('anim-slide-in');
+      });
+
+      m1SlotSong.innerHTML = `<span>"${song}"</span><span class="text-[10px] opacity-80">ARG</span>`;
+
+      if (usedDefault) {
+        m1SlotPlaylist.className = 'min-h-[38px] rounded-lg px-3 py-2 font-mono text-xs font-bold flex items-center justify-between sem-amber anim-slide-in';
+        m1SlotPlaylist.innerHTML = `<span>"My Playlist"</span><span class="text-[10px]">DEFAULT FALLBACK</span>`;
+        m1CallCode.textContent = `addToPlaylist("${song}");`;
+      } else {
+        m1SlotPlaylist.className = 'min-h-[38px] rounded-lg px-3 py-2 font-mono text-xs font-bold flex items-center justify-between sem-sky anim-slide-in';
+        m1SlotPlaylist.innerHTML = `<span>"${finalPlaylist}"</span><span class="text-[10px] opacity-80">ARG</span>`;
+        m1CallCode.textContent = `addToPlaylist("${song}", "${finalPlaylist}");`;
+      }
+
+      m1ReturnBox.textContent = `Return → "${song} has been added to ${finalPlaylist}"`;
+    }
+
+    document.getElementById('m1RunBtn').addEventListener('click', runSpotifyMachine);
+
+    // =========================================================================
+    // MODULE 2: 3 FUNCTION STYLES, ARROW SHORTHAND & HOISTING TEST
+    // =========================================================================
+    const FN_STYLES = {
+      decl: {
+        title: '1. Function Declaration',
+        desc: 'Classic syntax. Hoisted completely by V8, meaning you can call it even before the line where it is written.',
+        code: `function playSong(songName) {\n  return \`Now playing: \${songName}\`;\n}\n\nplaySong("Blinding Lights");`
+      },
+      expr: {
+        title: '2. Function Expression',
+        desc: 'Stores an anonymous function inside a const variable. Cannot be called before this line (Temporal Dead Zone).',
+        code: `const playSong = function(songName) {\n  return \`Now playing: \${songName}\`;\n};\n\nplaySong("Blinding Lights");`
+      },
+      arrow: {
+        title: '3. Arrow Function (Modern Standard)',
+        desc: 'Shorter, cleaner syntax used across React, Node.js, and Express callbacks. Supports implicit one-line returns.',
+        code: `const playSong = (songName) => {\n  return \`Now playing: \${songName}\`;\n};\n\nplaySong("Blinding Lights");`
+      }
+    };
+
+    function setFunctionStyle(key) {
+      document.querySelectorAll('.m2-style-btn').forEach(b => {
+        b.className = b.dataset.style === key
+          ? 'm2-style-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition sem-sky'
+          : 'm2-style-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition surface-subtle text-sub';
+      });
+      const item = FN_STYLES[key];
+      document.getElementById('m2StyleCode').textContent = item.code;
+      document.getElementById('m2StyleTitle').textContent = item.title;
+      document.getElementById('m2StyleDesc').textContent = item.desc;
+    }
+
+    document.querySelectorAll('.m2-style-btn').forEach(btn => {
+      btn.addEventListener('click', () => setFunctionStyle(btn.dataset.style));
+    });
+
+    const ARROW_MODES = {
+      full: {
+        code: `const playSong = (song) => {\n  return \`Now playing: \${song}\`;\n};`,
+        cls: 'sem-emerald',
+        msg: 'Returns "Now playing: Starboy". Curly braces { } require an explicit return keyword.'
+      },
+      short: {
+        code: `const playSong = song => \`Now playing: \${song}\`;`,
+        cls: 'sem-emerald',
+        msg: 'Returns "Now playing: Starboy". No { } means implicit automatic return!'
+      },
+      bug: {
+        code: `const playSong = (song) => {\n  \`Now playing: \${song}\`; // ⚠ Forgot return!\n};`,
+        cls: 'sem-rose',
+        msg: 'Returns undefined! Because you wrote { }, JavaScript expects an explicit return statement.'
+      }
+    };
+
+    function setArrowMode(key) {
+      document.querySelectorAll('.m2-arrow-btn').forEach(b => {
+        const isBug = b.dataset.arrow === 'bug';
+        if (b.dataset.arrow === key) {
+          b.className = `m2-arrow-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold ${isBug ? 'sem-rose' : 'sem-sky'}`;
+        } else {
+          b.className = 'm2-arrow-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold surface-card text-sub';
+        }
+      });
+      const item = ARROW_MODES[key];
+      document.getElementById('m2ArrowCode').textContent = item.code;
+      const resEl = document.getElementById('m2ArrowResult');
+      resEl.className = `md:col-span-5 rounded-xl p-3.5 text-xs sm:text-sm font-medium ${item.cls}`;
+      resEl.textContent = item.msg;
+    }
+
+    document.querySelectorAll('.m2-arrow-btn').forEach(btn => {
+      btn.addEventListener('click', () => setArrowMode(btn.dataset.arrow));
+    });
+
+    // Hoisting Test
+    document.getElementById('m2HoistDeclBtn').addEventListener('click', () => {
+      document.getElementById('m2HoistOutput').innerHTML =
+        `<span class="text-emerald-400">✓ Works! Output: "Now playing: Starboy"</span>\n// V8 hoists the entire Function Declaration body during the Creation Phase before line 1 executes.`;
+    });
+    document.getElementById('m2HoistArrowBtn').addEventListener('click', () => {
+      document.getElementById('m2HoistOutput').innerHTML =
+        `<span class="text-rose-400">✕ ReferenceError: Cannot access 'playSong' before initialization</span>\n// const/let variables sit in the Temporal Dead Zone (TDZ) until their declaration line runs.`;
+    });
+
+    // =========================================================================
+    // MODULE 3: CLOSURES — NORMAL FUNCTION VS MEMORY BACKPACK
+    // =========================================================================
+    let closureViews = 0;
+    let normalTimer = null;
+    let closureTimer = null;
+
+    document.getElementById('m3NormalBtn').addEventListener('click', () => {
+      clearTimeout(normalTimer);
+      const stack = document.getElementById('m3NormalStack');
+      const out = document.getElementById('m3NormalOut');
+      stack.innerHTML = `<div class="sem-amber rounded-lg px-3 py-2 anim-slide-in">addView() → views = 0 → 1</div>`;
+      out.textContent = 'Last Return: 1';
+
+      normalTimer = setTimeout(() => {
+        stack.innerHTML = `<div class="sem-rose rounded-lg px-3 py-2 anim-wipe">WIPED &amp; DESTROYED</div>`;
+        setTimeout(() => {
+          stack.innerHTML = `<span class="text-dim">Stack empty (views is gone!)</span>`;
+        }, 550);
+      }, 650);
+    });
+
+    document.getElementById('m3ClosureBtn').addEventListener('click', () => {
+      clearTimeout(closureTimer);
+      closureViews += 1;
+      const stack = document.getElementById('m3ClosureStack');
+      const tether = document.getElementById('m3TetherLine');
+      const valEl = document.getElementById('m3BackpackVal');
+      const out = document.getElementById('m3ClosureOut');
+
+      stack.innerHTML = `<div class="sem-emerald rounded-md px-2 py-1.5 anim-slide-in">addView()</div>`;
+      tether.classList.remove('tether-active');
+      void tether.offsetWidth;
+      tether.classList.add('tether-active');
+
+      valEl.textContent = String(closureViews);
+      out.textContent = `Last Return: ${closureViews}`;
+
+      closureTimer = setTimeout(() => {
+        stack.innerHTML = `<span class="text-dim">Popped (Backpack stays!)</span>`;
+      }, 750);
+    });
+
+    document.getElementById('m3ResetBtn').addEventListener('click', () => {
+      closureViews = 0;
+      document.getElementById('m3NormalOut').textContent = 'Last Return: —';
+      document.getElementById('m3ClosureOut').textContent = 'Last Return: —';
+      document.getElementById('m3BackpackVal').textContent = '0';
+      document.getElementById('m3NormalStack').innerHTML = 'Stack is empty. Click below to call.';
+      document.getElementById('m3ClosureStack').innerHTML = 'Idle (popped)';
+    });
+
+    // =========================================================================
+    // MODULE 4: INSTAGRAM STORY PRIVATE INSTANCES
+    // =========================================================================
+    function createStoryTracker(owner) {
+      let viewCount = 0;
+      const viewers = [];
+      return function(viewerName) {
+        viewCount += 1;
+        viewers.push(viewerName);
+        return { viewCount, viewers: [...viewers], msg: `${owner}'s story now has ${viewCount} views. Last viewed by: ${viewerName}` };
+      };
+    }
+
+    const mohammedStory = createStoryTracker('Mohammed');
+    const priyaStory = createStoryTracker('Priya');
+    const m4Log = document.getElementById('m4ConsoleLog');
+    let m4HasLogged = false;
+
+    document.querySelectorAll('.m4-view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const owner = btn.dataset.owner;
+        const viewer = btn.dataset.viewer;
+        const res = owner === 'mohammed' ? mohammedStory(viewer) : priyaStory(viewer);
+
+        if (owner === 'mohammed') {
+          document.getElementById('m4MohCount').textContent = `${res.viewCount} views`;
+          document.getElementById('m4MohViewers').textContent = JSON.stringify(res.viewers);
+        } else {
+          document.getElementById('m4PriyaCount').textContent = `${res.viewCount} views`;
+          document.getElementById('m4PriyaViewers').textContent = JSON.stringify(res.viewers);
+        }
+
+        if (!m4HasLogged) {
+          m4Log.innerHTML = '';
+          m4HasLogged = true;
+        }
+        const line = document.createElement('div');
+        line.className = owner === 'mohammed' ? 'text-sky-300' : 'text-emerald-300';
+        line.textContent = `> ${owner}Story("${viewer}")  →  ${res.msg}`;
+        m4Log.appendChild(line);
+        m4Log.scrollTop = m4Log.scrollHeight;
+      });
+    });
+
+    document.getElementById('m4HackBtn').addEventListener('click', () => {
+      const fb = document.getElementById('m4HackFeedback');
+      fb.classList.remove('hidden', 'anim-shake');
+      void fb.offsetWidth;
+      fb.classList.add('anim-shake');
+    });
+
+    // =========================================================================
+    // MODULE 5: PREDICT BEFORE YOU RUN (3 TRAPS) & COPY INTERVIEW ANSWER
+    // =========================================================================
+    const TRAPS = [
+      {
+        title: 'Trap 1: Arrow { } Without return',
+        code: `const greet = (name) => {\n  \`Hello \${name}\`;\n};\nconsole.log(greet("Ali"));`,
+        opts: ['"Hello Ali"', 'undefined', 'SyntaxError'],
+        ans: 1,
+        why: 'Curly braces { } create a block body. Without an explicit return keyword, JavaScript returns undefined.'
+      },
+      {
+        title: 'Trap 2: Two Closure Instances',
+        code: `const a = createCounter();\nconst b = createCounter();\na(); a();\nconsole.log(b());`,
+        opts: ['1', '3', 'undefined'],
+        ans: 0,
+        why: 'Each call to createCounter() creates its own independent Memory Backpack. a() and b() never share state.'
+      },
+      {
+        title: 'Trap 3: Arrow Function Hoisting',
+        code: `play("Starboy");\nconst play = (s) => console.log(s);`,
+        opts: ['"Starboy"', 'undefined', 'ReferenceError'],
+        ans: 2,
+        why: 'const arrow functions are NOT hoisted like function declarations. Calling before the line hits the TDZ.'
+      }
+    ];
+
+    const checkedTraps = new Set();
+
+    function renderTraps() {
+      const grid = document.getElementById('m5QuizGrid');
+      grid.innerHTML = TRAPS.map((t, idx) => `
+        <div class="surface-subtle p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-main">${t.title}</div>
+            <pre class="surface-code p-3 font-mono text-xs overflow-x-auto leading-relaxed">${t.code}</pre>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${t.opts.map((opt, oIdx) => `
+              <button type="button" data-q="${idx}" data-o="${oIdx}" class="m5-opt font-mono text-[11px] font-bold py-2 px-1 rounded-lg border transition surface-card text-main hover:opacity-85">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+          <div id="m5-fb-${idx}" class="hidden text-xs p-2.5 rounded-lg leading-relaxed"></div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('.m5-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const q = Number(btn.dataset.q);
+          const o = Number(btn.dataset.o);
+          const item = TRAPS[q];
+          const fb = document.getElementById(`m5-fb-${q}`);
+          checkedTraps.add(q);
+          document.getElementById('m5Score').textContent = `${checkedTraps.size} / ${TRAPS.length} Checked`;
+
+          fb.classList.remove('hidden');
+          if (o === item.ans) {
+            fb.className = 'text-xs p-2.5 rounded-lg leading-relaxed sem-emerald anim-slide-in';
+            fb.innerHTML = `<strong>Correct!</strong> ${item.why}`;
+          } else {
+            fb.className = 'text-xs p-2.5 rounded-lg leading-relaxed sem-rose anim-slide-in';
+            fb.innerHTML = `<strong>Answer: ${item.opts[item.ans]}.</strong> ${item.why}`;
+          }
+        });
+      });
+    }
+
+    // Safe Clipboard Copy (works inside iFrames)
+    document.getElementById('copyInterviewBtn').addEventListener('click', () => {
+      const btn = document.getElementById('copyInterviewBtn');
+      const text = document.getElementById('interviewAnswerText').textContent.trim();
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        btn.textContent = 'Copied ✓';
+        setTimeout(() => { btn.textContent = 'Copy Answer'; }, 1500);
+      } catch (e) {
+        btn.textContent = 'Copy failed';
+      }
+      document.body.removeChild(ta);
+    });
+
+    // Initialize on load
+    window.onload = function () {
+      runSpotifyMachine();
+      setFunctionStyle('decl');
+      setArrowMode('full');
+      renderTraps();
+    };
+  </script>
+</body>
+</html>

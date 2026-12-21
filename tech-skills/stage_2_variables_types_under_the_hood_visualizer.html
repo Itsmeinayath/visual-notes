@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 2 (J2) — Variables, Types &amp; How JS Stores Data</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --ink-900: #0F172A;
+      --ink-700: #334155;
+      --ink-500: #64748B;
+      --border-soft: #CBD5E1;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--ink-700);
+      overflow-x: hidden;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Editorial ByteByteGo / Stripe-style card */
+    .bb-card {
+      background-color: #FFFFFF;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    .dot-canvas {
+      background-color: #FFFFFF;
+      background-image: radial-gradient(#CBD5E1 1.1px, transparent 1.1px);
+      background-size: 20px 20px;
+    }
+
+    /* Smooth SVG & UI Animations */
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-7px); }
+      36% { transform: translateX(7px); }
+      54% { transform: translateX(-5px); }
+      72% { transform: translateX(5px); }
+      90% { transform: translateX(-2px); }
+    }
+    .animate-shake {
+      animation: shakeX 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0.4; }
+      60% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.35s ease-out both;
+    }
+
+    @keyframes pulseAmber {
+      0% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.35); }
+      70% { box-shadow: 0 0 0 10px rgba(217, 119, 6, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
+    }
+    .pulse-amber {
+      animation: pulseAmber 0.8s ease-out;
+    }
+
+    @keyframes pulseEmerald {
+      0% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.35); }
+      70% { box-shadow: 0 0 0 10px rgba(5, 150, 105, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0); }
+    }
+    .pulse-emerald {
+      animation: pulseEmerald 0.8s ease-out;
+    }
+
+    @keyframes scanSweep {
+      0% { transform: translateX(-180px); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateX(0px); opacity: 1; }
+    }
+    .scanner-active {
+      animation: scanSweep 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes slideStep {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .step-reveal {
+      animation: slideStep 0.32s ease-out forwards;
+    }
+
+    .svg-smooth {
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar { height: 6px; width: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- ==================== STICKY TOP NAVIGATION ==================== -->
+  <nav class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-[#EFF6FF] text-[#2563EB] border border-[#2563EB]/30">
+          STAGE 2 · J2
+        </span>
+        <span class="font-bold text-slate-900 text-sm sm:text-base hidden sm:inline">
+          Variables, Types &amp; Memory
+        </span>
+      </div>
+
+      <div class="flex items-center gap-1.5 overflow-x-auto py-1">
+        <a href="#mod-1" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-[#ECFDF5] hover:text-[#059669] transition">1. RAM vs DB</a>
+        <a href="#mod-2" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-[#EFF6FF] hover:text-[#2563EB] transition">2. Bindings &amp; Scope</a>
+        <a href="#mod-3" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-[#F5F3FF] hover:text-[#7C3AED] transition">3. 7 Types &amp; 32-Bit Bug</a>
+        <a href="#mod-4" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-[#FFFBEB] hover:text-[#D97706] transition">4. == vs === Machine</a>
+        <a href="#mod-5" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-[#FFF1F2] hover:text-[#E11D48] transition">5. Exit Test</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-8">
+
+    <!-- ==================== HERO HEADER ==================== -->
+    <header class="bb-card p-6 sm:p-7">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <div class="space-y-2 max-w-3xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-[#F5F3FF] text-[#7C3AED] border border-[#7C3AED]/30">
+              UNDER THE HOOD EDITION
+            </span>
+            <span class="font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 border border-slate-300">
+              V8 ENGINE INTERNALS
+            </span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900">
+            Variables, Types &amp; How JavaScript Stores Data
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+            Don't just memorize syntax. Interact with V8 memory addresses, watch RAM wipe when an app closes, inspect the 1995 32-bit binary tag behind <code class="font-mono text-[#E11D48] font-semibold">typeof null</code>, and trace the hidden coercion pipeline inside <code class="font-mono text-[#D97706] font-semibold">==</code>.
+          </p>
+        </div>
+
+        <!-- Semantic Color Legend -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 shrink-0">
+          <div class="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-2">
+            System Color Key
+          </div>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs font-semibold text-slate-700">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded bg-[#EFF6FF] border-2 border-[#2563EB]"></span>
+              <span>RAM / Stack</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded bg-[#ECFDF5] border-2 border-[#059669]"></span>
+              <span>Database / Safe</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded bg-[#FFFBEB] border-2 border-[#D97706]"></span>
+              <span>Coercion / let</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded bg-[#F5F3FF] border-2 border-[#7C3AED]"></span>
+              <span>Engine / Internals</span>
+            </div>
+            <div class="flex items-center gap-2 col-span-2">
+              <span class="w-3 h-3 rounded bg-[#FFF1F2] border-2 border-[#E11D48]"></span>
+              <span>TypeError / Bugs / var Traps</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== MODULE 1: RAM VS DATABASE (SPOTIFY LIFECYCLE) ==================== -->
+    <section id="mod-1" class="bb-card p-6 sm:p-7 space-y-5 scroll-mt-20">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider text-[#059669]">Module 01 · Memory vs. Disk</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
+            RAM (Variables) vs. Database (Permanent Storage)
+          </h2>
+          <p class="text-sm text-slate-600 mt-1">
+            Watch how Spotify loads your account from permanent disk into temporary RAM variables—and what happens when you force-close the app.
+          </p>
+        </div>
+
+        <!-- 3 Interactive Action Buttons -->
+        <div class="flex flex-wrap gap-2">
+          <button id="m1OpenBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#059669] hover:bg-emerald-700 text-white shadow-sm transition active:scale-[0.98]">
+            1. Open Spotify App
+          </button>
+          <button id="m1SongBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#FFFBEB] hover:bg-amber-100 text-[#B45309] border-[1.5px] border-[#D97706] transition active:scale-[0.98]">
+            2. Change Song ('Save Your Tears')
+          </button>
+          <button id="m1CloseBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#FFF1F2] hover:bg-rose-100 text-[#E11D48] border-[1.5px] border-[#E11D48] transition active:scale-[0.98]">
+            3. Force Close App
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Banner -->
+      <div id="m1StatusBanner" class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium text-slate-700">
+        <span id="m1StatusText">Click <strong>"1. Open Spotify App"</strong> to fetch user data from the Database into Phone RAM.</span>
+        <span id="m1StatusPill" class="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 shrink-0">APP CLOSED</span>
+      </div>
+
+      <!-- ByteByteGo SVG Architecture Diagram -->
+      <div class="w-full overflow-x-auto rounded-2xl border-[1.5px] border-slate-300 dot-canvas p-4">
+        <svg id="m1Svg" viewBox="0 0 1040 340" class="w-full min-w-[760px] h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="m1ArrEmerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#059669" />
+            </marker>
+            <marker id="m1ArrBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563EB" />
+            </marker>
+            <marker id="m1ArrSlate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#94A3B8" />
+            </marker>
+          </defs>
+
+          <!-- LEFT LAYER: SPOTIFY DATABASE (PERMANENT) -->
+          <g id="m1DbBox">
+            <rect x="24" y="24" width="320" height="292" rx="14" fill="#ECFDF5" stroke="#059669" stroke-width="2" />
+            <rect x="40" y="40" width="288" height="28" rx="7" fill="#D1FAE5" stroke="#059669" stroke-width="1" />
+            <text x="184" y="59" text-anchor="middle" fill="#065F46" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace">SPOTIFY DATABASE (DISK / CLOUD)</text>
+            <text x="184" y="88" text-anchor="middle" fill="#047857" font-size="11.5" font-weight="600">Permanent · Survives app closing</text>
+
+            <!-- DB Row 1 -->
+            <rect x="44" y="106" width="280" height="58" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" />
+            <text x="58" y="128" fill="#64748B" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">COLUMN: username</text>
+            <text x="58" y="150" fill="#0F172A" font-size="13" font-weight="700" font-family="JetBrains Mono, monospace">"Mohammed Inayath"</text>
+
+            <!-- DB Row 2 -->
+            <rect x="44" y="178" width="280" height="58" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" />
+            <text x="58" y="200" fill="#64748B" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">COLUMN: subscription</text>
+            <text x="58" y="222" fill="#0F172A" font-size="13" font-weight="700" font-family="JetBrains Mono, monospace">"premium"</text>
+
+            <!-- DB Safe Badge -->
+            <rect id="m1DbBadgeBg" x="44" y="254" width="280" height="40" rx="9" fill="#059669" />
+            <text id="m1DbBadgeText" x="184" y="279" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">✓ SAFE ON DISK (ALWAYS SAVED)</text>
+          </g>
+
+          <!-- MIDDLE CURVED PATHS WITH NUMBERED STEP BADGES -->
+          <path id="m1Path1" d="M 344 135 C 450 135, 530 120, 650 120" fill="none" stroke="#94A3B8" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#m1ArrSlate)" />
+          <path id="m1Path2" d="M 344 207 C 450 207, 530 198, 650 198" fill="none" stroke="#94A3B8" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#m1ArrSlate)" />
+
+          <!-- Step 1 Badge -->
+          <g transform="translate(495, 118)">
+            <rect x="-78" y="-26" width="156" height="22" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" />
+            <text x="0" y="-11" text-anchor="middle" fill="#334155" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">Query user profile</text>
+            <circle cx="0" cy="8" r="12" fill="#059669" />
+            <text x="0" y="12" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">1</text>
+          </g>
+
+          <!-- Step 2 Badge -->
+          <g transform="translate(495, 202)">
+            <rect x="-78" y="16" width="156" height="22" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" />
+            <text x="0" y="31" text-anchor="middle" fill="#334155" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">Load into V8 RAM</text>
+            <circle cx="0" cy="0" r="12" fill="#2563EB" />
+            <text x="0" y="4" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">2</text>
+          </g>
+
+          <!-- Animated Data Packets -->
+          <g id="m1Packet1" opacity="0">
+            <circle r="9" fill="#059669" stroke="#FFFFFF" stroke-width="2.5" />
+          </g>
+          <g id="m1Packet2" opacity="0">
+            <circle r="9" fill="#2563EB" stroke="#FFFFFF" stroke-width="2.5" />
+          </g>
+
+          <!-- RIGHT LAYER: PHONE RAM (TEMPORARY) -->
+          <g id="m1RamBox">
+            <rect x="656" y="24" width="360" height="292" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" />
+            <rect x="672" y="40" width="328" height="28" rx="7" fill="#DBEAFE" stroke="#2563EB" stroke-width="1" />
+            <text x="836" y="59" text-anchor="middle" fill="#1E40AF" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace">PHONE RAM (V8 MEMORY — TEMPORARY)</text>
+
+            <!-- RAM Slot 1: currentUser -->
+            <g id="m1SlotUser">
+              <rect x="676" y="88" width="320" height="62" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.6" />
+              <text x="690" y="109" fill="#2563EB" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">const currentUser</text>
+              <text id="m1ValUser" x="690" y="134" fill="#94A3B8" font-size="13" font-weight="700" font-family="JetBrains Mono, monospace">[Cleared from RAM]</text>
+            </g>
+
+            <!-- RAM Slot 2: isPremium -->
+            <g id="m1SlotPrem">
+              <rect x="676" y="164" width="320" height="62" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.6" />
+              <text x="690" y="185" fill="#2563EB" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">const isPremium</text>
+              <text id="m1ValPrem" x="690" y="210" fill="#94A3B8" font-size="13" font-weight="700" font-family="JetBrains Mono, monospace">[Cleared from RAM]</text>
+            </g>
+
+            <!-- RAM Slot 3: currentSong -->
+            <g id="m1SlotSong">
+              <rect id="m1SlotSongRect" x="676" y="240" width="320" height="62" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.6" />
+              <text x="690" y="261" fill="#D97706" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">let currentSong</text>
+              <text id="m1ValSong" x="690" y="286" fill="#94A3B8" font-size="13" font-weight="700" font-family="JetBrains Mono, monospace">[Cleared from RAM]</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Bank Account vs Cash Analogy -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-xl bg-[#ECFDF5] border-[1.5px] border-[#059669]/40 p-4 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-lg bg-[#059669] text-white font-mono font-bold flex items-center justify-center shrink-0">DB</div>
+          <div>
+            <div class="text-sm font-bold text-slate-900">Database = Your Bank Account (Permanent)</div>
+            <p class="text-xs sm:text-sm text-slate-700 mt-0.5 leading-relaxed">
+              Your username and subscription live on disk/cloud forever until explicitly deleted. Closing Spotify never touches it.
+            </p>
+          </div>
+        </div>
+        <div class="rounded-xl bg-[#EFF6FF] border-[1.5px] border-[#2563EB]/40 p-4 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-lg bg-[#2563EB] text-white font-mono font-bold flex items-center justify-center shrink-0">RAM</div>
+          <div>
+            <div class="text-sm font-bold text-slate-900">Variables = Cash in Your Pocket (Temporary)</div>
+            <p class="text-xs sm:text-sm text-slate-700 mt-0.5 leading-relaxed">
+              Fast to access while the app is running (<code class="font-mono text-[#2563EB]">currentSong</code>), but wiped completely the instant power/app stops.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 2: CONST VS LET VS VAR (BINDINGS & SCOPE) ==================== -->
+    <section id="mod-2" class="bb-card p-6 sm:p-7 space-y-6 scroll-mt-20">
+      <div>
+        <span class="font-mono text-xs font-bold uppercase tracking-wider text-[#2563EB]">Module 02 · Memory Bindings &amp; Scope</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
+          <code class="font-mono text-[#2563EB]">const</code> vs <code class="font-mono text-[#D97706]">let</code> vs <code class="font-mono text-[#E11D48]">var</code> — Under the Hood
+        </h2>
+        <p class="text-sm text-slate-600 mt-1">
+          A variable is not the value itself—it is a <strong>binding (pointer)</strong> in V8's Environment Record pointing to a memory address.
+        </p>
+      </div>
+
+      <!-- PART A: Interactive V8 Binding Visualizer -->
+      <div class="rounded-2xl border-[1.5px] border-slate-300 bg-slate-50 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="font-mono text-xs font-bold text-[#7C3AED]">PART A · V8 MEMORY BINDING POINTERS</div>
+            <h3 class="text-base font-bold text-slate-900">Watch how <code class="font-mono">let</code> re-points while <code class="font-mono">const</code> locks the binding</h3>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="m2LetBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold bg-[#FFFBEB] hover:bg-amber-100 text-[#B45309] border-[1.5px] border-[#D97706] transition">
+              currentSong = "Save Your Tears"
+            </button>
+            <button id="m2ConstBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold bg-[#FFF1F2] hover:bg-rose-100 text-[#E11D48] border-[1.5px] border-[#E11D48] transition">
+              accountNumber = "SPY999"
+            </button>
+            <button id="m2ResetBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 transition">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div id="m2SvgWrap" class="w-full overflow-x-auto rounded-xl border border-slate-300 dot-canvas p-3">
+          <svg viewBox="0 0 960 280" class="w-full min-w-[700px] h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="m2ArrBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563EB" />
+              </marker>
+              <marker id="m2ArrAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#D97706" />
+              </marker>
+              <marker id="m2ArrRose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#E11D48" />
+              </marker>
+            </defs>
+
+            <!-- Left Column: Environment Record -->
+            <rect x="20" y="18" width="330" height="244" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8" />
+            <text x="185" y="42" text-anchor="middle" fill="#1E40AF" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">V8 ENVIRONMENT RECORD (BINDINGS)</text>
+
+            <!-- const accountNumber -->
+            <g id="m2ConstCard">
+              <rect id="m2ConstRect" x="38" y="62" width="294" height="76" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.8" />
+              <text x="54" y="86" fill="#2563EB" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">const accountNumber</text>
+              <text x="54" y="108" fill="#475569" font-size="11">Binding locked to address <tspan font-family="JetBrains Mono, monospace" font-weight="700" fill="#0F172A">0x101</tspan></text>
+              <!-- Padlock badge -->
+              <rect id="m2LockBg" x="262" y="74" width="56" height="24" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.2" />
+              <text id="m2LockText" x="290" y="90" text-anchor="middle" fill="#1D4ED8" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">🔒 LOCK</text>
+            </g>
+
+            <!-- let currentSong -->
+            <g id="m2LetCard">
+              <rect x="38" y="158" width="294" height="76" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.8" />
+              <text x="54" y="182" fill="#B45309" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">let currentSong</text>
+              <text id="m2LetAddrText" x="54" y="204" fill="#475569" font-size="11">Reassignable → points to <tspan font-family="JetBrains Mono, monospace" font-weight="700" fill="#0F172A">0x104</tspan></text>
+              <rect x="256" y="170" width="62" height="24" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2" />
+              <text x="287" y="186" text-anchor="middle" fill="#B45309" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">🔓 OPEN</text>
+            </g>
+
+            <!-- Right Column: Memory Cells -->
+            <rect x="570" y="18" width="370" height="244" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.8" />
+            <text x="755" y="42" text-anchor="middle" fill="#6D28D9" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">V8 MEMORY VALUES (HEX ADDRESSES)</text>
+
+            <!-- 0x101 -->
+            <rect x="590" y="60" width="330" height="54" rx="9" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.6" />
+            <rect x="602" y="75" width="58" height="24" rx="5" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1" />
+            <text x="631" y="91" text-anchor="middle" fill="#1D4ED8" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">0x101</text>
+            <text x="674" y="92" fill="#0F172A" font-size="13" font-weight="700" font-family="JetBrains Mono, monospace">"SPY123456"</text>
+
+            <!-- 0x104 -->
+            <rect id="m2Cell104" x="590" y="128" width="330" height="54" rx="9" fill="#FFFFFF" stroke="#D97706" stroke-width="1.6" />
+            <rect x="602" y="143" width="58" height="24" rx="5" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1" />
+            <text x="631" y="159" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">0x104</text>
+            <text x="674" y="160" fill="#0F172A" font-size="13" font-weight="700" font-family="JetBrains Mono, monospace">"Blinding Lights"</text>
+
+            <!-- 0x108 -->
+            <rect id="m2Cell108" x="590" y="196" width="330" height="54" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6" />
+            <rect x="602" y="211" width="58" height="24" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1" />
+            <text x="631" y="227" text-anchor="middle" fill="#64748B" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">0x108</text>
+            <text x="674" y="228" fill="#64748B" font-size="13" font-weight="700" font-family="JetBrains Mono, monospace" id="m2Cell108Text">"Save Your Tears"</text>
+
+            <!-- Pointer Arrows -->
+            <path id="m2ArrowConst" d="M 332 96 C 450 96, 480 87, 584 87" fill="none" stroke="#2563EB" stroke-width="2.8" marker-end="url(#m2ArrBlue)" class="svg-smooth" />
+            <path id="m2ArrowLet" d="M 332 196 C 450 196, 480 155, 584 155" fill="none" stroke="#D97706" stroke-width="2.8" marker-end="url(#m2ArrAmber)" class="svg-smooth" />
+          </svg>
+        </div>
+
+        <!-- Live Feedback Callout -->
+        <div id="m2Feedback" class="rounded-xl px-4 py-3 text-xs sm:text-sm bg-white border border-slate-200 text-slate-700">
+          Click either assignment button above to see how V8 handles <code class="font-mono font-bold text-[#D97706]">let</code> vs <code class="font-mono font-bold text-[#2563EB]">const</code> bindings.
+        </div>
+      </div>
+
+      <!-- PART B: What Was Missing — var vs let/const (Block Scope & TDZ) -->
+      <div class="rounded-2xl border-[1.5px] border-[#7C3AED]/40 bg-[#F5F3FF]/50 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-[#7C3AED] text-white">MISSING FROM NOTES</span>
+              <span class="font-mono text-xs font-bold text-[#7C3AED]">PART B · BLOCK SCOPE &amp; TEMPORAL DEAD ZONE (TDZ)</span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mt-1">Why Senior Engineers Never Use <code class="font-mono text-[#E11D48]">var</code></h3>
+          </div>
+
+          <div class="inline-flex p-1 rounded-xl bg-white border border-slate-300 shrink-0">
+            <button id="m2ToggleVar" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-[#FFF1F2] text-[#E11D48] border border-[#E11D48]/40 transition">
+              Legacy: var
+            </button>
+            <button id="m2ToggleLet" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold text-slate-600 hover:text-slate-900 transition">
+              Modern: let / const
+            </button>
+          </div>
+        </div>
+
+        <div id="m2ScopePanel" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 3: ALL 7 PRIMITIVES + 32-BIT TYPEOF NULL ==================== -->
+    <section id="mod-3" class="bb-card p-6 sm:p-7 space-y-6 scroll-mt-20">
+      <div>
+        <span class="font-mono text-xs font-bold uppercase tracking-wider text-[#7C3AED]">Module 03 · Data Types &amp; Binary Internals</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
+          All 7 Primitive Types &amp; The 1995 <code class="font-mono text-[#E11D48]">typeof null</code> Bug
+        </h2>
+        <p class="text-sm text-slate-600 mt-1">
+          Click any of the 7 JavaScript primitives below—including the 2 missing from your Stage 2 notes (<code class="font-mono font-bold text-[#7C3AED]">BigInt</code> &amp; <code class="font-mono font-bold text-[#7C3AED]">Symbol</code>).
+        </p>
+      </div>
+
+      <!-- PART A: 7-Primitive Colorful Grid -->
+      <div class="space-y-4">
+        <div id="m3TypeGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+          <!-- Populated by JS -->
+        </div>
+
+        <div id="m3TypeDetail" class="rounded-xl border-[1.5px] border-slate-300 bg-slate-50 p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- PART B: undefined vs null YouTube Profile Lifecycle -->
+      <div class="rounded-2xl border-[1.5px] border-slate-300 bg-white p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="font-mono text-xs font-bold text-[#2563EB]">PART B · UNDEFINED VS NULL</div>
+            <h3 class="text-base font-bold text-slate-900">YouTube Profile Picture Lifecycle</h3>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-prof="0" class="m3-prof-btn px-3 py-1.5 rounded-lg text-xs font-bold border bg-[#2563EB] text-white border-[#2563EB] transition">Step 1: Brand New Account</button>
+            <button type="button" data-prof="1" class="m3-prof-btn px-3 py-1.5 rounded-lg text-xs font-bold border bg-white text-slate-700 border-slate-300 hover:bg-slate-50 transition">Step 2: Upload Avatar</button>
+            <button type="button" data-prof="2" class="m3-prof-btn px-3 py-1.5 rounded-lg text-xs font-bold border bg-white text-slate-700 border-slate-300 hover:bg-slate-50 transition">Step 3: Remove Photo</button>
+          </div>
+        </div>
+
+        <div id="m3ProfDisplay" class="rounded-xl bg-slate-50 border border-slate-200 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- PART C: Under the Hood — 1995 32-Bit Binary Explorer -->
+      <div class="rounded-2xl border-[1.5px] border-[#E11D48]/40 bg-[#FFF1F2]/40 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="font-mono text-xs font-bold text-[#E11D48]">PART C · UNDER THE HOOD (1995 C ENGINE)</div>
+            <h3 class="text-base font-bold text-slate-900">Why <code class="font-mono text-[#E11D48]">typeof null === "object"</code></h3>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-bin="obj" class="m3-bin-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border bg-white text-slate-700 border-slate-300 transition">{ id: 1 } (Object)</button>
+            <button type="button" data-bin="num" class="m3-bin-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border bg-white text-slate-700 border-slate-300 transition">42 (Integer)</button>
+            <button type="button" data-bin="null" class="m3-bin-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border bg-[#E11D48] text-white border-[#E11D48] transition">null (NULL Pointer)</button>
+          </div>
+        </div>
+
+        <!-- 32-Bit Visual Representation -->
+        <div class="bg-white border border-slate-300 rounded-xl p-4 space-y-3 overflow-x-auto">
+          <div class="flex items-center justify-between text-xs font-mono text-slate-500 min-w-[540px]">
+            <span>29-Bit Payload (Value / Memory Address)</span>
+            <span class="font-bold text-[#7C3AED]">Last 3 Bits = Type Tag</span>
+          </div>
+
+          <div class="flex items-center gap-2 min-w-[540px] relative">
+            <!-- 29 Payload Bits -->
+            <div id="m3BinPayload" class="flex-1 font-mono text-xs sm:text-sm tracking-widest px-3 py-3 rounded-lg bg-slate-100 border border-slate-300 text-slate-700 text-center">
+              0000 0000 0000 0000 0000 0000 0000 0
+            </div>
+            <!-- 3 Type Tag Bits -->
+            <div id="m3BinTag" class="w-28 font-mono text-sm sm:text-base font-extrabold tracking-widest px-3 py-3 rounded-lg bg-[#FFF1F2] border-2 border-[#E11D48] text-[#E11D48] text-center relative">
+              000
+              <div id="m3ScannerBar" class="absolute -top-6 left-0 right-0 text-[10px] font-mono font-bold text-[#7C3AED] bg-[#F5F3FF] border border-[#7C3AED] rounded px-1 py-0.5 text-center">
+                SCAN ▼
+              </div>
+            </div>
+          </div>
+
+          <div id="m3BinResult" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-200 text-xs sm:text-sm">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="text-xs text-slate-700 bg-white border border-rose-200 rounded-xl p-3.5 leading-relaxed">
+          <strong class="text-[#E11D48]">Why TC39 Can't Fix It:</strong> In 1995, objects had type tag <code class="font-mono font-bold">000</code>, and <code class="font-mono font-bold">null</code> was represented as the C NULL pointer (<code class="font-mono font-bold">0x00</code> — all zeros). <code class="font-mono">typeof</code> only checked the last 3 bits, saw <code class="font-mono font-bold">000</code>, and returned <code class="font-mono font-bold">"object"</code>. Fixing it today would break millions of legacy websites that check <code class="font-mono">typeof x === "object"</code>.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 4: == VS === COERCION MACHINE & TEMPLATE LITERALS ==================== -->
+    <section id="mod-4" class="bb-card p-6 sm:p-7 space-y-6 scroll-mt-20">
+      <div>
+        <span class="font-mono text-xs font-bold uppercase tracking-wider text-[#D97706]">Module 04 · Equality &amp; Coercion</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
+          <code class="font-mono text-[#D97706]">==</code> vs <code class="font-mono text-[#059669]">===</code> Type Coercion Machine
+        </h2>
+        <p class="text-sm text-slate-600 mt-1">
+          Select any comparison below to trace both pipelines side-by-side and see the hidden conversions JavaScript runs behind your back.
+        </p>
+      </div>
+
+      <!-- Preset Selector -->
+      <div id="m4Presets" class="flex flex-wrap gap-2">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Side-by-Side Pipelines -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Left: Strict === Pipeline -->
+        <div class="rounded-2xl border-[1.5px] border-[#059669] bg-[#ECFDF5]/60 p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold uppercase text-[#059669]">Strict Equality (===) · Recommended</span>
+            <span id="m4StrictBadge" class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-md bg-white border border-[#059669] text-[#059669]">false</span>
+          </div>
+          <div id="m4StrictSteps" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Right: Loose == / Coercion Pipeline -->
+        <div class="rounded-2xl border-[1.5px] border-[#D97706] bg-[#FFFBEB]/70 p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold uppercase text-[#B45309]">Loose Equality (==) / Hidden Coercion</span>
+            <span id="m4LooseBadge" class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-md bg-white border border-[#D97706] text-[#B45309]">true</span>
+          </div>
+          <div id="m4LooseSteps" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Interactive Template Literal Builder -->
+      <div class="rounded-2xl border-[1.5px] border-slate-300 bg-slate-50 p-4 sm:p-5 space-y-3">
+        <div class="font-mono text-xs font-bold text-[#2563EB]">LIVE TEMPLATE LITERAL EVALUATOR (BACKTICKS ` `)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="tlChannel" class="block text-xs font-mono font-semibold text-slate-600 mb-1">const channelName =</label>
+            <input id="tlChannel" type="text" value="Mohammed Codes" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono text-sm text-slate-900 focus:outline-none focus:border-[#2563EB]" />
+          </div>
+          <div>
+            <label for="tlSubs" class="block text-xs font-mono font-semibold text-slate-600 mb-1">let subscriberCount =</label>
+            <input id="tlSubs" type="number" value="1250" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono text-sm text-slate-900 focus:outline-none focus:border-[#2563EB]" />
+          </div>
+        </div>
+        <div class="rounded-xl bg-white border border-slate-300 p-3.5 font-mono text-xs sm:text-sm space-y-1.5">
+          <div class="text-slate-500">
+            `Welcome to <span class="text-[#2563EB] font-bold">${channelName.toUpperCase()}</span>! Next milestone: <span class="text-[#059669] font-bold">${subscriberCount + 250}</span>`
+          </div>
+          <div id="tlOutput" class="text-slate-900 font-bold pt-1 border-t border-slate-200">
+            → "Welcome to MOHAMMED CODES! Next milestone: 1500"
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 5: EXIT TEST — PREDICT BEFORE YOU RUN ==================== -->
+    <section id="mod-5" class="bb-card p-6 sm:p-7 space-y-5 scroll-mt-20">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider text-[#E11D48]">Module 05 · Exit Test</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
+            Predict Before You Run — 6 Coercion &amp; Scope Traps
+          </h2>
+          <p class="text-sm text-slate-600 mt-1">
+            Lock in your prediction first. Each card unlocks the real V8 output and under-the-hood mechanism after you answer.
+          </p>
+        </div>
+        <div id="m5ScorePill" class="font-mono text-sm font-extrabold px-4 py-2 rounded-xl bg-[#EFF6FF] text-[#2563EB] border-[1.5px] border-[#2563EB]/40 shrink-0">
+          0 / 6 Mastered
+        </div>
+      </div>
+
+      <div id="m5Grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // MODULE 1: RAM VS DATABASE (ANIMATED SPOTIFY LIFECYCLE)
+    // =========================================================================
+    let m1AppOpen = false;
+    let m1AnimFrame = null;
+
+    function animatePacketAlong(pathId, packetId, duration, onDone) {
+      const path = document.getElementById(pathId);
+      const packet = document.getElementById(packetId);
+      const len = path.getTotalLength();
+      const start = performance.now();
+      packet.setAttribute('opacity', '1');
+
+      function tick(now) {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const pt = path.getPointAtLength(eased * len);
+        packet.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
+        if (t < 1) {
+          m1AnimFrame = requestAnimationFrame(tick);
+        } else {
+          packet.setAttribute('opacity', '0');
+          if (onDone) onDone();
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function setM1Status(html, pillText, pillCls) {
+      document.getElementById('m1StatusText').innerHTML = html;
+      const pill = document.getElementById('m1StatusPill');
+      pill.textContent = pillText;
+      pill.className = `font-mono text-xs font-bold px-2.5 py-1 rounded-md shrink-0 ${pillCls}`;
+    }
+
+    document.getElementById('m1OpenBtn').addEventListener('click', () => {
+      m1AppOpen = true;
+      document.getElementById('m1Path1').setAttribute('stroke', '#059669');
+      document.getElementById('m1Path1').setAttribute('marker-end', 'url(#m1ArrEmerald)');
+      document.getElementById('m1Path2').setAttribute('stroke', '#2563EB');
+      document.getElementById('m1Path2').setAttribute('marker-end', 'url(#m1ArrBlue)');
+
+      setM1Status('Fetching permanent user record from <strong>Spotify Database</strong> into temporary <strong>Phone RAM</strong>...', 'LOADING RAM', 'bg-[#EFF6FF] text-[#2563EB] border border-[#2563EB]/30');
+
+      animatePacketAlong('m1Path1', 'm1Packet1', 700, () => {
+        const u = document.getElementById('m1ValUser');
+        u.textContent = '"Mohammed Inayath"';
+        u.setAttribute('fill', '#0F172A');
+      });
+
+      setTimeout(() => {
+        animatePacketAlong('m1Path2', 'm1Packet2', 700, () => {
+          const p = document.getElementById('m1ValPrem');
+          p.textContent = 'true';
+          p.setAttribute('fill', '#059669');
+          const s = document.getElementById('m1ValSong');
+          s.textContent = '"Blinding Lights"';
+          s.setAttribute('fill', '#0F172A');
+          setM1Status('App is running! Variables are live in <strong>RAM</strong> for instant access.', 'APP RUNNING', 'bg-[#ECFDF5] text-[#059669] border border-[#059669]/30');
+        });
+      }, 220);
+    });
+
+    document.getElementById('m1SongBtn').addEventListener('click', () => {
+      if (!m1AppOpen) {
+        setM1Status('Open the Spotify App first (Step 1) so RAM variables exist!', 'APP CLOSED', 'bg-[#FFF1F2] text-[#E11D48] border border-[#E11D48]/30');
+        return;
+      }
+      const s = document.getElementById('m1ValSong');
+      const rect = document.getElementById('m1SlotSongRect');
+      s.textContent = '"Save Your Tears"';
+      s.setAttribute('fill', '#B45309');
+      rect.setAttribute('stroke', '#D97706');
+      rect.setAttribute('fill', '#FFFBEB');
+      setTimeout(() => {
+        rect.setAttribute('stroke', '#93C5FD');
+        rect.setAttribute('fill', '#FFFFFF');
+      }, 900);
+      setM1Status('Updated <code class="font-mono font-bold text-[#D97706]">let currentSong</code> in RAM instantly. Notice the Database was not touched.', 'RAM UPDATED', 'bg-[#FFFBEB] text-[#B45309] border border-[#D97706]/40');
+    });
+
+    document.getElementById('m1CloseBtn').addEventListener('click', () => {
+      m1AppOpen = false;
+      document.getElementById('m1Path1').setAttribute('stroke', '#94A3B8');
+      document.getElementById('m1Path1').setAttribute('marker-end', 'url(#m1ArrSlate)');
+      document.getElementById('m1Path2').setAttribute('stroke', '#94A3B8');
+      document.getElementById('m1Path2').setAttribute('marker-end', 'url(#m1ArrSlate)');
+
+      ['m1ValUser', 'm1ValPrem', 'm1ValSong'].forEach(id => {
+        const el = document.getElementById(id);
+        el.textContent = '[Cleared from RAM]';
+        el.setAttribute('fill', '#94A3B8');
+      });
+
+      setM1Status('Power cut to app! <strong>All RAM variables vanished</strong>, while your account stays <strong>100% safe on Disk</strong>.', 'RAM WIPED', 'bg-[#FFF1F2] text-[#E11D48] border border-[#E11D48]/30');
+    });
+
+    // =========================================================================
+    // MODULE 2: CONST VS LET BINDINGS + VAR VS LET/CONST SCOPE & TDZ
+    // =========================================================================
+    const m2ArrowLet = document.getElementById('m2ArrowLet');
+    const m2LetAddrText = document.getElementById('m2LetAddrText');
+    const m2Cell104 = document.getElementById('m2Cell104');
+    const m2Cell108 = document.getElementById('m2Cell108');
+    const m2Cell108Text = document.getElementById('m2Cell108Text');
+    const m2Feedback = document.getElementById('m2Feedback');
+    const m2SvgWrap = document.getElementById('m2SvgWrap');
+    const m2ConstRect = document.getElementById('m2ConstRect');
+    const m2LockBg = document.getElementById('m2LockBg');
+    const m2LockText = document.getElementById('m2LockText');
+
+    document.getElementById('m2LetBtn').addEventListener('click', () => {
+      m2ArrowLet.setAttribute('d', 'M 332 196 C 450 196, 480 223, 584 223');
+      m2LetAddrText.innerHTML = 'Re-pointed → now points to <tspan font-family="JetBrains Mono, monospace" font-weight="700" fill="#B45309">0x108</tspan>';
+      m2Cell104.setAttribute('stroke', '#CBD5E1');
+      m2Cell108.setAttribute('stroke', '#D97706');
+      m2Cell108Text.setAttribute('fill', '#0F172A');
+      m2Feedback.className = 'rounded-xl px-4 py-3 text-xs sm:text-sm bg-[#ECFDF5] border border-[#059669]/40 text-emerald-900 animate-pop';
+      m2Feedback.innerHTML = '<strong>Success (let):</strong> V8 detached the <code class="font-mono font-bold">currentSong</code> pointer from <code class="font-mono">0x104</code> and pointed it to the new string at <code class="font-mono">0x108</code>.';
+    });
+
+    document.getElementById('m2ConstBtn').addEventListener('click', () => {
+      m2SvgWrap.classList.remove('animate-shake');
+      void m2SvgWrap.offsetWidth;
+      m2SvgWrap.classList.add('animate-shake');
+
+      m2ConstRect.setAttribute('stroke', '#E11D48');
+      m2LockBg.setAttribute('fill', '#FFF1F2');
+      m2LockBg.setAttribute('stroke', '#E11D48');
+      m2LockText.setAttribute('fill', '#E11D48');
+
+      m2Feedback.className = 'rounded-xl px-4 py-3 text-xs sm:text-sm bg-[#FFF1F2] border border-[#E11D48]/50 text-rose-900 animate-pop';
+      m2Feedback.innerHTML = '<strong>TypeError: Assignment to constant variable.</strong> <code class="font-mono font-bold">const</code> locks the binding to <code class="font-mono">0x101</code> permanently—catching accidental bugs immediately.';
+
+      setTimeout(() => {
+        m2ConstRect.setAttribute('stroke', '#2563EB');
+        m2LockBg.setAttribute('fill', '#EFF6FF');
+        m2LockBg.setAttribute('stroke', '#2563EB');
+        m2LockText.setAttribute('fill', '#1D4ED8');
+      }, 1200);
+    });
+
+    document.getElementById('m2ResetBtn').addEventListener('click', () => {
+      m2ArrowLet.setAttribute('d', 'M 332 196 C 450 196, 480 155, 584 155');
+      m2LetAddrText.innerHTML = 'Reassignable → points to <tspan font-family="JetBrains Mono, monospace" font-weight="700" fill="#0F172A">0x104</tspan>';
+      m2Cell104.setAttribute('stroke', '#D97706');
+      m2Cell108.setAttribute('stroke', '#CBD5E1');
+      m2Cell108Text.setAttribute('fill', '#64748B');
+      m2Feedback.className = 'rounded-xl px-4 py-3 text-xs sm:text-sm bg-white border border-slate-200 text-slate-700';
+      m2Feedback.innerHTML = 'Reset complete. Click either assignment button above to trace V8 bindings.';
+    });
+
+    // Part B: var vs let/const Scope & TDZ
+    const m2ToggleVar = document.getElementById('m2ToggleVar');
+    const m2ToggleLet = document.getElementById('m2ToggleLet');
+    const m2ScopePanel = document.getElementById('m2ScopePanel');
+
+    function renderScopeMode(mode) {
+      if (mode === 'var') {
+        m2ToggleVar.className = 'px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-[#FFF1F2] text-[#E11D48] border border-[#E11D48]/40 transition';
+        m2ToggleLet.className = 'px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold text-slate-600 hover:text-slate-900 transition';
+        m2ScopePanel.innerHTML = `
+          <div class="bg-white border-[1.5px] border-[#E11D48]/50 rounded-xl p-4 font-mono text-xs sm:text-[13px] space-y-1.5">
+            <div class="text-slate-400">// Accessing BEFORE declaration:</div>
+            <div>console.log(status); <span class="text-[#D97706] font-bold">// undefined (hoisted!)</span></div>
+            <div class="mt-2 p-2.5 rounded-lg bg-[#FFF1F2] border border-dashed border-[#E11D48]">
+              <div>if (true) {</div>
+              <div class="pl-4"><span class="text-[#E11D48] font-bold">var</span> status = "Online";</div>
+              <div>}</div>
+            </div>
+            <div class="pt-1">console.log(status); <span class="text-[#E11D48] font-bold">// "Online" — LEAKED OUT!</span></div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5 text-xs sm:text-sm">
+            <div class="font-bold text-[#E11D48]">Why var causes silent bugs:</div>
+            <ul class="space-y-2 text-slate-700 list-disc pl-4">
+              <li><strong>Ignores { } block scope:</strong> <code class="font-mono">var</code> leaks out of <code class="font-mono">if</code> and <code class="font-mono">for</code> blocks into the surrounding function or global scope.</li>
+              <li><strong>Silent hoisting:</strong> V8 initializes <code class="font-mono">var</code> to <code class="font-mono">undefined</code> before the code runs, hiding typos instead of throwing an error.</li>
+            </ul>
+          </div>
+        `;
+      } else {
+        m2ToggleLet.className = 'px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-[#ECFDF5] text-[#059669] border border-[#059669]/40 transition';
+        m2ToggleVar.className = 'px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold text-slate-600 hover:text-slate-900 transition';
+        m2ScopePanel.innerHTML = `
+          <div class="bg-white border-[1.5px] border-[#059669]/50 rounded-xl p-4 font-mono text-xs sm:text-[13px] space-y-1.5">
+            <div class="text-slate-400">// Accessing in Temporal Dead Zone (TDZ):</div>
+            <div>console.log(status); <span class="text-[#E11D48] font-bold">// ReferenceError!</span></div>
+            <div class="mt-2 p-2.5 rounded-lg bg-[#ECFDF5] border-[1.5px] border-[#059669]">
+              <div>if (true) {</div>
+              <div class="pl-4"><span class="text-[#059669] font-bold">let</span> status = "Online";</div>
+              <div>}</div>
+            </div>
+            <div class="pt-1">console.log(status); <span class="text-[#059669] font-bold">// ReferenceError (Safely fenced!)</span></div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5 text-xs sm:text-sm">
+            <div class="font-bold text-[#059669]">Why let &amp; const are the modern standard:</div>
+            <ul class="space-y-2 text-slate-700 list-disc pl-4">
+              <li><strong>Strictly Block-Scoped:</strong> Variables stay fenced inside their <code class="font-mono">{ }</code> block and cannot pollute outer code.</li>
+              <li><strong>Temporal Dead Zone (TDZ):</strong> Accessing a <code class="font-mono">let</code>/<code class="font-mono">const</code> before its declaration line throws an immediate <code class="font-mono">ReferenceError</code>.</li>
+            </ul>
+          </div>
+        `;
+      }
+    }
+
+    m2ToggleVar.addEventListener('click', () => renderScopeMode('var'));
+    m2ToggleLet.addEventListener('click', () => renderScopeMode('let'));
+
+    // =========================================================================
+    // MODULE 3: 7 PRIMITIVES + PROFILE LIFECYCLE + 32-BIT TYPEOF NULL
+    // =========================================================================
+    const PRIMITIVES = [
+      { key: 'string', label: 'string', sample: '"Mohammed Codes"', typeofRes: '"string"', color: 'blue', badge: null, ex: 'YouTube channel name, Spotify song title.', hood: 'Immutable UTF-16 character sequence stored in V8 string memory.' },
+      { key: 'number', label: 'number', sample: '1250', typeofRes: '"number"', color: 'emerald', badge: null, ex: 'Subscriber count, likes, audio volume.', hood: '64-bit IEEE-754 floating point. Safe integers up to 2^53 - 1 (9007199254740991).' },
+      { key: 'boolean', label: 'boolean', sample: 'false', typeofRes: '"boolean"', color: 'amber', badge: null, ex: 'isVerified, isPremium, isPlaying.', hood: 'Stored as a single V8 oddball reference (true or false).' },
+      { key: 'undefined', label: 'undefined', sample: 'undefined', typeofRes: '"undefined"', color: 'slate', badge: null, ex: 'Brand-new YouTube account profilePicture before upload.', hood: 'Default value V8 automatically assigns to declared-but-unassigned bindings.' },
+      { key: 'null', label: 'null', sample: 'null', typeofRes: '"object" (BUG!)', color: 'rose', badge: '1995 BUG', ex: 'User deliberately removed their profile picture.', hood: 'Primitive meaning "intentionally empty", tagged 000 in 1995 C engine.' },
+      { key: 'bigint', label: 'BigInt', sample: '9007199254740993n', typeofRes: '"bigint"', color: 'violet', badge: 'NEW', ex: 'Massive YouTube/Twitter 64-bit Snowflake IDs beyond Number.MAX_SAFE_INTEGER.', hood: 'Arbitrary-precision integer—add an "n" suffix. Cannot be mixed directly with Number.' },
+      { key: 'symbol', label: 'Symbol', sample: "Symbol('id')", typeofRes: '"symbol"', color: 'violet', badge: 'NEW', ex: 'Guaranteed unique hidden object keys in libraries so properties never collide.', hood: 'Every Symbol() call creates a brand-new unique identity even with the same description.' }
+    ];
+
+    let activePrimKey = 'bigint';
+
+    function renderPrimitives() {
+      const grid = document.getElementById('m3TypeGrid');
+      grid.innerHTML = PRIMITIVES.map(p => {
+        const active = p.key === activePrimKey;
+        const activeStyle = active
+          ? 'border-[#7C3AED] bg-[#F5F3FF] ring-2 ring-[#7C3AED]/20'
+          : 'border-slate-300 bg-white hover:border-slate-400';
+        const badgeHtml = p.badge
+          ? `<span class="font-mono text-[9px] font-extrabold px-1.5 py-0.5 rounded ${p.badge === 'NEW' ? 'bg-[#7C3AED] text-white' : 'bg-[#E11D48] text-white'}">${p.badge}</span>`
+          : '';
+        return `
+          <button type="button" data-prim="${p.key}" class="m3-prim-card rounded-xl border-[1.5px] p-3 text-left transition flex flex-col justify-between gap-2 ${activeStyle}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-mono text-xs font-extrabold text-slate-900">${p.label}</span>
+              ${badgeHtml}
+            </div>
+            <div class="font-mono text-[11px] text-slate-500 truncate">${p.sample}</div>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.m3-prim-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activePrimKey = btn.dataset.prim;
+          renderPrimitives();
+        });
+      });
+
+      const p = PRIMITIVES.find(x => x.key === activePrimKey);
+      document.getElementById('m3TypeDetail').innerHTML = `
+        <div class="md:col-span-4 space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-base font-extrabold text-slate-900">${p.label}</span>
+            <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-white border border-slate-300 text-[#7C3AED]">typeof → ${p.typeofRes}</span>
+          </div>
+          <div class="font-mono text-xs bg-slate-900 text-slate-100 px-3 py-2 rounded-lg">${p.sample}</div>
+        </div>
+        <div class="md:col-span-4 text-xs sm:text-sm">
+          <div class="font-bold text-slate-900 mb-0.5">Real-World Example</div>
+          <div class="text-slate-600">${p.ex}</div>
+        </div>
+        <div class="md:col-span-4 text-xs sm:text-sm">
+          <div class="font-bold text-[#7C3AED] mb-0.5">Under the Hood</div>
+          <div class="text-slate-600">${p.hood}</div>
+        </div>
+      `;
+    }
+
+    // Part B: YouTube Profile Lifecycle
+    const PROF_STEPS = [
+      { code: 'let profilePic;', val: 'undefined', badge: 'SET BY JAVASCRIPT', cls: 'bg-slate-200 text-slate-800', desc: 'Brand-new YouTube account: variable was declared, never assigned. JS automatically fills it with undefined.' },
+      { code: 'profilePic = "avatar.png";', val: '"avatar.png"', badge: 'STRING VALUE', cls: 'bg-[#ECFDF5] text-[#059669] border border-[#059669]/40', desc: 'User uploaded a photo. The variable now holds a valid string path.' },
+      { code: 'profilePic = null;', val: 'null', badge: 'SET BY DEVELOPER', cls: 'bg-[#FFF1F2] text-[#E11D48] border border-[#E11D48]/40', desc: 'User clicked "Remove Photo". You deliberately set null to mean "intentionally empty".' }
+    ];
+
+    function renderProfileStep(idx) {
+      document.querySelectorAll('.m3-prof-btn').forEach(b => {
+        const active = Number(b.dataset.prof) === idx;
+        b.className = active
+          ? 'm3-prof-btn px-3 py-1.5 rounded-lg text-xs font-bold border bg-[#2563EB] text-white border-[#2563EB] transition'
+          : 'm3-prof-btn px-3 py-1.5 rounded-lg text-xs font-bold border bg-white text-slate-700 border-slate-300 hover:bg-slate-50 transition';
+      });
+      const s = PROF_STEPS[idx];
+      document.getElementById('m3ProfDisplay').innerHTML = `
+        <div class="space-y-1.5">
+          <div class="font-mono text-xs sm:text-sm font-bold text-slate-900">${s.code}</div>
+          <p class="text-xs sm:text-sm text-slate-600">${s.desc}</p>
+        </div>
+        <div class="flex flex-col items-end gap-1 shrink-0">
+          <span class="font-mono text-sm font-extrabold text-slate-900">Value: ${s.val}</span>
+          <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded ${s.cls}">${s.badge}</span>
+        </div>
+      `;
+    }
+
+    document.querySelectorAll('.m3-prof-btn').forEach(btn => {
+      btn.addEventListener('click', () => renderProfileStep(Number(btn.dataset.prof)));
+    });
+
+    // Part C: 1995 32-Bit Binary Explorer
+    const BIN_DATA = {
+      obj: {
+        payload: '0010 1101 0100 1010 1110 0011 0101 1',
+        tag: '000',
+        tagCls: 'bg-[#EFF6FF] border-[#2563EB] text-[#2563EB]',
+        out: 'typeof { id: 1 }  →  "object"',
+        note: 'Tag 000 means Object pointer. Works as intended.'
+      },
+      num: {
+        payload: '0000 0000 0000 0000 0000 0000 1010 1',
+        tag: '001',
+        tagCls: 'bg-[#ECFDF5] border-[#059669] text-[#059669]',
+        out: 'typeof 42  →  "number"',
+        note: 'Tag 001 means 31-bit Integer. Works as intended.'
+      },
+      null: {
+        payload: '0000 0000 0000 0000 0000 0000 0000 0',
+        tag: '000',
+        tagCls: 'bg-[#FFF1F2] border-[#E11D48] text-[#E11D48]',
+        out: 'typeof null  →  "object"  (FALSE POSITIVE!)',
+        note: 'All 32 bits are 0 (C NULL pointer). Scanner sees tag 000 and mislabels it "object"!'
+      }
+    };
+
+    function renderBinary(key) {
+      document.querySelectorAll('.m3-bin-btn').forEach(b => {
+        const active = b.dataset.bin === key;
+        b.className = active
+          ? 'm3-bin-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border bg-[#E11D48] text-white border-[#E11D48] transition'
+          : 'm3-bin-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border bg-white text-slate-700 border-slate-300 hover:bg-slate-50 transition';
+      });
+
+      const d = BIN_DATA[key];
+      document.getElementById('m3BinPayload').textContent = d.payload;
+      const tagEl = document.getElementById('m3BinTag');
+      tagEl.className = `w-28 font-mono text-sm sm:text-base font-extrabold tracking-widest px-3 py-3 rounded-lg border-2 text-center relative ${d.tagCls}`;
+      tagEl.innerHTML = `${d.tag}<div id="m3ScannerBar" class="scanner-active absolute -top-6 left-0 right-0 text-[10px] font-mono font-bold text-[#7C3AED] bg-[#F5F3FF] border border-[#7C3AED] rounded px-1 py-0.5 text-center">SCAN ▼</div>`;
+
+      document.getElementById('m3BinResult').innerHTML = `
+        <span class="font-mono font-extrabold text-slate-900">${d.out}</span>
+        <span class="text-slate-600">${d.note}</span>
+      `;
+    }
+
+    document.querySelectorAll('.m3-bin-btn').forEach(btn => {
+      btn.addEventListener('click', () => renderBinary(btn.dataset.bin));
+    });
+
+    // =========================================================================
+    // MODULE 4: == VS === COERCION MACHINE & TEMPLATE LITERALS
+    // =========================================================================
+    const COERCION_PRESETS = [
+      {
+        id: 'form',
+        label: '"1000" == 1000',
+        strictRes: 'false',
+        looseRes: 'true',
+        strictSteps: [
+          'Gate 1 (Same Type?): typeof "1000" is string, typeof 1000 is number.',
+          'Types do NOT match → Immediately stop and return false.'
+        ],
+        looseSteps: [
+          'Types differ (string vs number) → Triggers hidden ToNumber("1000").',
+          'Converts "1000" → 1000 silently.',
+          'Compares 1000 === 1000 → Returns true (hides form-string bug!).'
+        ]
+      },
+      {
+        id: 'plus',
+        label: '"5" + 2 vs "5" - 2',
+        strictRes: '"52" (+)',
+        looseRes: '3 (-)',
+        strictSteps: [
+          'With + operator: If EITHER side is a string, + becomes string concatenation.',
+          'Converts number 2 → "2", then joins "5" + "2" → "52".'
+        ],
+        looseSteps: [
+          'With - operator: Subtraction ONLY works on numbers.',
+          'Triggers hidden ToNumber("5") → 5.',
+          'Computes 5 - 2 → Returns number 3.'
+        ]
+      },
+      {
+        id: 'nullund',
+        label: 'null == undefined',
+        strictRes: 'false',
+        looseRes: 'true',
+        strictSteps: [
+          'Gate 1 (Same Type?): null and undefined are different types.',
+          'Strict === returns false.'
+        ],
+        looseSteps: [
+          'Special ECMAScript rule: under ==, null and undefined are considered equal ONLY to each other.',
+          'Returns true (neither is equal to 0, "", or false).'
+        ]
+      },
+      {
+        id: 'false0',
+        label: 'false == 0',
+        strictRes: 'false',
+        looseRes: 'true',
+        strictSteps: [
+          'Gate 1 (Same Type?): boolean vs number → mismatch.',
+          'Strict === returns false.'
+        ],
+        looseSteps: [
+          'Rule: If one side is boolean, convert boolean with ToNumber().',
+          'ToNumber(false) → 0.',
+          'Compares 0 === 0 → Returns true.'
+        ]
+      },
+      {
+        id: 'arrfalse',
+        label: '[] == false',
+        strictRes: 'false',
+        looseRes: 'true (TRAP!)',
+        strictSteps: [
+          'Gate 1 (Same Type?): object (Array) vs boolean → mismatch.',
+          'Strict === returns false.'
+        ],
+        looseSteps: [
+          'Step 1: ToNumber(false) → 0.',
+          'Step 2: [].toString() → "" (empty string).',
+          'Step 3: ToNumber("") → 0. Finally 0 === 0 → true!'
+        ]
+      },
+      {
+        id: 'nan',
+        label: 'NaN === NaN',
+        strictRes: 'false',
+        looseRes: 'false',
+        strictSteps: [
+          'IEEE-754 rule: NaN ("Not-a-Number") is NEVER equal to anything—not even itself!',
+          'Use Number.isNaN(x) to check for NaN safely.'
+        ],
+        looseSteps: [
+          'Even under loose ==, NaN == NaN returns false.',
+          'Always use Number.isNaN(val).'
+        ]
+      }
+    ];
+
+    let activePresetId = 'form';
+
+    function renderCoercion() {
+      const container = document.getElementById('m4Presets');
+      container.innerHTML = COERCION_PRESETS.map(p => {
+        const active = p.id === activePresetId;
+        return `
+          <button type="button" data-pre="${p.id}" class="m4-pre-btn font-mono text-xs font-bold px-3.5 py-2 rounded-xl border transition ${
+            active
+              ? 'bg-slate-900 text-white border-slate-900'
+              : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+          }">${p.label}</button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.m4-pre-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activePresetId = btn.dataset.pre;
+          renderCoercion();
+        });
+      });
+
+      const p = COERCION_PRESETS.find(x => x.id === activePresetId);
+      document.getElementById('m4StrictBadge').textContent = p.strictRes;
+      document.getElementById('m4LooseBadge').textContent = p.looseRes;
+
+      document.getElementById('m4StrictSteps').innerHTML = p.strictSteps.map((s, i) => `
+        <div class="step-reveal bg-white border border-emerald-200 rounded-xl p-3 text-xs sm:text-sm text-slate-700 flex items-start gap-2.5" style="animation-delay:${i * 90}ms">
+          <span class="w-5 h-5 rounded-full bg-[#059669] text-white font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+          <span>${s}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('m4LooseSteps').innerHTML = p.looseSteps.map((s, i) => `
+        <div class="step-reveal bg-white border border-amber-200 rounded-xl p-3 text-xs sm:text-sm text-slate-700 flex items-start gap-2.5" style="animation-delay:${i * 90}ms">
+          <span class="w-5 h-5 rounded-full bg-[#D97706] text-white font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+          <span>${s}</span>
+        </div>
+      `).join('');
+    }
+
+    // Live Template Literal Evaluator
+    const tlChannel = document.getElementById('tlChannel');
+    const tlSubs = document.getElementById('tlSubs');
+    const tlOutput = document.getElementById('tlOutput');
+
+    function updateTemplateLiteral() {
+      const ch = tlChannel.value || 'Channel';
+      const subs = Number(tlSubs.value) || 0;
+      tlOutput.textContent = `→ "Welcome to ${ch.toUpperCase()}! Next milestone: ${subs + 250}"`;
+    }
+    tlChannel.addEventListener('input', updateTemplateLiteral);
+    tlSubs.addEventListener('input', updateTemplateLiteral);
+
+    // =========================================================================
+    // MODULE 5: EXIT TEST — PREDICT BEFORE YOU RUN (6 CHALLENGES)
+    // =========================================================================
+    const EXIT_QUIZ = [
+      { code: 'typeof null', opts: ['"null"', '"object"', '"undefined"'], ans: 1, why: '1995 32-bit C engine bug: null is 0x00, whose last 3 bits (000) match the Object type tag.' },
+      { code: '"5" + 2', opts: ['7', '"52"', 'NaN'], ans: 1, why: 'The + operator prefers string concatenation if either operand is a string.' },
+      { code: '"5" - 2', opts: ['3', '"52"', 'NaN'], ans: 0, why: 'Subtraction only works on numbers, so JS coerces "5" to 5 and returns 3.' },
+      { code: '[] == false', opts: ['true', 'false', 'TypeError'], ans: 0, why: 'false → 0, [] → "" → 0, and 0 === 0 is true. Always use ===!' },
+      { code: 'console.log(x);\nlet x = 10;', opts: ['undefined', '10', 'ReferenceError'], ans: 2, why: 'x is in the Temporal Dead Zone (TDZ) before its let declaration line.' },
+      { code: 'const id = 1;\nid = 2;', opts: ['2', 'TypeError', 'undefined'], ans: 1, why: 'const locks the variable binding permanently. Reassigning throws TypeError.' }
+    ];
+
+    const masteredSet = new Set();
+
+    function renderExitQuiz() {
+      const grid = document.getElementById('m5Grid');
+      grid.innerHTML = EXIT_QUIZ.map((item, idx) => `
+        <div class="rounded-2xl border-[1.5px] border-slate-300 bg-white p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="font-mono text-[11px] font-bold text-slate-400">TRAP #${idx + 1}</div>
+            <pre class="bg-slate-900 text-slate-100 rounded-xl p-3 font-mono text-xs overflow-x-auto">${item.code}</pre>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${item.opts.map((opt, oIdx) => `
+              <button type="button" data-q="${idx}" data-o="${oIdx}" class="m5-opt font-mono text-xs font-bold py-2 px-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-[#EFF6FF] hover:border-[#2563EB] text-slate-800 transition">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+          <div id="m5-fb-${idx}" class="hidden text-xs p-2.5 rounded-lg leading-relaxed"></div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('.m5-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const qIdx = Number(btn.dataset.q);
+          const oIdx = Number(btn.dataset.o);
+          const item = EXIT_QUIZ[qIdx];
+          const fb = document.getElementById(`m5-fb-${qIdx}`);
+          const correct = oIdx === item.ans;
+
+          fb.classList.remove('hidden');
+          if (correct) {
+            masteredSet.add(qIdx);
+            fb.className = 'text-xs p-2.5 rounded-lg leading-relaxed bg-[#ECFDF5] border border-[#059669]/40 text-emerald-900 animate-pop';
+            fb.innerHTML = `<strong>Correct!</strong> ${item.why}`;
+          } else {
+            fb.className = 'text-xs p-2.5 rounded-lg leading-relaxed bg-[#FFF1F2] border border-[#E11D48]/40 text-rose-900 animate-pop';
+            fb.innerHTML = `<strong>Output is ${item.opts[item.ans]}.</strong> ${item.why}`;
+          }
+          document.getElementById('m5ScorePill').textContent = `${masteredSet.size} / ${EXIT_QUIZ.length} Mastered`;
+        });
+      });
+    }
+
+    // Initialize everything on window load
+    window.onload = function () {
+      renderScopeMode('var');
+      renderPrimitives();
+      renderProfileStep(0);
+      renderBinary('null');
+      renderCoercion();
+      updateTemplateLiteral();
+      renderExitQuiz();
+    };
+  </script>
+</body>
+</html>

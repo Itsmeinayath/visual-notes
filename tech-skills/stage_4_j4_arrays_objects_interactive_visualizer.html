@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 4 (J4) — Arrays &amp; Objects: Working with Data</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       THEME TOKENS — WARM PAPER (DEFAULT) & NEUTRAL CHARCOAL (DARK)
+       Strictly no blue-tinted slate (#0F172A/#1E293B) and no neon drop-shadows.
+       ========================================================================= */
+    :root,
+    [data-theme="light"] {
+      --bg-page: #F5F4F0;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F9F8F5;
+      --bg-canvas: #FFFFFF;
+      --bg-code: #18181B;
+      --dot-color: #D6D3CD;
+      --border-main: #D6D3CD;
+      --border-soft: #E7E5E0;
+      --shadow-card: 0 2px 10px rgba(24, 24, 27, 0.04);
+
+      --text-primary: #18181B;
+      --text-secondary: #3F3F46;
+      --text-muted: #71717A;
+      --text-code: #F4F4F5;
+
+      /* Editorial Semantic Colors (Light / Pastel) */
+      --blue-fill: #EFF6FF;
+      --blue-stroke: #2563EB;
+      --blue-text: #1D4ED8;
+
+      --emerald-fill: #ECFDF5;
+      --emerald-stroke: #059669;
+      --emerald-text: #047857;
+
+      --amber-fill: #FFFBEB;
+      --amber-stroke: #D97706;
+      --amber-text: #B45309;
+
+      --violet-fill: #F5F3FF;
+      --violet-stroke: #7C3AED;
+      --violet-text: #6D28D9;
+
+      --rose-fill: #FFF1F2;
+      --rose-stroke: #E11D48;
+      --rose-text: #BE123C;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #111113;
+      --bg-card: #18181B;
+      --bg-subtle: #1F1F23;
+      --bg-canvas: #141417;
+      --bg-code: #0D0D0F;
+      --dot-color: #27272A;
+      --border-main: #27272A;
+      --border-soft: #2E2E32;
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+
+      --text-primary: #F4F4F5;
+      --text-secondary: #D4D4D8;
+      --text-muted: #A1A1AA;
+      --text-code: #F4F4F5;
+
+      /* Editorial Semantic Colors (Dark / Muted Charcoal Tints) */
+      --blue-fill: rgba(37, 99, 235, 0.14);
+      --blue-stroke: #3B82F6;
+      --blue-text: #93C5FD;
+
+      --emerald-fill: rgba(5, 150, 105, 0.14);
+      --emerald-stroke: #10B981;
+      --emerald-text: #6EE7B7;
+
+      --amber-fill: rgba(217, 119, 6, 0.14);
+      --amber-stroke: #F59E0B;
+      --amber-text: #FCD34D;
+
+      --violet-fill: rgba(124, 58, 237, 0.15);
+      --violet-stroke: #8B5CF6;
+      --violet-text: #C4B5FD;
+
+      --rose-fill: rgba(225, 29, 72, 0.14);
+      --rose-stroke: #F43F5E;
+      --rose-text: #FDA4AF;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-secondary);
+      transition: background-color 0.2s ease, color 0.2s ease;
+      overflow-x: hidden;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Core Surface Classes */
+    .ed-card {
+      background-color: var(--bg-card);
+      border: 1.5px solid var(--border-main);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .ed-subtle {
+      background-color: var(--bg-subtle);
+      border: 1.5px solid var(--border-main);
+      border-radius: 12px;
+    }
+
+    .ed-code {
+      background-color: var(--bg-code);
+      border: 1.5px solid var(--border-main);
+      color: var(--text-code);
+      border-radius: 10px;
+    }
+
+    .dot-canvas {
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--dot-color) 1.15px, transparent 1.15px);
+      background-size: 18px 18px;
+      border: 1.5px solid var(--border-main);
+      border-radius: 14px;
+    }
+
+    .ink-main { color: var(--text-primary); }
+    .ink-sub { color: var(--text-secondary); }
+    .ink-muted { color: var(--text-muted); }
+
+    /* Semantic Utility Chips */
+    .sem-blue { background-color: var(--blue-fill); border: 1.5px solid var(--blue-stroke); color: var(--blue-text); }
+    .sem-emerald { background-color: var(--emerald-fill); border: 1.5px solid var(--emerald-stroke); color: var(--emerald-text); }
+    .sem-amber { background-color: var(--amber-fill); border: 1.5px solid var(--amber-stroke); color: var(--amber-text); }
+    .sem-violet { background-color: var(--violet-fill); border: 1.5px solid var(--violet-stroke); color: var(--violet-text); }
+    .sem-rose { background-color: var(--rose-fill); border: 1.5px solid var(--rose-stroke); color: var(--rose-text); }
+
+    /* Clean Collapsible <details> */
+    details.hood-box {
+      border-top: 1.5px solid var(--border-soft);
+      padding-top: 0.85rem;
+    }
+    details.hood-box summary {
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+    }
+    details.hood-box summary::-webkit-details-marker {
+      display: none;
+    }
+    details.hood-box[open] .hood-chevron {
+      transform: rotate(90deg);
+    }
+    .hood-chevron {
+      display: inline-block;
+      transition: transform 0.2s ease;
+    }
+
+    /* Purposeful Micro-Animations */
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .anim-shake {
+      animation: shakeX 0.42s ease-in-out both;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0.3; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .anim-pop {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .svg-smooth {
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-main); border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="sticky top-0 z-40 border-b" style="background-color: var(--bg-card); border-color: var(--border-main);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Left: Stage Badge & Title -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="sem-violet font-mono text-xs font-bold px-2.5 py-1 rounded-lg shrink-0">STAGE 4 · J4</span>
+        <span class="ink-main font-bold text-sm sm:text-base truncate">Arrays &amp; Objects</span>
+      </div>
+
+      <!-- Center: Jump Links (Desktop) -->
+      <nav aria-label="Module Navigation" class="hidden lg:flex items-center gap-1">
+        <a href="#mod-1" class="px-3 py-1.5 rounded-lg text-xs font-semibold ink-sub hover:ink-main transition">1. Access Tree</a>
+        <a href="#mod-2" class="px-3 py-1.5 rounded-lg text-xs font-semibold ink-sub hover:ink-main transition">2. Reference &amp; Copy</a>
+        <a href="#mod-3" class="px-3 py-1.5 rounded-lg text-xs font-semibold ink-sub hover:ink-main transition">3. filter / map / reduce</a>
+        <a href="#mod-4" class="px-3 py-1.5 rounded-lg text-xs font-semibold ink-sub hover:ink-main transition">4. Destructure &amp; ...</a>
+        <a href="#mod-5" class="px-3 py-1.5 rounded-lg text-xs font-semibold ink-sub hover:ink-main transition">5. Exit Test</a>
+      </nav>
+
+      <!-- Right: Warm Paper / Neutral Charcoal Toggle -->
+      <button id="themeToggleBtn" type="button" aria-label="Toggle Theme" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition shrink-0" style="background-color: var(--bg-subtle); border-color: var(--border-main); color: var(--text-primary);">
+        <span id="themeIcon" aria-hidden="true">🌙</span>
+        <span id="themeLabel">Charcoal Dark</span>
+      </button>
+    </div>
+
+    <!-- Mobile Jump Strip -->
+    <nav aria-label="Mobile Navigation" class="flex lg:hidden items-center gap-1.5 px-4 py-2 overflow-x-auto border-t" style="border-color: var(--border-soft);">
+      <a href="#mod-1" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold ed-subtle ink-main">1. Access</a>
+      <a href="#mod-2" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold ed-subtle ink-main">2. Ref &amp; Copy</a>
+      <a href="#mod-3" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold ed-subtle ink-main">3. Array Methods</a>
+      <a href="#mod-4" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold ed-subtle ink-main">4. Destructure</a>
+      <a href="#mod-5" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold ed-subtle ink-main">5. Exit Test</a>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+    <!-- ==================== COMPACT HERO ==================== -->
+    <section class="ed-card p-5 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div class="space-y-1.5 max-w-2xl">
+          <div class="font-mono text-xs font-bold uppercase tracking-wider ink-muted">JavaScript Core · Stage 4 of 10</div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold ink-main tracking-tight">Arrays &amp; Objects — Working with Data</h1>
+          <p class="text-sm sm:text-base ink-sub leading-relaxed">
+            Real apps run on arrays of objects. Explore how JavaScript stores references in Heap memory, why shallow copies can leak bugs, and how <code class="font-mono font-semibold ink-main">map</code>, <code class="font-mono font-semibold ink-main">filter</code>, and <code class="font-mono font-semibold ink-main">reduce</code> transform data cleanly.
+          </p>
+        </div>
+
+        <!-- 4-Color System Legend -->
+        <div class="ed-subtle p-3.5 shrink-0">
+          <div class="font-mono text-[11px] font-bold uppercase tracking-wider ink-muted mb-2">System Color Key</div>
+          <div class="grid grid-cols-2 gap-x-5 gap-y-2 text-xs font-semibold ink-sub">
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm sem-blue"></span>Stack / Variables</div>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm sem-violet"></span>Heap / Objects</div>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm sem-emerald"></span>Safe / Immutable</div>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm sem-rose"></span>Shared Mutation / Error</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 1: OBJECTS VS ARRAYS & NESTED ACCESS ==================== -->
+    <section id="mod-1" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div>
+        <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--blue-text);">Module 01 · Instagram Post Tree</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Objects vs. Arrays &amp; Nested Access Explorer</h2>
+        <p class="text-sm ink-sub mt-1">
+          <strong>Plain English:</strong> An <strong>Object</strong> is one thing with labeled properties (<code class="font-mono">key → value</code>). An <strong>Array</strong> is an ordered list looked up by position starting at <code class="font-mono">0</code>.
+        </p>
+      </div>
+
+      <!-- Clickable Expression Selector -->
+      <div class="ed-subtle p-3.5 flex flex-wrap items-center gap-2">
+        <span class="font-mono text-xs font-bold uppercase tracking-wider ink-muted mr-1">Click Expression:</span>
+        <button type="button" data-expr="caption" class="m1-expr-btn font-mono text-xs font-bold px-3 py-2 rounded-lg transition sem-blue">post.caption</button>
+        <button type="button" data-expr="comment1" class="m1-expr-btn font-mono text-xs font-bold px-3 py-2 rounded-lg transition ed-card ink-main">post.comments[1]</button>
+        <button type="button" data-expr="city" class="m1-expr-btn font-mono text-xs font-bold px-3 py-2 rounded-lg transition ed-card ink-main">post.location.city</button>
+        <button type="button" data-expr="likes" class="m1-expr-btn font-mono text-xs font-bold px-3 py-2 rounded-lg transition ed-card ink-main">post["likes"]</button>
+        <button type="button" data-expr="comment0" class="m1-expr-btn font-mono text-xs font-bold px-3 py-2 rounded-lg transition ed-card ink-main">post.comments[0]</button>
+      </div>
+
+      <!-- Visual Data Tree + Live Lookup Output -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <!-- Visual Box Tree -->
+        <div class="lg:col-span-8 dot-canvas p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-md sem-violet">const post = { ... } (Object)</span>
+            <span class="font-mono text-[11px] ink-muted">6 properties</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-xs">
+            <div id="m1-node-username" class="m1-node rounded-xl p-3 border transition" style="background-color: var(--bg-card); border-color: var(--border-main);">
+              <span class="ink-muted">username:</span> <span class="ink-main font-bold">"mohammedinayath"</span>
+            </div>
+            <div id="m1-node-caption" class="m1-node rounded-xl p-3 border transition" style="background-color: var(--bg-card); border-color: var(--border-main);">
+              <span class="ink-muted">caption:</span> <span class="ink-main font-bold">"Building Chronithm 🚀"</span>
+            </div>
+            <div id="m1-node-likes" class="m1-node rounded-xl p-3 border transition" style="background-color: var(--bg-card); border-color: var(--border-main);">
+              <span class="ink-muted">likes:</span> <span class="ink-main font-bold">1240</span>
+            </div>
+            <div id="m1-node-isVerified" class="m1-node rounded-xl p-3 border transition" style="background-color: var(--bg-card); border-color: var(--border-main);">
+              <span class="ink-muted">isVerified:</span> <span class="ink-main font-bold">false</span>
+            </div>
+
+            <!-- Nested Array: comments -->
+            <div id="m1-node-comments" class="sm:col-span-2 rounded-xl p-3 border space-y-2 transition" style="background-color: var(--bg-subtle); border-color: var(--border-main);">
+              <div class="flex items-center justify-between">
+                <span class="font-bold ink-main">comments: [ ... ]</span>
+                <span class="text-[10px] ink-muted">Array (index starts at 0)</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div id="m1-node-comment0" class="m1-node rounded-lg p-2.5 border transition" style="background-color: var(--bg-card); border-color: var(--border-main);">
+                  <span class="text-[10px] ink-muted block">index [0]</span>
+                  <span class="ink-main font-bold">"Nice work!"</span>
+                </div>
+                <div id="m1-node-comment1" class="m1-node rounded-lg p-2.5 border transition" style="background-color: var(--bg-card); border-color: var(--border-main);">
+                  <span class="text-[10px] ink-muted block">index [1]</span>
+                  <span class="ink-main font-bold">"Love this"</span>
+                </div>
+                <div id="m1-node-comment2" class="m1-node rounded-lg p-2.5 border transition" style="background-color: var(--bg-card); border-color: var(--border-main);">
+                  <span class="text-[10px] ink-muted block">index [2]</span>
+                  <span class="ink-main font-bold">"🔥🔥🔥"</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Nested Object: location -->
+            <div id="m1-node-location" class="sm:col-span-2 rounded-xl p-3 border space-y-2 transition" style="background-color: var(--bg-subtle); border-color: var(--border-main);">
+              <div class="flex items-center justify-between">
+                <span class="font-bold ink-main">location: { ... }</span>
+                <span class="text-[10px] ink-muted">Nested Object</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div id="m1-node-city" class="m1-node rounded-lg p-2.5 border transition" style="background-color: var(--bg-card); border-color: var(--border-main);">
+                  <span class="ink-muted">city:</span> <span class="ink-main font-bold">"Bangalore"</span>
+                </div>
+                <div id="m1-node-country" class="m1-node rounded-lg p-2.5 border transition" style="background-color: var(--bg-card); border-color: var(--border-main);">
+                  <span class="ink-muted">country:</span> <span class="ink-main font-bold">"India"</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Lookup Trail & Return Value -->
+        <div class="lg:col-span-4 ed-subtle p-4 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="font-mono text-xs font-bold uppercase tracking-wider ink-muted">Step-by-Step Lookup Trail</div>
+            <div id="m1Trail" class="space-y-2"></div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="font-mono text-[11px] font-bold uppercase tracking-wider ink-muted">Returned Value</div>
+            <div id="m1ReturnVal" class="sem-emerald rounded-xl p-3.5 font-mono text-sm font-extrabold anim-pop">
+              "Building Chronithm 🚀"
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsible Under the Hood -->
+      <details class="hood-box">
+        <summary class="font-mono text-xs font-bold ink-muted hover:ink-main inline-flex items-center gap-2">
+          <span class="hood-chevron">▸</span> How it works under the hood (V8 Internals)
+        </summary>
+        <div class="mt-3 ed-subtle p-4 text-xs sm:text-sm ink-sub space-y-2 leading-relaxed">
+          <p>• <strong>Dot vs. Bracket Notation:</strong> Use <code class="font-mono ink-main">post.likes</code> when you know the exact property name. Use bracket notation <code class="font-mono ink-main">post[keyVar]</code> when the key is stored inside a variable or contains spaces/hyphens (e.g., <code class="font-mono ink-main">headers["content-type"]</code>).</p>
+          <p>• <strong>Why Arrays Start at 0:</strong> In memory, an array's index is an <em>offset</em> from the starting memory address. The first element is 0 steps away from the start (<code class="font-mono ink-main">start + 0</code>), the second is 1 step away (<code class="font-mono ink-main">start + 1</code>).</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== MODULE 2: REFERENCE VS VALUE & SHALLOW VS DEEP COPY ==================== -->
+    <section id="mod-2" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--violet-text);">Module 02 · Google Doc Link Analogy</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Reference vs. Value &amp; Shallow vs. Deep Copy Lab</h2>
+          <p class="text-sm ink-sub mt-1">
+            <strong>Plain English:</strong> Primitives copy the actual value. Objects and arrays copy the <strong>link</strong> (like sharing a Google Doc link — editing through either name edits the same document).
+          </p>
+        </div>
+        <button id="m2ResetBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold ed-subtle ink-main hover:opacity-85 transition self-start md:self-auto">
+          Reset Active Lab
+        </button>
+      </div>
+
+      <!-- 3 Mode Tabs -->
+      <div class="flex flex-wrap gap-2">
+        <button type="button" data-mode="direct" class="m2-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition sem-blue">1. Direct Assignment (const copy = original)</button>
+        <button type="button" data-mode="shallow" class="m2-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition ed-subtle ink-sub">2. Shallow Copy ({ ...post })</button>
+        <button type="button" data-mode="deep" class="m2-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition ed-subtle ink-sub">3. Deep Copy (structuredClone)</button>
+      </div>
+
+      <!-- Action Buttons for Active Mode -->
+      <div id="m2ActionBar" class="ed-subtle p-3.5 flex flex-wrap items-center gap-2.5"></div>
+
+      <!-- Animated SVG Stack & Heap Diagram -->
+      <div id="m2CanvasWrap" class="dot-canvas p-3 sm:p-4 overflow-x-auto">
+        <svg id="m2Svg" viewBox="0 0 980 310" class="w-full min-w-[720px] h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill: var(--blue-stroke);" />
+            </marker>
+            <marker id="arrViolet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill: var(--violet-stroke);" />
+            </marker>
+            <marker id="arrEmerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill: var(--emerald-stroke);" />
+            </marker>
+            <marker id="arrRose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill: var(--rose-stroke);" />
+            </marker>
+          </defs>
+          <g id="m2SvgContent"></g>
+        </svg>
+      </div>
+
+      <!-- Live Feedback Callout -->
+      <div id="m2Feedback" class="rounded-xl px-4 py-3 text-xs sm:text-sm font-medium ed-subtle ink-sub">
+        Click an action button above to mutate the object and watch Stack &amp; Heap memory respond.
+      </div>
+
+      <!-- Collapsible Under the Hood -->
+      <details class="hood-box">
+        <summary class="font-mono text-xs font-bold ink-muted hover:ink-main inline-flex items-center gap-2">
+          <span class="hood-chevron">▸</span> How it works under the hood (V8 Internals)
+        </summary>
+        <div class="mt-3 ed-subtle p-4 text-xs sm:text-sm ink-sub space-y-2 leading-relaxed">
+          <p>• <strong>Stack vs. Heap:</strong> Fixed-size primitives and memory addresses live on the fast <strong>Call Stack</strong>. Dynamically sized objects and arrays live in the <strong>Heap</strong>. Variables on the Stack simply hold the Heap address (like <code class="font-mono ink-main">0x104</code>).</p>
+          <p>• <strong>Why <code class="font-mono ink-main">structuredClone()</code> beats <code class="font-mono ink-main">JSON.parse(JSON.stringify())</code>:</strong> The old JSON trick silently drops <code class="font-mono ink-main">undefined</code> properties, functions, and turns <code class="font-mono ink-main">Date</code> objects into plain strings. Modern <code class="font-mono ink-main">structuredClone()</code> handles nested objects, arrays, Dates, Maps, and Sets natively.</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== MODULE 3: FILTER, MAP & REDUCE PIPELINE ==================== -->
+    <section id="mod-3" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div>
+        <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--emerald-text);">Module 03 · Core Array Toolkit</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5"><code class="font-mono">filter</code>, <code class="font-mono">map</code> &amp; <code class="font-mono">reduce</code> Visual Pipeline</h2>
+        <p class="text-sm ink-sub mt-1">
+          <strong>Plain English:</strong> <code class="font-mono font-bold">filter</code> keeps items that pass a test (can shrink). <code class="font-mono font-bold">map</code> transforms every item (always same length). <code class="font-mono font-bold">reduce</code> collapses a list into ONE value.
+        </p>
+      </div>
+
+      <!-- 3 Tabs -->
+      <div class="flex flex-wrap gap-2">
+        <button type="button" data-arrtab="filter" class="m3-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold transition sem-emerald">1. filter()</button>
+        <button type="button" data-arrtab="map" class="m3-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold transition ed-subtle ink-sub">2. map()</button>
+        <button type="button" data-arrtab="reduce" class="m3-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold transition ed-subtle ink-sub">3. reduce() Stepper</button>
+      </div>
+
+      <!-- Tab Panel Container -->
+      <div id="m3Panel" class="ed-subtle p-4 sm:p-5 space-y-4"></div>
+
+      <!-- Collapsible Under the Hood -->
+      <details class="hood-box">
+        <summary class="font-mono text-xs font-bold ink-muted hover:ink-main inline-flex items-center gap-2">
+          <span class="hood-chevron">▸</span> How it works under the hood (Mutating vs. Non-Mutating Methods)
+        </summary>
+        <div class="mt-3 ed-subtle p-4 text-xs sm:text-sm ink-sub space-y-2 leading-relaxed">
+          <p>• <strong>Non-Mutating (Safe):</strong> <code class="font-mono ink-main">map</code>, <code class="font-mono ink-main">filter</code>, <code class="font-mono ink-main">reduce</code>, <code class="font-mono ink-main">slice</code>, and <code class="font-mono ink-main">includes</code> always leave the original array untouched and return a brand-new array or value.</p>
+          <p>• <strong>Mutating (Careful):</strong> <code class="font-mono ink-main">push</code>, <code class="font-mono ink-main">pop</code>, <code class="font-mono ink-main">splice</code>, and <code class="font-mono ink-main">sort</code> modify the original array in place. In React and Node.js, non-mutating methods prevent accidental shared-state bugs.</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== MODULE 4: DESTRUCTURING + SPREAD VS REST ==================== -->
+    <section id="mod-4" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div>
+        <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--amber-text);">Module 04 · Express &amp; Modern JS</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Destructuring + Spread vs. Rest ("Scatters vs. Gathers")</h2>
+        <p class="text-sm ink-sub mt-1">
+          <strong>Plain English:</strong> Destructuring pulls properties out into variables in one line. The <code class="font-mono font-bold">...</code> operator either <strong>scatters</strong> items out (Spread) or <strong>gathers</strong> arguments together (Rest).
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Card 1: Destructuring Extractor -->
+        <div class="ed-subtle p-4 sm:p-5 space-y-4 flex flex-col justify-between">
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--blue-text);">1. Destructuring Extractor</span>
+              <div class="flex gap-1.5">
+                <button type="button" data-dest="std" class="m4-dest-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold sem-blue">Standard</button>
+                <button type="button" data-dest="rename" class="m4-dest-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold ed-card ink-sub">Rename Key</button>
+              </div>
+            </div>
+
+            <div class="ed-code p-3 font-mono text-xs leading-relaxed overflow-x-auto">
+              <div class="text-zinc-400">// Express req.body / post object (untouched)</div>
+              <div>const post = { username: "mohammedinayath", caption: "Building Chronithm 🚀", likes: 1240, isVerified: false };</div>
+            </div>
+
+            <div id="m4DestCode" class="ed-code p-3 font-mono text-xs text-sky-300"></div>
+
+            <!-- Extracted Independent Variables -->
+            <div class="space-y-1.5">
+              <div class="font-mono text-[11px] font-bold uppercase ink-muted">Extracted Independent Variables:</div>
+              <div id="m4DestChips" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <div class="sem-emerald rounded-xl px-3.5 py-2.5 text-xs font-medium">
+            ✓ Original <code class="font-mono font-bold">post</code> object stays 100% untouched — just like <code class="font-mono font-bold">const { caption, username } = req.body</code> in Express.
+          </div>
+        </div>
+
+        <!-- Card 2: Spread vs Rest Switcher -->
+        <div class="ed-subtle p-4 sm:p-5 space-y-4 flex flex-col justify-between">
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--violet-text);">2. Spread vs. Rest (...)</span>
+              <div class="flex gap-1.5">
+                <button type="button" data-sr="spread" class="m4-sr-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold sem-violet">Spread (Scatters)</button>
+                <button type="button" data-sr="rest" class="m4-sr-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold ed-card ink-sub">Rest (Gathers)</button>
+              </div>
+            </div>
+
+            <div id="m4SrContent" class="space-y-3"></div>
+          </div>
+
+          <div class="sem-amber rounded-xl px-3.5 py-2.5 text-xs font-medium">
+            <strong>Memory Trick:</strong> Spread <strong>scatters</strong> items out. Rest <strong>gathers</strong> arguments into one array.
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsible Under the Hood -->
+      <details class="hood-box">
+        <summary class="font-mono text-xs font-bold ink-muted hover:ink-main inline-flex items-center gap-2">
+          <span class="hood-chevron">▸</span> How it works under the hood (Context Rule for ...)
+        </summary>
+        <div class="mt-3 ed-subtle p-4 text-xs sm:text-sm ink-sub leading-relaxed">
+          JavaScript decides whether <code class="font-mono ink-main">...</code> is Spread or Rest purely by <strong>where it appears</strong>: inside <code class="font-mono ink-main">[ ]</code>, <code class="font-mono ink-main">{ }</code>, or a function <em>call</em> = <strong>Spread</strong>. Inside a function's <em>parameter list</em> (or the left side of destructuring) = <strong>Rest</strong>.
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== MODULE 5: EXIT TEST — PREDICT BEFORE YOU RUN ==================== -->
+    <section id="mod-5" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--rose-text);">Module 05 · Exit Test</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Predict Before You Run — 5 Stage 4 Traps</h2>
+          <p class="text-sm ink-sub mt-1">Lock in your prediction first before checking the explanation.</p>
+        </div>
+        <span id="m5Score" class="font-mono text-sm font-extrabold px-4 py-2 rounded-xl sem-blue self-start sm:self-auto">0 / 5 Mastered</span>
+      </div>
+
+      <div id="m5Grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // THEME TOGGLE: WARM PAPER (DEFAULT) <-> NEUTRAL CHARCOAL (DARK)
+    // =========================================================================
+    const htmlEl = document.documentElement;
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+
+    themeToggleBtn.addEventListener('click', () => {
+      const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+      htmlEl.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      themeIcon.textContent = isDark ? '🌙' : '☀️';
+      themeLabel.textContent = isDark ? 'Charcoal Dark' : 'Warm Paper';
+    });
+
+    // =========================================================================
+    // MODULE 1: NESTED ACCESS EXPLORER
+    // =========================================================================
+    const M1_EXPRS = {
+      caption: {
+        nodeId: 'm1-node-caption',
+        trail: ['post (Object)', '.caption (Property key)'],
+        ret: '"Building Chronithm 🚀"'
+      },
+      comment1: {
+        nodeId: 'm1-node-comment1',
+        parentId: 'm1-node-comments',
+        trail: ['post (Object)', '.comments (Array)', '[1] (2nd item, 0-indexed)'],
+        ret: '"Love this"'
+      },
+      city: {
+        nodeId: 'm1-node-city',
+        parentId: 'm1-node-location',
+        trail: ['post (Object)', '.location (Nested Object)', '.city (Property key)'],
+        ret: '"Bangalore"'
+      },
+      likes: {
+        nodeId: 'm1-node-likes',
+        trail: ['post (Object)', '["likes"] (Bracket notation lookup)'],
+        ret: '1240'
+      },
+      comment0: {
+        nodeId: 'm1-node-comment0',
+        parentId: 'm1-node-comments',
+        trail: ['post (Object)', '.comments (Array)', '[0] (1st item, 0-indexed)'],
+        ret: '"Nice work!"'
+      }
+    };
+
+    function selectM1Expr(key) {
+      document.querySelectorAll('.m1-expr-btn').forEach(btn => {
+        btn.className = btn.dataset.expr === key
+          ? 'm1-expr-btn font-mono text-xs font-bold px-3 py-2 rounded-lg transition sem-blue'
+          : 'm1-expr-btn font-mono text-xs font-bold px-3 py-2 rounded-lg transition ed-card ink-main';
+      });
+
+      document.querySelectorAll('.m1-node').forEach(n => {
+        n.style.backgroundColor = 'var(--bg-card)';
+        n.style.borderColor = 'var(--border-main)';
+      });
+      ['m1-node-comments', 'm1-node-location'].forEach(id => {
+        const el = document.getElementById(id);
+        el.style.borderColor = 'var(--border-main)';
+      });
+
+      const cfg = M1_EXPRS[key];
+      const target = document.getElementById(cfg.nodeId);
+      target.style.backgroundColor = 'var(--blue-fill)';
+      target.style.borderColor = 'var(--blue-stroke)';
+      if (cfg.parentId) {
+        document.getElementById(cfg.parentId).style.borderColor = 'var(--violet-stroke)';
+      }
+
+      document.getElementById('m1Trail').innerHTML = cfg.trail.map((step, i) => `
+        <div class="ed-card p-2.5 flex items-center gap-2.5 text-xs font-mono anim-pop">
+          <span class="w-5 h-5 rounded-full sem-blue flex items-center justify-center text-[10px] font-bold shrink-0">${i + 1}</span>
+          <span class="ink-main font-semibold">${step}</span>
+        </div>
+      `).join('');
+
+      const retEl = document.getElementById('m1ReturnVal');
+      retEl.textContent = cfg.ret;
+      retEl.classList.remove('anim-pop');
+      void retEl.offsetWidth;
+      retEl.classList.add('anim-pop');
+    }
+
+    document.querySelectorAll('.m1-expr-btn').forEach(btn => {
+      btn.addEventListener('click', () => selectM1Expr(btn.dataset.expr));
+    });
+
+    // =========================================================================
+    // MODULE 2: REFERENCE VS VALUE & SHALLOW VS DEEP COPY LAB
+    // =========================================================================
+    let m2Mode = 'direct';
+    let m2State = {};
+
+    function resetM2State() {
+      m2State = {
+        directLikes: 100,
+        directMutated: false,
+        shallowPostUser: 'mohammed',
+        shallowCopyUser: 'mohammed',
+        shallowCity: 'Bangalore',
+        shallowCityMutated: false,
+        deepPostCity: 'Bangalore',
+        deepCopyCity: 'Bangalore'
+      };
+      renderM2();
+      setM2Feedback('Click an action button above to test how Stack pointers and Heap objects behave.', 'ed-subtle ink-sub');
+    }
+
+    function setM2Feedback(html, cls) {
+      const fb = document.getElementById('m2Feedback');
+      fb.className = `rounded-xl px-4 py-3 text-xs sm:text-sm font-medium anim-pop ${cls}`;
+      fb.innerHTML = html;
+    }
+
+    function renderM2() {
+      // Update tab buttons
+      document.querySelectorAll('.m2-tab-btn').forEach(btn => {
+        btn.className = btn.dataset.mode === m2Mode
+          ? 'm2-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition sem-blue'
+          : 'm2-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition ed-subtle ink-sub';
+      });
+
+      const bar = document.getElementById('m2ActionBar');
+      const svg = document.getElementById('m2SvgContent');
+
+      if (m2Mode === 'direct') {
+        bar.innerHTML = `
+          <span class="font-mono text-xs font-bold ink-muted">Actions:</span>
+          <button id="m2ActDirectMutate" type="button" class="font-mono text-xs font-bold px-3.5 py-2 rounded-lg sem-rose hover:opacity-90 transition">copy.likes = 999</button>
+          <button id="m2ActDirectConst" type="button" class="font-mono text-xs font-bold px-3.5 py-2 rounded-lg sem-amber hover:opacity-90 transition">original = { likes: 5 }</button>
+        `;
+
+        const heapStroke = m2State.directMutated ? 'var(--rose-stroke)' : 'var(--violet-stroke)';
+        const heapFill = m2State.directMutated ? 'var(--rose-fill)' : 'var(--violet-fill)';
+
+        svg.innerHTML = `
+          <!-- Stack Zone -->
+          <rect x="24" y="20" width="290" height="270" rx="12" style="fill: var(--blue-fill); stroke: var(--blue-stroke);" stroke-width="1.8" />
+          <text x="169" y="46" text-anchor="middle" style="fill: var(--blue-text);" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace">CALL STACK (VARIABLES)</text>
+
+          <rect x="44" y="72" width="250" height="74" rx="10" style="fill: var(--bg-card); stroke: var(--blue-stroke);" stroke-width="1.6" />
+          <text x="60" y="96" style="fill: var(--blue-text);" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">const original</text>
+          <text x="60" y="122" style="fill: var(--text-primary);" font-size="12.5" font-weight="700" font-family="JetBrains Mono, monospace">link → 0x104  🔒</text>
+
+          <rect x="44" y="176" width="250" height="74" rx="10" style="fill: var(--bg-card); stroke: var(--blue-stroke);" stroke-width="1.6" />
+          <text x="60" y="200" style="fill: var(--blue-text);" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">const copy = original</text>
+          <text x="60" y="226" style="fill: var(--text-primary);" font-size="12.5" font-weight="700" font-family="JetBrains Mono, monospace">link → 0x104  (SAME LINK!)</text>
+
+          <!-- Arrows to SAME Heap Object -->
+          <path d="M 294 109 C 400 109, 430 140, 520 140" fill="none" style="stroke: ${heapStroke};" stroke-width="2.8" marker-end="${m2State.directMutated ? 'url(#arrRose)' : 'url(#arrViolet)'}" />
+          <path d="M 294 213 C 400 213, 430 170, 520 170" fill="none" style="stroke: ${heapStroke};" stroke-width="2.8" marker-end="${m2State.directMutated ? 'url(#arrRose)' : 'url(#arrViolet)'}" />
+
+          <!-- Heap Zone -->
+          <rect x="490" y="20" width="466" height="270" rx="12" style="fill: ${heapFill}; stroke: ${heapStroke};" stroke-width="1.8" />
+          <text x="723" y="46" text-anchor="middle" style="fill: ${m2State.directMutated ? 'var(--rose-text)' : 'var(--violet-text)'};" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace">HEAP MEMORY (1 SHARED OBJECT)</text>
+
+          <rect x="526" y="88" width="394" height="134" rx="12" style="fill: var(--bg-card); stroke: ${heapStroke};" stroke-width="2" />
+          <text x="546" y="116" style="fill: var(--violet-text);" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">ADDRESS: 0x104</text>
+          <text x="546" y="148" style="fill: var(--text-primary);" font-size="14" font-weight="700" font-family="JetBrains Mono, monospace">username: "mohammed"</text>
+          <text x="546" y="182" style="fill: ${m2State.directMutated ? 'var(--rose-text)' : 'var(--text-primary)'};" font-size="15" font-weight="800" font-family="JetBrains Mono, monospace">likes: ${m2State.directLikes} ${m2State.directMutated ? '← BOTH SEE 999!' : ''}</text>
+        `;
+
+        document.getElementById('m2ActDirectMutate').addEventListener('click', () => {
+          m2State.directLikes = 999;
+          m2State.directMutated = true;
+          renderM2();
+          setM2Feedback('<strong>Shared Reference!</strong> Both <code class="font-mono font-bold">original.likes</code> and <code class="font-mono font-bold">copy.likes</code> are now <strong>999</strong> because there is only ONE object at <code class="font-mono">0x104</code>.', 'sem-rose');
+        });
+
+        document.getElementById('m2ActDirectConst').addEventListener('click', () => {
+          const wrap = document.getElementById('m2CanvasWrap');
+          wrap.classList.remove('anim-shake');
+          void wrap.offsetWidth;
+          wrap.classList.add('anim-shake');
+          setM2Feedback('<strong>TypeError: Assignment to constant variable.</strong> <code class="font-mono font-bold">const</code> locks the variable\'s link to <code class="font-mono">0x104</code>, NOT the properties inside the object.', 'sem-rose');
+        });
+      }
+
+      if (m2Mode === 'shallow') {
+        bar.innerHTML = `
+          <span class="font-mono text-xs font-bold ink-muted">Actions:</span>
+          <button id="m2ActShallowUser" type="button" class="font-mono text-xs font-bold px-3.5 py-2 rounded-lg sem-emerald hover:opacity-90 transition">copy.username = "ahmed"</button>
+          <button id="m2ActShallowCity" type="button" class="font-mono text-xs font-bold px-3.5 py-2 rounded-lg sem-rose hover:opacity-90 transition">copy.location.city = "Mumbai"</button>
+        `;
+
+        const nestedStroke = m2State.shallowCityMutated ? 'var(--rose-stroke)' : 'var(--amber-stroke)';
+        const nestedFill = m2State.shallowCityMutated ? 'var(--rose-fill)' : 'var(--amber-fill)';
+
+        svg.innerHTML = `
+          <!-- Stack -->
+          <rect x="20" y="20" width="200" height="270" rx="12" style="fill: var(--blue-fill); stroke: var(--blue-stroke);" stroke-width="1.8" />
+          <text x="120" y="44" text-anchor="middle" style="fill: var(--blue-text);" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">STACK</text>
+          <rect x="34" y="68" width="172" height="62" rx="9" style="fill: var(--bg-card); stroke: var(--blue-stroke);" stroke-width="1.6" />
+          <text x="48" y="92" style="fill: var(--blue-text);" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">post → 0x201</text>
+          <rect x="34" y="182" width="172" height="62" rx="9" style="fill: var(--bg-card); stroke: var(--blue-stroke);" stroke-width="1.6" />
+          <text x="48" y="206" style="fill: var(--blue-text);" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">copy → 0x205</text>
+
+          <path d="M 206 99 L 278 99" fill="none" style="stroke: var(--blue-stroke);" stroke-width="2.4" marker-end="url(#arrBlue)" />
+          <path d="M 206 213 L 278 213" fill="none" style="stroke: var(--blue-stroke);" stroke-width="2.4" marker-end="url(#arrBlue)" />
+
+          <!-- Top-level Heap Boxes -->
+          <rect x="284" y="48" width="270" height="100" rx="11" style="fill: var(--bg-card); stroke: var(--emerald-stroke);" stroke-width="1.8" />
+          <text x="300" y="72" style="fill: var(--emerald-text);" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">0x201 (post)</text>
+          <text x="300" y="98" style="fill: var(--text-primary);" font-size="12.5" font-weight="700" font-family="JetBrains Mono, monospace">username: "${m2State.shallowPostUser}"</text>
+          <text x="300" y="126" style="fill: var(--amber-text);" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">location → 0x209</text>
+
+          <rect x="284" y="166" width="270" height="100" rx="11" style="fill: var(--bg-card); stroke: var(--emerald-stroke);" stroke-width="1.8" />
+          <text x="300" y="190" style="fill: var(--emerald-text);" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">0x205 ({ ...post })</text>
+          <text x="300" y="216" style="fill: var(--text-primary);" font-size="12.5" font-weight="700" font-family="JetBrains Mono, monospace">username: "${m2State.shallowCopyUser}"</text>
+          <text x="300" y="244" style="fill: var(--amber-text);" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">location → 0x209</text>
+
+          <!-- Both point to SAME nested 0x209 -->
+          <path d="M 554 122 C 610 122, 620 148, 668 148" fill="none" style="stroke: ${nestedStroke};" stroke-width="2.6" marker-end="${m2State.shallowCityMutated ? 'url(#arrRose)' : 'url(#arrViolet)'}" />
+          <path d="M 554 240 C 610 240, 620 174, 668 174" fill="none" style="stroke: ${nestedStroke};" stroke-width="2.6" marker-end="${m2State.shallowCityMutated ? 'url(#arrRose)' : 'url(#arrViolet)'}" />
+
+          <!-- Shared Nested Box -->
+          <rect x="674" y="96" width="280" height="122" rx="12" style="fill: ${nestedFill}; stroke: ${nestedStroke};" stroke-width="2" />
+          <text x="692" y="124" style="fill: ${m2State.shallowCityMutated ? 'var(--rose-text)' : 'var(--amber-text)'};" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">0x209 (SHARED NESTED!)</text>
+          <text x="692" y="160" style="fill: var(--text-primary);" font-size="14" font-weight="800" font-family="JetBrains Mono, monospace">city: "${m2State.shallowCity}"</text>
+          <text x="692" y="192" style="fill: var(--text-muted);" font-size="11" font-family="JetBrains Mono, monospace">${m2State.shallowCityMutated ? '⚠ Both post &amp; copy changed!' : 'Shared by 0x201 &amp; 0x205'}</text>
+        `;
+
+        document.getElementById('m2ActShallowUser').addEventListener('click', () => {
+          m2State.shallowCopyUser = 'ahmed';
+          renderM2();
+          setM2Feedback('<strong>Top-level primitive is safe!</strong> <code class="font-mono font-bold">copy.username</code> became <code class="font-mono">"ahmed"</code> while <code class="font-mono font-bold">post.username</code> stayed <code class="font-mono">"mohammed"</code>.', 'sem-emerald');
+        });
+
+        document.getElementById('m2ActShallowCity').addEventListener('click', () => {
+          m2State.shallowCity = 'Mumbai';
+          m2State.shallowCityMutated = true;
+          renderM2();
+          setM2Feedback('<strong>Shared Nested Reference Bug!</strong> Spread (<code class="font-mono">{ ...post }</code>) only copies the top level. Both <code class="font-mono">post.location.city</code> and <code class="font-mono">copy.location.city</code> are now <strong>"Mumbai"</strong>.', 'sem-rose');
+        });
+      }
+
+      if (m2Mode === 'deep') {
+        bar.innerHTML = `
+          <span class="font-mono text-xs font-bold ink-muted">Actions:</span>
+          <button id="m2ActDeepCity" type="button" class="font-mono text-xs font-bold px-3.5 py-2 rounded-lg sem-emerald hover:opacity-90 transition">copy.location.city = "Mumbai"</button>
+        `;
+
+        svg.innerHTML = `
+          <!-- Stack -->
+          <rect x="20" y="20" width="200" height="270" rx="12" style="fill: var(--blue-fill); stroke: var(--blue-stroke);" stroke-width="1.8" />
+          <text x="120" y="44" text-anchor="middle" style="fill: var(--blue-text);" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">STACK</text>
+          <rect x="34" y="68" width="172" height="62" rx="9" style="fill: var(--bg-card); stroke: var(--blue-stroke);" stroke-width="1.6" />
+          <text x="48" y="92" style="fill: var(--blue-text);" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">post → 0x301</text>
+          <rect x="34" y="182" width="172" height="62" rx="9" style="fill: var(--bg-card); stroke: var(--blue-stroke);" stroke-width="1.6" />
+          <text x="48" y="206" style="fill: var(--blue-text);" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">copy → 0x305</text>
+
+          <path d="M 206 99 L 278 99" fill="none" style="stroke: var(--blue-stroke);" stroke-width="2.4" marker-end="url(#arrBlue)" />
+          <path d="M 206 213 L 278 213" fill="none" style="stroke: var(--blue-stroke);" stroke-width="2.4" marker-end="url(#arrBlue)" />
+
+          <!-- Independent Top Boxes -->
+          <rect x="284" y="48" width="270" height="100" rx="11" style="fill: var(--bg-card); stroke: var(--emerald-stroke);" stroke-width="1.8" />
+          <text x="300" y="72" style="fill: var(--emerald-text);" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">0x301 (post)</text>
+          <text x="300" y="100" style="fill: var(--text-primary);" font-size="12.5" font-weight="700" font-family="JetBrains Mono, monospace">username: "mohammed"</text>
+          <text x="300" y="126" style="fill: var(--emerald-text);" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">location → 0x309</text>
+
+          <rect x="284" y="166" width="270" height="100" rx="11" style="fill: var(--bg-card); stroke: var(--emerald-stroke);" stroke-width="1.8" />
+          <text x="300" y="190" style="fill: var(--emerald-text);" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">0x305 (structuredClone)</text>
+          <text x="300" y="218" style="fill: var(--text-primary);" font-size="12.5" font-weight="700" font-family="JetBrains Mono, monospace">username: "mohammed"</text>
+          <text x="300" y="244" style="fill: var(--emerald-text);" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">location → 0x312</text>
+
+          <!-- Separate Nested Arrows -->
+          <path d="M 554 118 L 668 118" fill="none" style="stroke: var(--emerald-stroke);" stroke-width="2.5" marker-end="url(#arrEmerald)" />
+          <path d="M 554 236 L 668 236" fill="none" style="stroke: var(--emerald-stroke);" stroke-width="2.5" marker-end="url(#arrEmerald)" />
+
+          <!-- Two Independent Nested Boxes -->
+          <rect x="674" y="54" width="280" height="92" rx="11" style="fill: var(--emerald-fill); stroke: var(--emerald-stroke);" stroke-width="1.8" />
+          <text x="692" y="80" style="fill: var(--emerald-text);" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">0x309 (post.location)</text>
+          <text x="692" y="114" style="fill: var(--text-primary);" font-size="14" font-weight="800" font-family="JetBrains Mono, monospace">city: "${m2State.deepPostCity}"</text>
+
+          <rect x="674" y="172" width="280" height="92" rx="11" style="fill: var(--emerald-fill); stroke: var(--emerald-stroke);" stroke-width="1.8" />
+          <text x="692" y="198" style="fill: var(--emerald-text);" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">0x312 (copy.location)</text>
+          <text x="692" y="232" style="fill: var(--text-primary);" font-size="14" font-weight="800" font-family="JetBrains Mono, monospace">city: "${m2State.deepCopyCity}"</text>
+        `;
+
+        document.getElementById('m2ActDeepCity').addEventListener('click', () => {
+          m2State.deepCopyCity = 'Mumbai';
+          renderM2();
+          setM2Feedback('<strong>100% Independent Deep Copy!</strong> <code class="font-mono font-bold">copy.location.city</code> changed to <strong>"Mumbai"</strong> at <code class="font-mono">0x312</code> while <code class="font-mono font-bold">post.location.city</code> stayed untouched at <strong>"Bangalore"</strong>.', 'sem-emerald');
+        });
+      }
+    }
+
+    document.querySelectorAll('.m2-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        m2Mode = btn.dataset.mode;
+        resetM2State();
+      });
+    });
+    document.getElementById('m2ResetBtn').addEventListener('click', resetM2State);
+
+    // =========================================================================
+    // MODULE 3: FILTER, MAP & REDUCE VISUAL PIPELINE
+    // =========================================================================
+    const COMMENTS = ['Nice work!', 'Love this', '🔥🔥🔥', 'Keep it up'];
+    const LIKES_ARR = [45, 12, 230, 8];
+    let m3Tab = 'filter';
+    let reduceIdx = -1;
+    let reduceTotal = 0;
+    let reduceAutoTimer = null;
+
+    function stopReduceAuto() {
+      if (reduceAutoTimer) {
+        clearInterval(reduceAutoTimer);
+        reduceAutoTimer = null;
+      }
+    }
+
+    function renderM3() {
+      stopReduceAuto();
+      document.querySelectorAll('.m3-tab-btn').forEach(btn => {
+        btn.className = btn.dataset.arrtab === m3Tab
+          ? 'm3-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold transition sem-emerald'
+          : 'm3-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold transition ed-subtle ink-sub';
+      });
+
+      const panel = document.getElementById('m3Panel');
+
+      if (m3Tab === 'filter') {
+        panel.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="font-mono text-xs sm:text-sm ink-main font-bold">comments.filter(c =&gt; c.includes("🔥"))</div>
+            <button id="m3RunFilterBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition self-start sm:self-auto">▶ Run Filter</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="ed-card p-3.5 space-y-2">
+              <div class="font-mono text-[11px] font-bold ink-muted">INPUT ARRAY (Length: 4)</div>
+              <div id="m3FilterIn" class="space-y-2">
+                ${COMMENTS.map((c, i) => `<div id="f-in-${i}" class="rounded-lg px-3 py-2 font-mono text-xs border transition" style="background-color: var(--bg-subtle); border-color: var(--border-main);">${JSON.stringify(c)}</div>`).join('')}
+              </div>
+            </div>
+            <div class="ed-card p-3.5 space-y-2">
+              <div id="m3FilterOutTitle" class="font-mono text-[11px] font-bold ink-muted">OUTPUT ARRAY (Click Run Filter)</div>
+              <div id="m3FilterOut" class="space-y-2 min-h-[120px] flex flex-col justify-center">
+                <span class="text-xs ink-muted text-center">Waiting to test items...</span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('m3RunFilterBtn').addEventListener('click', () => {
+          const outBox = document.getElementById('m3FilterOut');
+          outBox.innerHTML = '';
+          let kept = 0;
+          COMMENTS.forEach((c, i) => {
+            setTimeout(() => {
+              const inEl = document.getElementById(`f-in-${i}`);
+              const pass = c.includes('🔥');
+              inEl.className = `rounded-lg px-3 py-2 font-mono text-xs border transition flex justify-between ${pass ? 'sem-emerald' : 'sem-rose opacity-60'}`;
+              inEl.innerHTML = `<span>${JSON.stringify(c)}</span><span class="font-bold">${pass ? '✓ PASS' : '✕ DROP'}</span>`;
+              if (pass) {
+                kept++;
+                const chip = document.createElement('div');
+                chip.className = 'sem-emerald rounded-lg px-3 py-2 font-mono text-xs font-bold anim-pop';
+                chip.textContent = JSON.stringify(c);
+                outBox.appendChild(chip);
+              }
+              document.getElementById('m3FilterOutTitle').textContent = `OUTPUT ARRAY (Length: 4 → ${kept})`;
+            }, i * 260);
+          });
+        });
+      }
+
+      if (m3Tab === 'map') {
+        panel.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="font-mono text-xs sm:text-sm ink-main font-bold">comments.map(c =&gt; c.toUpperCase())</div>
+            <button id="m3RunMapBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition self-start sm:self-auto">▶ Run Map</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="ed-card p-3.5 space-y-2">
+              <div class="font-mono text-[11px] font-bold ink-muted">INPUT ARRAY (Length: 4)</div>
+              <div class="space-y-2">
+                ${COMMENTS.map((c, i) => `<div id="m-in-${i}" class="rounded-lg px-3 py-2 font-mono text-xs border" style="background-color: var(--bg-subtle); border-color: var(--border-main);">${JSON.stringify(c)}</div>`).join('')}
+              </div>
+            </div>
+            <div class="ed-card p-3.5 space-y-2">
+              <div id="m3MapOutTitle" class="font-mono text-[11px] font-bold ink-muted">OUTPUT ARRAY (Always Length: 4 → 4)</div>
+              <div id="m3MapOut" class="space-y-2 min-h-[120px] flex flex-col justify-center">
+                <span class="text-xs ink-muted text-center">Waiting to transform items...</span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('m3RunMapBtn').addEventListener('click', () => {
+          const outBox = document.getElementById('m3MapOut');
+          outBox.innerHTML = '';
+          COMMENTS.forEach((c, i) => {
+            setTimeout(() => {
+              document.getElementById(`m-in-${i}`).className = 'rounded-lg px-3 py-2 font-mono text-xs sem-blue';
+              const chip = document.createElement('div');
+              chip.className = 'sem-emerald rounded-lg px-3 py-2 font-mono text-xs font-bold anim-pop';
+              chip.textContent = JSON.stringify(c.toUpperCase());
+              outBox.appendChild(chip);
+            }, i * 240);
+          });
+        });
+      }
+
+      if (m3Tab === 'reduce') {
+        reduceIdx = -1;
+        reduceTotal = 0;
+        panel.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="font-mono text-xs sm:text-sm ink-main font-bold">likesPerComment.reduce((total, current) =&gt; total + current, 0)</div>
+            <div class="flex flex-wrap gap-2">
+              <button id="m3RedNextBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-violet-600 hover:bg-violet-700 transition">Next Step →</button>
+              <button id="m3RedAutoBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold sem-blue">▶ Auto-Play</button>
+              <button id="m3RedResetBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold ed-card ink-sub">Reset</button>
+            </div>
+          </div>
+
+          <!-- Array Items -->
+          <div class="grid grid-cols-4 gap-2.5">
+            ${LIKES_ARR.map((n, i) => `
+              <div id="red-item-${i}" class="ed-card p-3 text-center font-mono transition">
+                <div class="text-[10px] ink-muted">index [${i}]</div>
+                <div class="text-lg font-extrabold ink-main">${n}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Accumulator & Live Formula -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div class="md:col-span-4 sem-violet rounded-xl p-4 text-center">
+              <div class="font-mono text-[11px] font-bold uppercase">Accumulator (total)</div>
+              <div id="m3RedAcc" class="font-mono text-3xl font-extrabold mt-1">0</div>
+            </div>
+            <div class="md:col-span-8 ed-card p-4 space-y-2">
+              <div class="font-mono text-[11px] font-bold uppercase ink-muted">Step Formula &amp; Trace Log</div>
+              <div id="m3RedFormula" class="font-mono text-sm font-bold ink-main">Start: total = 0 (startingValue)</div>
+              <div id="m3RedLog" class="font-mono text-xs ink-sub space-y-1 max-h-24 overflow-y-auto"></div>
+            </div>
+          </div>
+        `;
+
+        function stepReduce() {
+          if (reduceIdx >= LIKES_ARR.length - 1) {
+            stopReduceAuto();
+            return;
+          }
+          reduceIdx++;
+          const curr = LIKES_ARR[reduceIdx];
+          const prev = reduceTotal;
+          reduceTotal = prev + curr;
+
+          LIKES_ARR.forEach((_, i) => {
+            const el = document.getElementById(`red-item-${i}`);
+            if (i === reduceIdx) el.className = 'sem-violet rounded-xl p-3 text-center font-mono anim-pop';
+            else if (i < reduceIdx) el.className = 'sem-emerald rounded-xl p-3 text-center font-mono opacity-75';
+            else el.className = 'ed-card p-3 text-center font-mono';
+          });
+
+          document.getElementById('m3RedAcc').textContent = String(reduceTotal);
+          document.getElementById('m3RedFormula').textContent = `Step ${reduceIdx + 1}: ${prev} + ${curr} = ${reduceTotal}`;
+          const line = document.createElement('div');
+          line.textContent = `item ${curr}: ${prev} + ${curr} = ${reduceTotal}`;
+          document.getElementById('m3RedLog').appendChild(line);
+        }
+
+        document.getElementById('m3RedNextBtn').addEventListener('click', stepReduce);
+        document.getElementById('m3RedAutoBtn').addEventListener('click', () => {
+          stopReduceAuto();
+          if (reduceIdx >= LIKES_ARR.length - 1) renderM3();
+          stepReduce();
+          reduceAutoTimer = setInterval(stepReduce, 750);
+        });
+        document.getElementById('m3RedResetBtn').addEventListener('click', () => renderM3());
+      }
+    }
+
+    document.querySelectorAll('.m3-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        m3Tab = btn.dataset.arrtab;
+        renderM3();
+      });
+    });
+
+    // =========================================================================
+    // MODULE 4: DESTRUCTURING + SPREAD VS REST
+    // =========================================================================
+    function renderDestructuring(mode) {
+      document.querySelectorAll('.m4-dest-btn').forEach(b => {
+        b.className = b.dataset.dest === mode
+          ? 'm4-dest-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold sem-blue'
+          : 'm4-dest-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold ed-card ink-sub';
+      });
+
+      if (mode === 'std') {
+        document.getElementById('m4DestCode').textContent = 'const { username, likes } = post;';
+        document.getElementById('m4DestChips').innerHTML = `
+          <span class="sem-blue rounded-lg px-3 py-1.5 font-mono text-xs font-bold anim-pop">username = "mohammedinayath"</span>
+          <span class="sem-blue rounded-lg px-3 py-1.5 font-mono text-xs font-bold anim-pop">likes = 1240</span>
+        `;
+      } else {
+        document.getElementById('m4DestCode').textContent = 'const { isVerified: verified } = post; // pulls isVerified → stores as verified';
+        document.getElementById('m4DestChips').innerHTML = `
+          <span class="sem-violet rounded-lg px-3 py-1.5 font-mono text-xs font-bold anim-pop">verified = false</span>
+        `;
+      }
+    }
+
+    document.querySelectorAll('.m4-dest-btn').forEach(btn => {
+      btn.addEventListener('click', () => renderDestructuring(btn.dataset.dest));
+    });
+
+    function renderSpreadRest(mode) {
+      document.querySelectorAll('.m4-sr-btn').forEach(b => {
+        b.className = b.dataset.sr === mode
+          ? 'm4-sr-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold sem-violet'
+          : 'm4-sr-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold ed-card ink-sub';
+      });
+
+      const box = document.getElementById('m4SrContent');
+      if (mode === 'spread') {
+        box.innerHTML = `
+          <div class="ed-code p-3 font-mono text-xs leading-relaxed overflow-x-auto">
+            <div>const chronithmTech = ["React", "Node.js", "MongoDB"];</div>
+            <div>const cloudnestTech = ["Next.js", "PostgreSQL"];</div>
+            <div class="text-emerald-300 mt-1">const allTech = [...chronithmTech, ...cloudnestTech];</div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="font-mono text-[11px] font-bold uppercase ink-muted">Unpacked / Scattered into allTech:</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${['"React"', '"Node.js"', '"MongoDB"', '"Next.js"', '"PostgreSQL"'].map(t => `<span class="sem-emerald rounded-lg px-2.5 py-1 font-mono text-xs font-bold anim-pop">${t}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="ed-code p-3 font-mono text-xs leading-relaxed overflow-x-auto">
+            <div>function addTechStack(mainSkill, <span class="text-violet-300 font-bold">...otherSkills</span>) { ... }</div>
+            <div class="text-sky-300 mt-1">addTechStack("JavaScript", "Node.js", "React", "MongoDB");</div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="ed-card p-2.5 font-mono text-xs anim-pop">
+              <span class="ink-muted block text-[10px]">mainSkill</span>
+              <span class="ink-main font-bold">"JavaScript"</span>
+            </div>
+            <div class="sem-violet rounded-xl p-2.5 font-mono text-xs anim-pop">
+              <span class="block text-[10px] opacity-80">...otherSkills (Gathered Array)</span>
+              <span class="font-bold">["Node.js", "React", "MongoDB"]</span>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    document.querySelectorAll('.m4-sr-btn').forEach(btn => {
+      btn.addEventListener('click', () => renderSpreadRest(btn.dataset.sr));
+    });
+
+    // =========================================================================
+    // MODULE 5: EXIT TEST — PREDICT BEFORE YOU RUN (5 TRAPS)
+    // =========================================================================
+    const TRAPS = [
+      {
+        title: '1. Reference Mutation',
+        code: 'const a = { x: 1 };\nconst b = a;\nb.x = 9;\nconsole.log(a.x);',
+        opts: ['1', '9', 'undefined'],
+        ans: 1,
+        why: 'a and b hold the same Heap link. Editing b.x mutates the shared object, so a.x is 9.'
+      },
+      {
+        title: '2. const Property Edit',
+        code: 'const u = { likes: 10 };\nu.likes = 20;\nconsole.log(u.likes);',
+        opts: ['10', '20', 'TypeError'],
+        ans: 1,
+        why: 'const locks the variable binding, NOT the object interior. Mutating u.likes is allowed.'
+      },
+      {
+        title: '3. Shallow Copy Trap',
+        code: 'const a = { loc: { city: "BLR" } };\nconst b = { ...a };\nb.loc.city = "MUM";\nconsole.log(a.loc.city);',
+        opts: ['"BLR"', '"MUM"', 'undefined'],
+        ans: 1,
+        why: 'Spread ({ ...a }) only copies the top level. The nested loc object is still shared!'
+      },
+      {
+        title: '4. map vs filter Trap',
+        code: 'console.log([1, 2, 3].map(n => n > 1));',
+        opts: ['[2, 3]', '[false, true, true]', '[true, true]'],
+        ans: 1,
+        why: 'map() ALWAYS returns the same length by storing each callback return value (booleans here). Use filter() to keep [2, 3].'
+      },
+      {
+        title: '5. Spread vs Rest',
+        code: 'function f(a, ...b) {\n  return b.length;\n}\nconsole.log(f(1, 2, 3, 4));',
+        opts: ['4', '3', '1'],
+        ans: 1,
+        why: 'a gets 1, and Rest (...b) gathers the remaining 3 arguments [2, 3, 4] into an array of length 3.'
+      }
+    ];
+
+    const mastered = new Set();
+
+    function renderExitTest() {
+      const grid = document.getElementById('m5Grid');
+      grid.innerHTML = TRAPS.map((t, idx) => `
+        <div class="ed-subtle p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="text-xs font-bold ink-main">${t.title}</div>
+            <pre class="ed-code p-3 font-mono text-xs overflow-x-auto leading-relaxed">${t.code}</pre>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${t.opts.map((opt, oIdx) => `
+              <button type="button" data-q="${idx}" data-o="${oIdx}" class="m5-opt font-mono text-[11px] font-bold py-2 px-1 rounded-lg ed-card ink-main hover:opacity-80 transition">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+          <div id="m5-fb-${idx}" class="hidden text-xs p-2.5 rounded-lg leading-relaxed"></div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('.m5-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const q = Number(btn.dataset.q);
+          const o = Number(btn.dataset.o);
+          const item = TRAPS[q];
+          const fb = document.getElementById(`m5-fb-${q}`);
+          fb.classList.remove('hidden');
+          if (o === item.ans) {
+            mastered.add(q);
+            fb.className = 'text-xs p-2.5 rounded-lg leading-relaxed sem-emerald anim-pop';
+            fb.innerHTML = `<strong>Correct!</strong> ${item.why}`;
+          } else {
+            fb.className = 'text-xs p-2.5 rounded-lg leading-relaxed sem-rose anim-pop';
+            fb.innerHTML = `<strong>Output is ${item.opts[item.ans]}.</strong> ${item.why}`;
+          }
+          document.getElementById('m5Score').textContent = `${mastered.size} / ${TRAPS.length} Mastered`;
+        });
+      });
+    }
+
+    // Initialize all modules
+    window.onload = function () {
+      selectM1Expr('caption');
+      resetM2State();
+      renderM3();
+      renderDestructuring('std');
+      renderSpreadRest('spread');
+      renderExitTest();
+    };
+  </script>
+</body>
+</html>

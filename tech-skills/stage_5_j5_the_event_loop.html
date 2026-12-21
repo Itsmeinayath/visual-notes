@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 5 (J5) — The Event Loop</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       THEME TOKENS — WARM PAPER (DEFAULT) & NEUTRAL CHARCOAL (DARK)
+       Strictly no navy-slate (#0F172A/#1E293B) and no neon glows.
+       ========================================================================= */
+    :root,
+    [data-theme="light"] {
+      --bg-page: #F5F4F0;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F9F8F5;
+      --bg-canvas: #FFFFFF;
+      --bg-code: #18181B;
+      --dot-color: #D6D3CD;
+      --border-main: #D6D3CD;
+      --border-soft: #E7E5E0;
+      --shadow-card: 0 2px 10px rgba(24, 24, 27, 0.04);
+
+      --text-primary: #18181B;
+      --text-secondary: #52525B;
+      --text-muted: #71717A;
+      --text-code: #F4F4F5;
+
+      /* Semantic Layer Colors — Paper Pastel */
+      --blue-fill: #EFF6FF;
+      --blue-stroke: #2563EB;
+      --blue-text: #1D4ED8;
+
+      --emerald-fill: #ECFDF5;
+      --emerald-stroke: #059669;
+      --emerald-text: #047857;
+
+      --violet-fill: #F5F3FF;
+      --violet-stroke: #7C3AED;
+      --violet-text: #6D28D9;
+
+      --amber-fill: #FFFBEB;
+      --amber-stroke: #D97706;
+      --amber-text: #B45309;
+
+      --rose-fill: #FFF1F2;
+      --rose-stroke: #E11D48;
+      --rose-text: #BE123C;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #111113;
+      --bg-card: #18181B;
+      --bg-subtle: #1F1F23;
+      --bg-canvas: #141417;
+      --bg-code: #0D0D0F;
+      --dot-color: #27272A;
+      --border-main: #27272A;
+      --border-soft: #2E2E32;
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+
+      --text-primary: #F4F4F5;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+      --text-code: #F4F4F5;
+
+      /* Semantic Layer Colors — Neutral Charcoal Muted Tints */
+      --blue-fill: rgba(37, 99, 235, 0.14);
+      --blue-stroke: #3B82F6;
+      --blue-text: #93C5FD;
+
+      --emerald-fill: rgba(5, 150, 105, 0.14);
+      --emerald-stroke: #10B981;
+      --emerald-text: #6EE7B7;
+
+      --violet-fill: rgba(124, 58, 237, 0.15);
+      --violet-stroke: #8B5CF6;
+      --violet-text: #C4B5FD;
+
+      --amber-fill: rgba(217, 119, 6, 0.14);
+      --amber-stroke: #F59E0B;
+      --amber-text: #FCD34D;
+
+      --rose-fill: rgba(225, 29, 72, 0.14);
+      --rose-stroke: #F43F5E;
+      --rose-text: #FDA4AF;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-secondary);
+      transition: background-color 0.2s ease, color 0.2s ease;
+      overflow-x: hidden;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Core Surface Classes */
+    .ed-card {
+      background-color: var(--bg-card);
+      border: 1.5px solid var(--border-main);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .ed-subtle {
+      background-color: var(--bg-subtle);
+      border: 1.5px solid var(--border-main);
+      border-radius: 12px;
+    }
+
+    .ed-code {
+      background-color: var(--bg-code);
+      border: 1.5px solid var(--border-main);
+      color: var(--text-code);
+      border-radius: 12px;
+    }
+
+    .dot-canvas {
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--dot-color) 1.15px, transparent 1.15px);
+      background-size: 18px 18px;
+      border: 1.5px solid var(--border-main);
+      border-radius: 14px;
+    }
+
+    .ink-main { color: var(--text-primary); }
+    .ink-sub { color: var(--text-secondary); }
+    .ink-muted { color: var(--text-muted); }
+
+    /* Semantic Utility Classes */
+    .sem-blue { background-color: var(--blue-fill); border: 1.5px solid var(--blue-stroke); color: var(--blue-text); }
+    .sem-emerald { background-color: var(--emerald-fill); border: 1.5px solid var(--emerald-stroke); color: var(--emerald-text); }
+    .sem-violet { background-color: var(--violet-fill); border: 1.5px solid var(--violet-stroke); color: var(--violet-text); }
+    .sem-amber { background-color: var(--amber-fill); border: 1.5px solid var(--amber-stroke); color: var(--amber-text); }
+    .sem-rose { background-color: var(--rose-fill); border: 1.5px solid var(--rose-stroke); color: var(--rose-text); }
+
+    /* Collapsible <details> */
+    details.hood-box {
+      border-top: 1.5px solid var(--border-soft);
+      padding-top: 0.85rem;
+    }
+    details.hood-box summary {
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+    }
+    details.hood-box summary::-webkit-details-marker {
+      display: none;
+    }
+    details.hood-box[open] .hood-chevron {
+      transform: rotate(90deg);
+    }
+    .hood-chevron {
+      display: inline-block;
+      transition: transform 0.2s ease;
+    }
+
+    /* Purposeful Micro-Animations */
+    @keyframes popIn {
+      0% { transform: translateY(-6px) scale(0.96); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .anim-pop {
+      animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes slideLeft {
+      0% { transform: translateX(10px); opacity: 0; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+    .anim-slide {
+      animation: slideLeft 0.25s ease-out forwards;
+    }
+
+    .code-line {
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+      border-left: 3px solid transparent;
+    }
+    .code-line-active {
+      background-color: rgba(37, 99, 235, 0.22);
+      border-left-color: #3B82F6;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-main); border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- ==================== STICKY TOP NAVBAR ==================== -->
+  <header class="sticky top-0 z-40 border-b" style="background-color: var(--bg-card); border-color: var(--border-main);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Stage Badge & Title -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="sem-rose font-mono text-xs font-bold px-2.5 py-1 rounded-lg shrink-0">STAGE 5 · J5</span>
+        <span class="ink-main font-bold text-sm sm:text-base truncate">The Event Loop</span>
+      </div>
+
+      <!-- Quick Jump Links (Desktop) -->
+      <nav aria-label="Module Navigation" class="hidden lg:flex items-center gap-1">
+        <a href="#mod-1" class="px-3 py-1.5 rounded-lg text-xs font-semibold ink-sub hover:ink-main transition">1. The 4 Pieces</a>
+        <a href="#mod-2" class="px-3 py-1.5 rounded-lg text-xs font-semibold ink-sub hover:ink-main transition">2. Live Step-by-Step Lab</a>
+        <a href="#mod-3" class="px-3 py-1.5 rounded-lg text-xs font-semibold ink-sub hover:ink-main transition">3. Instagram Scale</a>
+        <a href="#mod-4" class="px-3 py-1.5 rounded-lg text-xs font-semibold ink-sub hover:ink-main transition">4. Exit Test</a>
+      </nav>
+
+      <!-- Warm Paper / Neutral Charcoal Toggle -->
+      <button id="themeToggleBtn" type="button" aria-label="Toggle Theme" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition shrink-0" style="background-color: var(--bg-subtle); border-color: var(--border-main); color: var(--text-primary);">
+        <span id="themeIcon" aria-hidden="true">🌙</span>
+        <span id="themeLabel">Charcoal Dark</span>
+      </button>
+    </div>
+
+    <!-- Mobile Jump Strip -->
+    <nav aria-label="Mobile Navigation" class="flex lg:hidden items-center gap-1.5 px-4 py-2 overflow-x-auto border-t" style="border-color: var(--border-soft);">
+      <a href="#mod-1" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold ed-subtle ink-main">1. The 4 Pieces</a>
+      <a href="#mod-2" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold ed-subtle ink-main">2. Live Lab</a>
+      <a href="#mod-3" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold ed-subtle ink-main">3. Instagram Scale</a>
+      <a href="#mod-4" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold ed-subtle ink-main">4. Exit Test</a>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+    <!-- ==================== HERO CARD ==================== -->
+    <section class="ed-card p-5 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div class="space-y-2 max-w-2xl">
+          <div class="font-mono text-xs font-bold uppercase tracking-wider ink-muted">JavaScript Core · Stage 5 of 10</div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold ink-main tracking-tight">The Event Loop</h1>
+          <p class="text-sm sm:text-base ink-sub leading-relaxed">
+            JavaScript can only do <strong>ONE thing at a time</strong> — the Event Loop is the traffic manager that decides <strong>WHEN</strong> each piece of code runs so slow tasks never freeze your app.
+          </p>
+        </div>
+
+        <!-- Compact 3-Step Priority Rule Box -->
+        <div class="ed-subtle p-4 shrink-0 lg:max-w-md w-full space-y-2">
+          <div class="font-mono text-[11px] font-bold uppercase tracking-wider ink-muted">The 3-Step Priority Rule (Memorize This)</div>
+          <div class="space-y-1.5 font-mono text-xs">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full sem-blue flex items-center justify-center text-[10px] font-extrabold shrink-0">1</span>
+              <span class="ink-main font-bold">Call Stack (Sync)</span>
+              <span class="ink-muted">— runs first, always</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full sem-violet flex items-center justify-center text-[10px] font-extrabold shrink-0">2</span>
+              <span class="ink-main font-bold">Microtask Queue</span>
+              <span class="ink-muted">— drains ALL Promises</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full sem-amber flex items-center justify-center text-[10px] font-extrabold shrink-0">3</span>
+              <span class="ink-main font-bold">Callback Queue</span>
+              <span class="ink-muted">— ONE setTimeout per tick</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 1: THE 4 PIECES (COFFEE SHOP MENTAL MODEL) ==================== -->
+    <section id="mod-1" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div>
+        <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--blue-text);">Module 01 · Architecture Overview</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">The 4 Pieces + Event Loop (Coffee Shop Mental Model)</h2>
+        <p class="text-sm ink-sub mt-1">Click any component in the diagram below to see its plain-English role, Coffee Shop analogy, and what lives inside it.</p>
+      </div>
+
+      <!-- Interactive Architecture Diagram -->
+      <div class="dot-canvas p-4 sm:p-5 overflow-x-auto">
+        <div class="min-w-[700px] grid grid-cols-12 gap-4 items-center">
+          <!-- 1. Call Stack -->
+          <button type="button" data-piece="stack" class="m1-piece col-span-3 rounded-xl p-4 text-left transition sem-blue cursor-pointer">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="font-mono text-[10px] font-extrabold uppercase">1. Sync Engine</span>
+              <span class="w-5 h-5 rounded-full flex items-center justify-center font-mono text-[10px] font-bold" style="background-color: var(--blue-stroke); color: #FFF;">1</span>
+            </div>
+            <div class="font-bold text-sm ink-main">Call Stack</div>
+            <div class="text-xs ink-sub mt-0.5">"The Counter"</div>
+            <div class="font-mono text-[10px] mt-2 opacity-80">LIFO · 1 task at a time</div>
+          </button>
+
+          <!-- Arrow 1 -> 2 -->
+          <div class="col-span-1 flex flex-col items-center justify-center text-center">
+            <span class="font-mono text-[10px] font-bold ink-muted">hands off</span>
+            <span class="text-lg font-bold" style="color: var(--emerald-stroke);">→</span>
+          </div>
+
+          <!-- 2. Background Area / libuv -->
+          <button type="button" data-piece="bg" class="m1-piece col-span-3 rounded-xl p-4 text-left transition ed-card cursor-pointer">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="font-mono text-[10px] font-extrabold uppercase" style="color: var(--emerald-text);">2. Async Workers</span>
+              <span class="w-5 h-5 rounded-full flex items-center justify-center font-mono text-[10px] font-bold" style="background-color: var(--emerald-stroke); color: #FFF;">2</span>
+            </div>
+            <div class="font-bold text-sm ink-main">Background / libuv</div>
+            <div class="text-xs ink-sub mt-0.5">"The Kitchen / Courier"</div>
+            <div class="font-mono text-[10px] mt-2 ink-muted">Timers, DB, Network</div>
+          </button>
+
+          <!-- Arrow 2 -> Queues -->
+          <div class="col-span-1 flex flex-col items-center justify-center text-center">
+            <span class="font-mono text-[10px] font-bold ink-muted">when done</span>
+            <span class="text-lg font-bold" style="color: var(--violet-stroke);">→</span>
+          </div>
+
+          <!-- 3 & 4. Queues Stack -->
+          <div class="col-span-4 space-y-3">
+            <!-- Microtask Queue -->
+            <button type="button" data-piece="micro" class="m1-piece w-full rounded-xl p-3.5 text-left transition ed-card cursor-pointer">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-mono text-[10px] font-extrabold uppercase" style="color: var(--violet-text);">3. VIP Priority</span>
+                <span class="w-5 h-5 rounded-full flex items-center justify-center font-mono text-[10px] font-bold" style="background-color: var(--violet-stroke); color: #FFF;">3</span>
+              </div>
+              <div class="font-bold text-sm ink-main">Microtask Queue</div>
+              <div class="text-xs ink-sub">"VIP Line — Promises"</div>
+            </button>
+
+            <!-- Callback Queue -->
+            <button type="button" data-piece="macro" class="m1-piece w-full rounded-xl p-3.5 text-left transition ed-card cursor-pointer">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-mono text-[10px] font-extrabold uppercase" style="color: var(--amber-text);">4. Regular Line</span>
+                <span class="w-5 h-5 rounded-full flex items-center justify-center font-mono text-[10px] font-bold" style="background-color: var(--amber-stroke); color: #FFF;">4</span>
+              </div>
+              <div class="font-bold text-sm ink-main">Callback Queue</div>
+              <div class="text-xs ink-sub">"Regular Line — setTimeout"</div>
+            </button>
+          </div>
+
+          <!-- Bottom Row: Event Loop Manager Bar -->
+          <div class="col-span-12 pt-2">
+            <button type="button" data-piece="loop" class="m1-piece w-full rounded-xl p-3.5 text-left transition ed-card cursor-pointer flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-full flex items-center justify-center font-mono text-xs font-extrabold shrink-0" style="background-color: var(--rose-stroke); color: #FFF;">⟳</span>
+                <div>
+                  <div class="font-bold text-sm ink-main">5. The Event Loop ("The Manager")</div>
+                  <div class="text-xs ink-sub">Constantly asks: "Is the Call Stack empty?" → Drains ALL VIP Microtasks → Moves 1 Regular Callback → Repeats.</div>
+                </div>
+              </div>
+              <span class="font-mono text-xs font-bold shrink-0" style="color: var(--rose-text);">Inspect →</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Crisp Component Explanation Card -->
+      <div id="m1DetailCard" class="ed-subtle p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4 anim-pop">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 2: LIVE STEP-BY-STEP EVENT LOOP SIMULATOR ==================== -->
+    <section id="mod-2" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--violet-text);">Module 02 · Core Interactive Lab</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Live Step-by-Step Event Loop Simulator</h2>
+          <p class="text-sm ink-sub mt-1">Pick a scenario, then step through line-by-line to watch the Call Stack, VIP Microtask Queue, and Callback Queue in action.</p>
+        </div>
+
+        <!-- Step Counter Pill -->
+        <span id="m2StepBadge" class="font-mono text-xs font-extrabold px-3.5 py-2 rounded-xl sem-blue self-start md:self-auto shrink-0">
+          Step 1 / 1
+        </span>
+      </div>
+
+      <!-- 5 Scenario Preset Buttons -->
+      <div id="m2Presets" class="flex flex-wrap gap-2">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Playback Controls -->
+      <div class="ed-subtle p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="m2PrevBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold ed-card ink-main hover:opacity-80 transition">← Prev Step</button>
+          <button id="m2NextBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition">Next Step →</button>
+          <button id="m2AutoBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold sem-violet hover:opacity-85 transition">▶ Auto Play</button>
+          <button id="m2ResetBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold ed-card ink-sub hover:ink-main transition">Reset</button>
+        </div>
+
+        <!-- Event Loop Live Status Bar -->
+        <div id="m2LoopStatus" class="font-mono text-xs font-bold px-3 py-1.5 rounded-lg sem-blue">
+          Event Loop: Waiting (Stack Busy)
+        </div>
+      </div>
+
+      <!-- Main 2-Column Simulator Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+        <!-- LEFT COLUMN: Code Viewer -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <div class="ed-code p-3.5 flex-1 overflow-x-auto">
+            <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-zinc-800">
+              <span class="font-mono text-[11px] text-zinc-400">script.js</span>
+              <span class="font-mono text-[10px] text-blue-400">Active line highlighted</span>
+            </div>
+            <div id="m2CodeLines" class="font-mono text-xs leading-relaxed space-y-0.5"></div>
+          </div>
+
+          <!-- Console Output Box -->
+          <div class="ed-code p-3.5">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-zinc-800">
+              <span class="font-mono text-[11px] font-bold text-emerald-400">Console Output</span>
+              <span id="m2OutCount" class="font-mono text-[10px] text-zinc-400">0 lines</span>
+            </div>
+            <div id="m2ConsoleOut" class="font-mono text-xs space-y-1 min-h-[84px]">
+              <div class="text-zinc-500 italic">No output yet...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Animated Runtime Queues -->
+        <div class="lg:col-span-7 dot-canvas p-4 space-y-4 flex flex-col justify-between">
+          <!-- Top Row: Call Stack & Background APIs -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Call Stack (Bottom-to-top LIFO) -->
+            <div class="ed-card p-3.5 flex flex-col justify-between min-h-[168px]">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-mono text-[11px] font-extrabold uppercase" style="color: var(--blue-text);">Call Stack (Sync)</span>
+                <span class="font-mono text-[10px] ink-muted">LIFO Plates</span>
+              </div>
+              <div id="m2StackBox" class="flex-1 flex flex-col-reverse justify-start gap-1.5 p-2 rounded-lg border border-dashed" style="border-color: var(--border-main);">
+                <span class="text-xs ink-muted text-center my-auto font-mono">Empty</span>
+              </div>
+            </div>
+
+            <!-- Background Area / libuv -->
+            <div class="ed-card p-3.5 flex flex-col justify-between min-h-[168px]">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-mono text-[11px] font-extrabold uppercase" style="color: var(--emerald-text);">Background / libuv</span>
+                <span class="font-mono text-[10px] ink-muted">Timers &amp; I/O</span>
+              </div>
+              <div id="m2BgBox" class="flex-1 flex flex-col justify-start gap-1.5 p-2 rounded-lg border border-dashed" style="border-color: var(--border-main);">
+                <span class="text-xs ink-muted text-center my-auto font-mono">Idle</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Microtask Queue (VIP) -->
+          <div class="ed-card p-3.5 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono text-[11px] font-extrabold uppercase" style="color: var(--violet-text);">Microtask Queue (VIP — Promises)</span>
+              <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-violet">Runs ALL before Callback Queue</span>
+            </div>
+            <div id="m2MicroBox" class="min-h-[46px] flex flex-wrap items-center gap-2 p-2 rounded-lg border border-dashed" style="border-color: var(--border-main);">
+              <span class="text-xs ink-muted font-mono">Empty</span>
+            </div>
+          </div>
+
+          <!-- Callback Queue (Regular) -->
+          <div class="ed-card p-3.5 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono text-[11px] font-extrabold uppercase" style="color: var(--amber-text);">Callback Queue (Regular — setTimeout)</span>
+              <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-amber">Runs 1 per loop tick</span>
+            </div>
+            <div id="m2MacroBox" class="min-h-[46px] flex flex-wrap items-center gap-2 p-2 rounded-lg border border-dashed" style="border-color: var(--border-main);">
+              <span class="text-xs ink-muted font-mono">Empty</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Plain-English Narration Box -->
+      <div id="m2Narration" class="sem-blue rounded-xl px-4 py-3.5 text-xs sm:text-sm font-medium leading-relaxed">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Collapsible Under the Hood -->
+      <details class="hood-box">
+        <summary class="font-mono text-xs font-bold ink-muted hover:ink-main inline-flex items-center gap-2">
+          <span class="hood-chevron">▸</span> Under the Hood (V8 &amp; libuv Internals)
+        </summary>
+        <div class="mt-3 ed-subtle p-4 text-xs sm:text-sm ink-sub space-y-2 leading-relaxed">
+          <p>• <strong>V8 is Single-Threaded, libuv is Not:</strong> JavaScript execution itself runs on one V8 thread (one Call Stack). When you call <code class="font-mono ink-main">setTimeout</code>, file I/O, or network requests, Node.js hands them off to <strong>libuv</strong> (written in C++), which uses OS kernel timers and a background thread pool.</p>
+          <p>• <strong>Why <code class="font-mono ink-main">setTimeout(fn, 0)</code> is Never Immediate:</strong> <code class="font-mono ink-main">0ms</code> is a <em>minimum</em> delay, not a guaranteed instant run. The callback still goes through the Callback Queue and cannot touch the Call Stack until all synchronous code AND the entire Microtask Queue are completely empty.</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== MODULE 3: INSTAGRAM 10,000 LIKES — NON-BLOCKING VS BLOCKING ==================== -->
+    <section id="mod-3" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--emerald-text);">Module 03 · Production Architecture</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Instagram 10,000 Likes — Non-Blocking vs. Blocking the Loop</h2>
+          <p class="text-sm ink-sub mt-1">Compare how Node.js smoothly handles bursts of likes vs. what happens if ONE developer writes a heavy synchronous loop.</p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button id="m3TapBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition active:scale-[0.98]">
+            Tap 5 Likes (Non-Blocking)
+          </button>
+          <button id="m3BlockBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 transition active:scale-[0.98]">
+            Run Heavy Sync Loop (Block Event Loop!)
+          </button>
+          <button id="m3ResetBtn" type="button" class="px-3.5 py-2.5 rounded-xl text-xs font-bold ed-subtle ink-main hover:opacity-80 transition">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Bar -->
+      <div id="m3StatusBanner" class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-xl sem-emerald text-xs sm:text-sm font-bold">
+        <span id="m3StatusText">Event Loop Healthy &amp; Responsive — Ready for incoming Instagram likes.</span>
+        <span id="m3StatusPill" class="font-mono text-xs px-2.5 py-1 rounded-md ed-card ink-main">RESPONSIVE</span>
+      </div>
+
+      <!-- 4-Column Live Pipeline -->
+      <div class="dot-canvas p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Incoming Queue -->
+        <div class="ed-card p-3.5 space-y-2 min-h-[160px] flex flex-col">
+          <div class="font-mono text-[11px] font-extrabold uppercase" style="color: var(--amber-text);">Incoming Likes Queue</div>
+          <div id="m3QueueBox" class="flex-1 space-y-1.5 text-xs font-mono">
+            <div class="ink-muted italic mt-4 text-center">No waiting users</div>
+          </div>
+        </div>
+
+        <!-- Call Stack -->
+        <div class="ed-card p-3.5 space-y-2 min-h-[160px] flex flex-col">
+          <div class="font-mono text-[11px] font-extrabold uppercase" style="color: var(--blue-text);">V8 Call Stack (1 Thread)</div>
+          <div id="m3StackBox" class="flex-1 flex flex-col justify-center items-center text-xs font-mono text-center">
+            <span class="ink-muted">Idle &amp; ready</span>
+          </div>
+        </div>
+
+        <!-- libuv Background DB -->
+        <div class="ed-card p-3.5 space-y-2 min-h-[160px] flex flex-col">
+          <div class="font-mono text-[11px] font-extrabold uppercase" style="color: var(--emerald-text);">libuv Background (DB)</div>
+          <div id="m3BgBox" class="flex-1 space-y-1.5 text-xs font-mono">
+            <div class="ink-muted italic mt-4 text-center">No active DB writes</div>
+          </div>
+        </div>
+
+        <!-- Completed Responses -->
+        <div class="ed-card p-3.5 space-y-2 min-h-[160px] flex flex-col">
+          <div class="font-mono text-[11px] font-extrabold uppercase" style="color: var(--violet-text);">200 OK Responses Sent</div>
+          <div id="m3DoneBox" class="flex-1 space-y-1.5 text-xs font-mono max-h-40 overflow-y-auto">
+            <div class="ink-muted italic mt-4 text-center">0 likes saved</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Key Takeaway Callout -->
+      <div class="sem-amber rounded-xl px-4 py-3 text-xs sm:text-sm font-medium leading-relaxed">
+        <strong>Production Takeaway:</strong> This is why Node.js can handle 10,000 concurrent likes—and why <strong>ONE heavy synchronous calculation</strong> (like a massive loop or <code class="font-mono font-bold">fs.readFileSync</code>) freezes every single user on the server.
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 4: EXIT TEST — PREDICT BEFORE YOU RUN (4 INTERVIEW TRAPS) ==================== -->
+    <section id="mod-4" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--rose-text);">Module 04 · Exit Test</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Predict Before You Run — 4 Interview Traps</h2>
+          <p class="text-sm ink-sub mt-1">Trace the Call Stack, Microtask Queue, and Callback Queue in your head first, then lock in your answer.</p>
+        </div>
+        <span id="m4ScorePill" class="font-mono text-sm font-extrabold px-4 py-2 rounded-xl sem-blue self-start sm:self-auto shrink-0">
+          0 / 4 Mastered
+        </span>
+      </div>
+
+      <div id="m4Grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // THEME TOGGLE: WARM PAPER (DEFAULT) <-> NEUTRAL CHARCOAL (DARK)
+    // =========================================================================
+    const htmlEl = document.documentElement;
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+
+    themeToggleBtn.addEventListener('click', () => {
+      const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+      htmlEl.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      themeIcon.textContent = isDark ? '🌙' : '☀️';
+      themeLabel.textContent = isDark ? 'Charcoal Dark' : 'Warm Paper';
+    });
+
+    // =========================================================================
+    // MODULE 1: THE 4 PIECES (COFFEE SHOP MENTAL MODEL)
+    // =========================================================================
+    const PIECES = {
+      stack: {
+        cls: 'sem-blue',
+        title: 'Call Stack',
+        plain: 'Where currently-running JavaScript code executes, one line at a time (Last-In, First-Out like a stack of plates).',
+        analogy: 'The Coffee Shop Counter: You serve the customer standing right in front of you before anyone else.',
+        inside: 'Synchronous code, function calls, console.log(), math calculations.'
+      },
+      bg: {
+        cls: 'sem-emerald',
+        title: 'Background Area (Web APIs / libuv)',
+        plain: 'Handles slow tasks outside the Call Stack so JavaScript never freezes while waiting.',
+        analogy: 'The Kitchen / Courier: You hand off a slow order so the counter stays free for the next customer.',
+        inside: 'setTimeout timers, database queries, file reads (fs.readFile), network requests.'
+      },
+      micro: {
+        cls: 'sem-violet',
+        title: 'Microtask Queue (VIP Line)',
+        plain: 'A high-priority queue that the Event Loop drains COMPLETELY before touching the Callback Queue.',
+        analogy: 'The VIP Line: Even if a VIP arrives after regular customers, EVERY VIP is served first.',
+        inside: 'Promise .then() / .catch() / .finally() callbacks, async/await continuations.'
+      },
+      macro: {
+        cls: 'sem-amber',
+        title: 'Callback Queue (Regular Line)',
+        plain: 'Holds finished timer and I/O callbacks waiting for both the Call Stack AND Microtask Queue to be empty.',
+        analogy: 'The Regular Line: Served one at a time only after the counter and VIP line are completely clear.',
+        inside: 'setTimeout(), setInterval(), DOM click events, I/O callbacks.'
+      },
+      loop: {
+        cls: 'sem-rose',
+        title: 'The Event Loop (The Manager)',
+        plain: 'A continuous loop with one job: if the Call Stack is empty, drain ALL Microtasks, then move ONE Callback to the stack.',
+        analogy: 'The Shop Manager: Constantly checks if the counter is free and calls the next person in priority order.',
+        inside: 'No code lives here — it is the traffic coordinator connecting the queues to the Call Stack.'
+      }
+    };
+
+    function selectPiece(key) {
+      document.querySelectorAll('.m1-piece').forEach(btn => {
+        const isSelected = btn.dataset.piece === key;
+        const p = PIECES[btn.dataset.piece];
+        btn.className = btn.className.replace(/sem-\w+|ed-card/g, '').trim();
+        btn.classList.add(isSelected ? p.cls : 'ed-card');
+      });
+
+      const d = PIECES[key];
+      const card = document.getElementById('m1DetailCard');
+      card.classList.remove('anim-pop');
+      void card.offsetWidth;
+      card.classList.add('anim-pop');
+      card.innerHTML = `
+        <div class="space-y-1">
+          <div class="font-mono text-[11px] font-bold uppercase ink-muted">Plain English Role</div>
+          <div class="text-sm font-bold ink-main">${d.title}</div>
+          <p class="text-xs sm:text-sm ink-sub leading-relaxed">${d.plain}</p>
+        </div>
+        <div class="space-y-1">
+          <div class="font-mono text-[11px] font-bold uppercase ink-muted">Coffee Shop Analogy</div>
+          <p class="text-xs sm:text-sm ink-sub leading-relaxed">${d.analogy}</p>
+        </div>
+        <div class="space-y-1">
+          <div class="font-mono text-[11px] font-bold uppercase ink-muted">What Goes Inside</div>
+          <div class="rounded-lg p-2.5 font-mono text-xs font-semibold ${d.cls}">${d.inside}</div>
+        </div>
+      `;
+    }
+
+    document.querySelectorAll('.m1-piece').forEach(btn => {
+      btn.addEventListener('click', () => selectPiece(btn.dataset.piece));
+    });
+
+    // =========================================================================
+    // MODULE 2: LIVE STEP-BY-STEP EVENT LOOP SIMULATOR (5 SCENARIOS)
+    // =========================================================================
+    const SCENARIOS = [
+      {
+        id: 'lifo',
+        label: '1. Call Stack (LIFO)',
+        code: [
+          'function sayHello() {',
+          '  console.log("Hello");',
+          '}',
+          'function greetUser() {',
+          '  sayHello();',
+          '  console.log("Welcome to Instagram");',
+          '}',
+          'greetUser();'
+        ],
+        steps: [
+          { line: 8, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['greetUser()'], bg: [], micro: [], macro: [], out: [], why: 'greetUser() is called and pushed onto the bottom of the Call Stack.' },
+          { line: 5, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['greetUser()', 'sayHello()'], bg: [], micro: [], macro: [], out: [], why: 'Inside greetUser(), sayHello() is called and stacked ON TOP (like a plate).' },
+          { line: 2, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['greetUser()', 'sayHello()', 'console.log("Hello")'], bg: [], micro: [], macro: [], out: ['Hello'], why: 'console.log("Hello") runs immediately and prints "Hello".' },
+          { line: 3, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['greetUser()'], bg: [], micro: [], macro: [], out: ['Hello'], why: 'sayHello() finishes and is popped OFF the top of the stack (LIFO).' },
+          { line: 6, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['greetUser()', 'console.log("Welcome...")'], bg: [], micro: [], macro: [], out: ['Hello', 'Welcome to Instagram'], why: 'Control returns to greetUser(), which prints "Welcome to Instagram".' },
+          { line: 7, status: 'Idle (Stack Empty)', statusCls: 'sem-emerald', stack: [], bg: [], micro: [], macro: [], out: ['Hello', 'Welcome to Instagram'], why: 'greetUser() finishes and pops off. The Call Stack is now empty!' }
+        ]
+      },
+      {
+        id: 'timeout0',
+        label: '2. setTimeout 0ms Proof',
+        code: [
+          'console.log("1 - Start");',
+          'setTimeout(() => {',
+          '  console.log("2 - setTimeout");',
+          '}, 0);',
+          'console.log("3 - End");'
+        ],
+        steps: [
+          { line: 1, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['console.log("1 - Start")'], bg: [], micro: [], macro: [], out: ['1 - Start'], why: 'Synchronous code runs first. "1 - Start" prints immediately.' },
+          { line: 2, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['setTimeout(cb, 0)'], bg: ['Timer (0ms) → cb'], micro: [], macro: [], out: ['1 - Start'], why: 'setTimeout is handed off to Background/libuv. The Call Stack does NOT wait!' },
+          { line: 5, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['console.log("3 - End")'], bg: [], micro: [], macro: ['() => log("2 - setTimeout")'], out: ['1 - Start', '3 - End'], why: 'Even though 0ms finished and moved cb to Callback Queue, sync "3 - End" runs first!' },
+          { line: 5, status: 'Moving 1 item from Callback Queue', statusCls: 'sem-amber', stack: [], bg: [], micro: [], macro: ['() => log("2 - setTimeout")'], out: ['1 - Start', '3 - End'], why: 'Call Stack is empty & Microtask Queue is empty → Event Loop grabs 1 Callback.' },
+          { line: 3, status: 'Idle (Finished)', statusCls: 'sem-emerald', stack: ['console.log("2 - setTimeout")'], bg: [], micro: [], macro: [], out: ['1 - Start', '3 - End', '2 - setTimeout'], why: 'Callback runs on Call Stack and prints "2 - setTimeout" LAST.' }
+        ]
+      },
+      {
+        id: 'vip',
+        label: '3. VIP vs Regular Line',
+        code: [
+          'console.log("1 - Start");',
+          'setTimeout(() => console.log("2 - setTimeout"), 0);',
+          'Promise.resolve().then(() => console.log("3 - Promise"));',
+          'console.log("4 - End");'
+        ],
+        steps: [
+          { line: 1, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['console.log("1 - Start")'], bg: [], micro: [], macro: [], out: ['1 - Start'], why: 'Sync line 1 prints "1 - Start".' },
+          { line: 2, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['setTimeout(cb, 0)'], bg: ['Timer (0ms)'], micro: [], macro: [], out: ['1 - Start'], why: 'setTimeout is registered FIRST and handed to Background/libuv.' },
+          { line: 3, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['Promise.resolve().then(...)'], bg: [], micro: ['() => log("3 - Promise")'], macro: ['() => log("2 - setTimeout")'], out: ['1 - Start'], why: 'Promise .then() goes into the VIP Microtask Queue! Timer finished into Regular Callback Queue.' },
+          { line: 4, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['console.log("4 - End")'], bg: [], micro: ['() => log("3 - Promise")'], macro: ['() => log("2 - setTimeout")'], out: ['1 - Start', '4 - End'], why: 'All synchronous code must finish first → prints "4 - End".' },
+          { line: 3, status: 'Draining VIP Microtask Queue', statusCls: 'sem-violet', stack: ['log("3 - Promise")'], bg: [], micro: [], macro: ['() => log("2 - setTimeout")'], out: ['1 - Start', '4 - End', '3 - Promise'], why: 'Stack is empty! Event Loop checks VIP Microtask Queue FIRST — Promise beats setTimeout!' },
+          { line: 2, status: 'Moving 1 item from Callback Queue', statusCls: 'sem-amber', stack: ['log("2 - setTimeout")'], bg: [], micro: [], macro: [], out: ['1 - Start', '4 - End', '3 - Promise', '2 - setTimeout'], why: 'VIP Queue is now empty → Event Loop finally runs setTimeout.' }
+        ]
+      },
+      {
+        id: 'race',
+        label: '4. Full Priority Race',
+        code: [
+          'console.log("SYNC 1");',
+          'setTimeout(() => console.log("TIMEOUT 1"), 0);',
+          'setTimeout(() => console.log("TIMEOUT 2"), 0);',
+          'Promise.resolve().then(() => console.log("PROMISE 1"));',
+          'Promise.resolve().then(() => console.log("PROMISE 2"));',
+          'setTimeout(() => console.log("TIMEOUT 3"), 0);',
+          'Promise.resolve().then(() => console.log("PROMISE 3"));',
+          'console.log("SYNC 2");'
+        ],
+        steps: [
+          { line: 1, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['log("SYNC 1")'], bg: [], micro: [], macro: [], out: ['SYNC 1'], why: 'Sync 1 runs immediately.' },
+          { line: 3, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['setTimeout x2'], bg: [], micro: [], macro: ['TIMEOUT 1', 'TIMEOUT 2'], out: ['SYNC 1'], why: 'TIMEOUT 1 and TIMEOUT 2 are queued in the Regular Callback Queue.' },
+          { line: 5, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['Promise.then x2'], bg: [], micro: ['PROMISE 1', 'PROMISE 2'], macro: ['TIMEOUT 1', 'TIMEOUT 2'], out: ['SYNC 1'], why: 'PROMISE 1 and PROMISE 2 join the VIP Microtask Queue.' },
+          { line: 7, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['TIMEOUT 3 + PROMISE 3'], bg: [], micro: ['PROMISE 1', 'PROMISE 2', 'PROMISE 3'], macro: ['TIMEOUT 1', 'TIMEOUT 2', 'TIMEOUT 3'], out: ['SYNC 1'], why: 'TIMEOUT 3 joins Regular Queue; PROMISE 3 joins VIP Queue.' },
+          { line: 8, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['log("SYNC 2")'], bg: [], micro: ['PROMISE 1', 'PROMISE 2', 'PROMISE 3'], macro: ['TIMEOUT 1', 'TIMEOUT 2', 'TIMEOUT 3'], out: ['SYNC 1', 'SYNC 2'], why: 'Last synchronous line prints "SYNC 2".' },
+          { line: 4, status: 'Draining VIP Microtask Queue', statusCls: 'sem-violet', stack: ['PROMISE 1 → 2 → 3'], bg: [], micro: [], macro: ['TIMEOUT 1', 'TIMEOUT 2', 'TIMEOUT 3'], out: ['SYNC 1', 'SYNC 2', 'PROMISE 1', 'PROMISE 2', 'PROMISE 3'], why: 'Event Loop drains EVERY VIP Promise in order before touching any setTimeout!' },
+          { line: 2, status: 'Moving 1 item from Callback Queue', statusCls: 'sem-amber', stack: ['TIMEOUT 1 → 2 → 3'], bg: [], micro: [], macro: [], out: ['SYNC 1', 'SYNC 2', 'PROMISE 1', 'PROMISE 2', 'PROMISE 3', 'TIMEOUT 1', 'TIMEOUT 2', 'TIMEOUT 3'], why: 'Only after VIP Queue is empty do TIMEOUT 1, 2, and 3 run one per tick.' }
+        ]
+      },
+      {
+        id: 'nested',
+        label: '5. Interview Trap: Chained Promise',
+        code: [
+          'setTimeout(() => console.log("TIMEOUT"), 0);',
+          'Promise.resolve().then(() => {',
+          '  console.log("PROMISE 1");',
+          '  Promise.resolve().then(() => console.log("PROMISE 2 (nested)"));',
+          '});',
+          'console.log("SYNC");'
+        ],
+        steps: [
+          { line: 1, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['setTimeout(...)'], bg: [], micro: [], macro: ['TIMEOUT'], out: [], why: 'TIMEOUT is placed in the Regular Callback Queue.' },
+          { line: 2, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['Promise.resolve().then(...)'], bg: [], micro: ['PROMISE 1 cb'], macro: ['TIMEOUT'], out: [], why: 'Outer Promise callback joins the VIP Microtask Queue.' },
+          { line: 6, status: 'Waiting (Stack Busy)', statusCls: 'sem-blue', stack: ['console.log("SYNC")'], bg: [], micro: ['PROMISE 1 cb'], macro: ['TIMEOUT'], out: ['SYNC'], why: 'Synchronous "SYNC" runs first.' },
+          { line: 3, status: 'Draining VIP Microtask Queue', statusCls: 'sem-violet', stack: ['PROMISE 1 cb'], bg: [], micro: ['PROMISE 2 (nested)'], macro: ['TIMEOUT'], out: ['SYNC', 'PROMISE 1'], why: 'PROMISE 1 runs and queues ANOTHER microtask (PROMISE 2) into the VIP Queue!' },
+          { line: 4, status: 'Draining VIP Microtask Queue', statusCls: 'sem-violet', stack: ['PROMISE 2 (nested)'], bg: [], micro: [], macro: ['TIMEOUT'], out: ['SYNC', 'PROMISE 1', 'PROMISE 2 (nested)'], why: 'THE TRAP: Event Loop will NOT touch TIMEOUT until VIP Queue is 100% empty — so PROMISE 2 runs next!' },
+          { line: 1, status: 'Moving 1 item from Callback Queue', statusCls: 'sem-amber', stack: ['console.log("TIMEOUT")'], bg: [], micro: [], macro: [], out: ['SYNC', 'PROMISE 1', 'PROMISE 2 (nested)', 'TIMEOUT'], why: 'Now that VIP Queue is finally empty, TIMEOUT runs last.' }
+        ]
+      }
+    ];
+
+    let activeScenIdx = 0;
+    let activeStepIdx = 0;
+    let autoTimer = null;
+
+    function stopAutoPlay() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+      document.getElementById('m2AutoBtn').textContent = '▶ Auto Play';
+    }
+
+    function renderScenarioPresets() {
+      const wrap = document.getElementById('m2Presets');
+      wrap.innerHTML = SCENARIOS.map((s, idx) => `
+        <button type="button" data-scen="${idx}" class="m2-scen-btn px-3.5 py-2 rounded-xl text-xs font-bold transition ${idx === activeScenIdx ? 'sem-blue' : 'ed-subtle ink-sub hover:ink-main'}">
+          ${s.label}
+        </button>
+      `).join('');
+
+      wrap.querySelectorAll('.m2-scen-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopAutoPlay();
+          activeScenIdx = Number(btn.dataset.scen);
+          activeStepIdx = 0;
+          renderScenarioPresets();
+          renderSimulatorStep();
+        });
+      });
+    }
+
+    function renderSimulatorStep() {
+      const scen = SCENARIOS[activeScenIdx];
+      const step = scen.steps[activeStepIdx];
+
+      document.getElementById('m2StepBadge').textContent = `Step ${activeStepIdx + 1} / ${scen.steps.length}`;
+
+      // Status bar
+      const statusEl = document.getElementById('m2LoopStatus');
+      statusEl.textContent = `Event Loop: ${step.status}`;
+      statusEl.className = `font-mono text-xs font-bold px-3 py-1.5 rounded-lg ${step.statusCls}`;
+
+      // Code lines with active highlight
+      document.getElementById('m2CodeLines').innerHTML = scen.code.map((text, idx) => {
+        const lineNum = idx + 1;
+        const isActive = lineNum === step.line;
+        return `
+          <div class="code-line px-2 py-0.5 rounded flex gap-3 ${isActive ? 'code-line-active text-white font-bold' : 'text-zinc-300'}">
+            <span class="text-zinc-500 select-none w-4 text-right shrink-0">${lineNum}</span>
+            <span class="whitespace-pre">${text}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Call Stack (LIFO bottom-to-top)
+      const stackBox = document.getElementById('m2StackBox');
+      stackBox.innerHTML = step.stack.length
+        ? step.stack.map(item => `<div class="sem-blue rounded-lg px-3 py-2 font-mono text-xs font-bold text-center anim-pop">${item}</div>`).join('')
+        : '<span class="text-xs ink-muted text-center my-auto font-mono">Empty</span>';
+
+      // Background / libuv
+      const bgBox = document.getElementById('m2BgBox');
+      bgBox.innerHTML = step.bg.length
+        ? step.bg.map(item => `<div class="sem-emerald rounded-lg px-3 py-2 font-mono text-xs font-bold anim-pop">${item}</div>`).join('')
+        : '<span class="text-xs ink-muted text-center my-auto font-mono">Idle</span>';
+
+      // Microtask Queue (VIP)
+      const microBox = document.getElementById('m2MicroBox');
+      microBox.innerHTML = step.micro.length
+        ? step.micro.map(item => `<div class="sem-violet rounded-lg px-3 py-1.5 font-mono text-xs font-bold anim-slide">${item}</div>`).join('')
+        : '<span class="text-xs ink-muted font-mono">Empty</span>';
+
+      // Callback Queue (Regular)
+      const macroBox = document.getElementById('m2MacroBox');
+      macroBox.innerHTML = step.macro.length
+        ? step.macro.map(item => `<div class="sem-amber rounded-lg px-3 py-1.5 font-mono text-xs font-bold anim-slide">${item}</div>`).join('')
+        : '<span class="text-xs ink-muted font-mono">Empty</span>';
+
+      // Console Output
+      const outBox = document.getElementById('m2ConsoleOut');
+      document.getElementById('m2OutCount').textContent = `${step.out.length} line${step.out.length === 1 ? '' : 's'}`;
+      outBox.innerHTML = step.out.length
+        ? step.out.map(line => `<div class="text-emerald-300 anim-slide">&gt; ${line}</div>`).join('')
+        : '<div class="text-zinc-500 italic">No output yet...</div>';
+
+      // Plain-English Narration
+      document.getElementById('m2Narration').innerHTML = `<strong>Why did this step happen?</strong> ${step.why}`;
+    }
+
+    document.getElementById('m2PrevBtn').addEventListener('click', () => {
+      stopAutoPlay();
+      if (activeStepIdx > 0) {
+        activeStepIdx--;
+        renderSimulatorStep();
+      }
+    });
+
+    document.getElementById('m2NextBtn').addEventListener('click', () => {
+      stopAutoPlay();
+      const max = SCENARIOS[activeScenIdx].steps.length - 1;
+      if (activeStepIdx < max) {
+        activeStepIdx++;
+        renderSimulatorStep();
+      }
+    });
+
+    document.getElementById('m2AutoBtn').addEventListener('click', () => {
+      if (autoTimer) {
+        stopAutoPlay();
+        return;
+      }
+      const max = SCENARIOS[activeScenIdx].steps.length - 1;
+      if (activeStepIdx >= max) activeStepIdx = 0;
+      document.getElementById('m2AutoBtn').textContent = '⏸ Pause';
+      renderSimulatorStep();
+      autoTimer = setInterval(() => {
+        if (activeStepIdx < max) {
+          activeStepIdx++;
+          renderSimulatorStep();
+        } else {
+          stopAutoPlay();
+        }
+      }, 1300);
+    });
+
+    document.getElementById('m2ResetBtn').addEventListener('click', () => {
+      stopAutoPlay();
+      activeStepIdx = 0;
+      renderSimulatorStep();
+    });
+
+    // =========================================================================
+    // MODULE 3: INSTAGRAM 10,000 LIKES — NON-BLOCKING VS BLOCKING THE LOOP
+    // =========================================================================
+    const IG_USERS = ['Mohammed', 'Ahmed', 'Sara', 'Priya', 'Ravi', 'Zara', 'Kabir', 'Aisha'];
+    let igCounter = 0;
+    let igBlocked = false;
+    let igQueue = [];
+    let igBg = [];
+    let igDone = [];
+    let igTimers = [];
+
+    function renderIgSim() {
+      const qBox = document.getElementById('m3QueueBox');
+      qBox.innerHTML = igQueue.length
+        ? igQueue.map(u => `<div class="sem-amber rounded-lg px-2.5 py-1.5 font-bold anim-slide">${u} (waiting...)</div>`).join('')
+        : '<div class="ink-muted italic mt-4 text-center">No waiting users</div>';
+
+      const bgBox = document.getElementById('m3BgBox');
+      bgBox.innerHTML = igBg.length
+        ? igBg.map(u => `<div class="sem-emerald rounded-lg px-2.5 py-1.5 font-bold anim-pop">${u} → Saving to DB...</div>`).join('')
+        : '<div class="ink-muted italic mt-4 text-center">No active DB writes</div>';
+
+      const dBox = document.getElementById('m3DoneBox');
+      dBox.innerHTML = igDone.length
+        ? igDone.map(u => `<div class="sem-violet rounded-lg px-2.5 py-1.5 font-bold anim-pop">✓ ${u} (200 OK)</div>`).join('')
+        : '<div class="ink-muted italic mt-4 text-center">0 likes saved</div>';
+    }
+
+    function dispatchSingleLike(user) {
+      if (igBlocked) {
+        igQueue.push(user);
+        renderIgSim();
+        return;
+      }
+      document.getElementById('m3StackBox').innerHTML = `<div class="sem-blue rounded-lg px-3 py-2 font-bold anim-pop">Accept ${user}<br><span class="text-[10px] font-normal">→ hand off to libuv</span></div>`;
+      igBg.push(user);
+      renderIgSim();
+
+      const tDone = setTimeout(() => {
+        igBg = igBg.filter(x => x !== user);
+        igDone.unshift(user);
+        renderIgSim();
+        if (!igBlocked && igBg.length === 0) {
+          document.getElementById('m3StackBox').innerHTML = '<span class="ink-muted">Idle &amp; ready</span>';
+        }
+      }, 950 + Math.floor(Math.random() * 450));
+      igTimers.push(tDone);
+    }
+
+    document.getElementById('m3TapBtn').addEventListener('click', () => {
+      for (let i = 0; i < 5; i++) {
+        const user = IG_USERS[(igCounter++) % IG_USERS.length] + ` #${igCounter}`;
+        const t = setTimeout(() => dispatchSingleLike(user), i * 140);
+        igTimers.push(t);
+      }
+    });
+
+    document.getElementById('m3BlockBtn').addEventListener('click', () => {
+      if (igBlocked) return;
+      igBlocked = true;
+
+      const banner = document.getElementById('m3StatusBanner');
+      banner.className = 'flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-xl sem-rose text-xs sm:text-sm font-bold anim-pop';
+      document.getElementById('m3StatusText').textContent = 'EVENT LOOP BLOCKED! Heavy sync loop froze the single thread — incoming likes are piling up!';
+      document.getElementById('m3StatusPill').textContent = 'BLOCKED (2.5s)';
+
+      document.getElementById('m3StackBox').innerHTML = `<div class="sem-rose rounded-lg px-3 py-3 font-bold anim-pop">while(Date.now() &lt; end)<br><span class="text-[10px]">BLOCKING THREAD!</span></div>`;
+
+      // Simulate 4 incoming likes piling up frozen while blocked
+      for (let i = 0; i < 4; i++) {
+        const user = IG_USERS[(igCounter++) % IG_USERS.length] + ` #${igCounter}`;
+        const t = setTimeout(() => {
+          igQueue.push(user);
+          renderIgSim();
+        }, 300 + i * 380);
+        igTimers.push(t);
+      }
+
+      // Unblock after 2.5s and drain piled-up queue
+      const tUnblock = setTimeout(() => {
+        igBlocked = false;
+        banner.className = 'flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-xl sem-emerald text-xs sm:text-sm font-bold';
+        document.getElementById('m3StatusText').textContent = 'Event Loop Unblocked! Draining piled-up Instagram likes...';
+        document.getElementById('m3StatusPill').textContent = 'RESPONSIVE';
+        document.getElementById('m3StackBox').innerHTML = '<span class="ink-muted">Idle &amp; ready</span>';
+
+        const pending = [...igQueue];
+        igQueue = [];
+        renderIgSim();
+        pending.forEach((u, idx) => {
+          const t = setTimeout(() => dispatchSingleLike(u), idx * 140);
+          igTimers.push(t);
+        });
+      }, 2500);
+      igTimers.push(tUnblock);
+    });
+
+    document.getElementById('m3ResetBtn').addEventListener('click', () => {
+      igTimers.forEach(t => clearTimeout(t));
+      igTimers = [];
+      igBlocked = false;
+      igCounter = 0;
+      igQueue = [];
+      igBg = [];
+      igDone = [];
+      document.getElementById('m3StatusBanner').className = 'flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-xl sem-emerald text-xs sm:text-sm font-bold';
+      document.getElementById('m3StatusText').textContent = 'Event Loop Healthy & Responsive — Ready for incoming Instagram likes.';
+      document.getElementById('m3StatusPill').textContent = 'RESPONSIVE';
+      document.getElementById('m3StackBox').innerHTML = '<span class="ink-muted">Idle &amp; ready</span>';
+      renderIgSim();
+    });
+
+    // =========================================================================
+    // MODULE 4: EXIT TEST — PREDICT BEFORE YOU RUN (4 INTERVIEW TRAPS)
+    // =========================================================================
+    const EXIT_TRAPS = [
+      {
+        title: 'Trap 1: setTimeout(0) vs Sync',
+        code: 'console.log("A");\nsetTimeout(() => console.log("B"), 0);\nconsole.log("C");',
+        opts: ['A, B, C', 'A, C, B', 'B, A, C'],
+        ans: 1,
+        why: '0ms does not mean immediate. Sync "A" and "C" finish on the Call Stack first; "B" waits in the Callback Queue.'
+      },
+      {
+        title: 'Trap 2: setTimeout Before Promise',
+        code: 'setTimeout(() => console.log("T"), 0);\nPromise.resolve().then(() => console.log("P"));\nconsole.log("S");',
+        opts: ['S, T, P', 'T, P, S', 'S, P, T'],
+        ans: 2,
+        why: 'Sync "S" runs first. Then the VIP Microtask Queue ("P") drains completely before the Callback Queue ("T").'
+      },
+      {
+        title: 'Trap 3: Promise Executor Body',
+        code: 'new Promise((resolve) => {\n  console.log("A");\n  resolve();\n}).then(() => console.log("B"));\nconsole.log("C");',
+        opts: ['A, C, B', 'C, A, B', 'A, B, C'],
+        ans: 0,
+        why: 'The executor function inside new Promise(...) runs SYNCHRONOUSLY ("A"), then sync "C" runs, and ONLY .then() ("B") is a Microtask!'
+      },
+      {
+        title: 'Trap 4: Nested Promise vs setTimeout',
+        code: 'setTimeout(() => console.log("T"), 0);\nPromise.resolve().then(() => {\n  console.log("P1");\n  Promise.resolve().then(() => console.log("P2"));\n});',
+        opts: ['P1, T, P2', 'P1, P2, T', 'T, P1, P2'],
+        ans: 1,
+        why: 'The Event Loop drains the ENTIRE Microtask Queue—including newly added microtasks ("P2")—before touching "T".'
+      }
+    ];
+
+    const masteredTraps = new Set();
+
+    function renderExitTest() {
+      const grid = document.getElementById('m4Grid');
+      grid.innerHTML = EXIT_TRAPS.map((t, idx) => `
+        <div class="ed-subtle p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="text-xs font-bold ink-main">${t.title}</div>
+            <pre class="ed-code p-3 font-mono text-xs overflow-x-auto leading-relaxed">${t.code}</pre>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            ${t.opts.map((opt, oIdx) => `
+              <button type="button" data-q="${idx}" data-o="${oIdx}" class="m4-opt font-mono text-xs font-bold py-2 px-2 rounded-lg ed-card ink-main hover:opacity-80 transition">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+          <div id="m4-fb-${idx}" class="hidden text-xs p-2.5 rounded-lg leading-relaxed"></div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('.m4-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const q = Number(btn.dataset.q);
+          const o = Number(btn.dataset.o);
+          const item = EXIT_TRAPS[q];
+          const fb = document.getElementById(`m4-fb-${q}`);
+          fb.classList.remove('hidden');
+
+          if (o === item.ans) {
+            masteredTraps.add(q);
+            fb.className = 'text-xs p-2.5 rounded-lg leading-relaxed sem-emerald anim-pop';
+            fb.innerHTML = `<strong>Correct!</strong> ${item.why}`;
+          } else {
+            fb.className = 'text-xs p-2.5 rounded-lg leading-relaxed sem-rose anim-pop';
+            fb.innerHTML = `<strong>Output is ${item.opts[item.ans]}.</strong> ${item.why}`;
+          }
+          document.getElementById('m4ScorePill').textContent = `${masteredTraps.size} / ${EXIT_TRAPS.length} Mastered`;
+        });
+      });
+    }
+
+    // Initialize everything on load
+    window.onload = function () {
+      selectPiece('stack');
+      renderScenarioPresets();
+      renderSimulatorStep();
+      renderExitTest();
+    };
+  </script>
+</body>
+</html>

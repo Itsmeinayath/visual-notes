@@ -19,5 +19,33 @@
     "topic": "J1 • Runtime, V8 & Non-Blocking I/O",
     "path": "tech-skills/stage_1_javascript_node_js_architecture_visualizer.html",
     "description": "Same language, same V8 engine, two environments: compare Browser sandbox vs. Node.js server, inspect core modules, race Blocking vs. Non-Blocking I/O, and dissect CLI commands."
+  },
+  {
+    "title": "Stage 2 (J2): Variables, Types & How JS Stores Data",
+    "subject": "Tech Skills",
+    "topic": "J2 • RAM vs DB, Scope & Coercion",
+    "path": "tech-skills/stage_2_variables_types_under_the_hood_visualizer.html",
+    "description": "Compare RAM vs. Database lifecycle, const/let/var scope rules, the 7 primitive types and 1995 typeof null bug, == vs. === coercion, and 6 trap checks."
+  },
+  {
+    "title": "Stage 3 (J3): Functions — The Heart of JavaScript",
+    "subject": "Tech Skills",
+    "topic": "J3 • Arrow Functions & Closures",
+    "path": "tech-skills/stage_3_functions_the_heart_of_javascript_j3.html",
+    "description": "Explore parameters vs. arguments, the 3 function styles, closures as a memory backpack, private per-instance state, and 3 interview traps."
+  },
+  {
+    "title": "Stage 4 (J4): Arrays & Objects — Working with Data",
+    "subject": "Tech Skills",
+    "topic": "J4 • References, map/filter/reduce & Spread",
+    "path": "tech-skills/stage_4_j4_arrays_objects_interactive_visualizer.html",
+    "description": "Trace nested access, reference vs. value and shallow vs. deep copies, filter/map/reduce pipelines, destructuring with spread vs. rest, and 5 data traps."
+  },
+  {
+    "title": "Stage 5 (J5): The Event Loop",
+    "subject": "Tech Skills",
+    "topic": "J5 • Call Stack, Microtasks & Non-Blocking",
+    "path": "tech-skills/stage_5_j5_the_event_loop.html",
+    "description": "Coffee-shop mental model, live step-by-step Event Loop simulator, Instagram 10,000 likes blocking vs. non-blocking comparison, and 4 interview traps."
   }
 ]
