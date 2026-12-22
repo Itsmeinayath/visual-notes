@@ -7,6 +7,13 @@
     "description": "Why computers only understand binary (0 & 1), an interactive 8-bit transistor switchboard, how an OS controls hardware, and the 13-week syllabus roadmap."
   },
   {
+    "title": "Day 3: How the OS Kernel Works",
+    "subject": "OS",
+    "topic": "25CS411 • Kernel, Dual Mode & Microkernel",
+    "path": "os/how_the_os_kernel_works_visual_guide_25cs411_day_3.html",
+    "description": "Interactive hardware controller (with/without Kernel + conflict test), Dual Mode & System Call gate with Mode Bit flip, and Monolithic vs. Microkernel crash test."
+  },
+  {
     "title": "Kubernetes Ingress — Interactive Flow Visualizer",
     "subject": "K8s",
     "topic": "K6 • Networking & Traffic Routing",
