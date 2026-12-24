@@ -14,6 +14,20 @@
     "description": "Interactive hardware controller (with/without Kernel + conflict test), Dual Mode & System Call gate with Mode Bit flip, and Monolithic vs. Microkernel crash test."
   },
   {
+    "title": "Day 5: Memory Organization & Contiguous Allocation",
+    "subject": "OS",
+    "topic": "25CS411 • Hierarchy, Fit Strategies & Fragmentation",
+    "path": "os/day_5_memory_organization_contiguous_allocation_25cs411.html",
+    "description": "Interactive 4-layer memory hierarchy & fetch speed race, First/Best/Worst Fit allocation lab, and Internal vs. External Fragmentation with live Compaction."
+  },
+  {
+    "title": "Day 6: Paging, Page Tables & Address Translation",
+    "subject": "OS",
+    "topic": "25CS411 • Pages, Frames & MMU Translation",
+    "path": "os/day_6_paging_page_tables_address_translation_visual_guide_25cs411.html",
+    "description": "Compare contiguous allocation vs. paging on scattered RAM, trace the Page Table mapping, and step through live Logical-to-Physical address translation."
+  },
+  {
     "title": "Kubernetes Ingress — Interactive Flow Visualizer",
     "subject": "K8s",
     "topic": "K6 • Networking & Traffic Routing",

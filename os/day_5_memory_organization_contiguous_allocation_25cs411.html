@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 5 — Memory Organization &amp; Contiguous Allocation (25CS411)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Plus Jakarta Sans & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       WARM PAPER (DEFAULT) & NEUTRAL CHARCOAL (DARK) EDITORIAL TOKENS
+       ByteByteGo-inspired clarity: 1.5px solid borders, high-contrast ink, zero neon.
+       ========================================================================= */
+    :root,
+    [data-theme="light"] {
+      --bg-page: #F5F4F0;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F9F8F5;
+      --bg-canvas: #FFFFFF;
+      --dot-color: #D6D3CD;
+      --border-main: #D6D3CD;
+      --border-soft: #E7E5E0;
+      --shadow-card: 0 2px 10px rgba(24, 24, 27, 0.04);
+
+      --text-primary: #18181B;
+      --text-secondary: #52525B;
+      --text-muted: #71717A;
+
+      /* Semantic Paper-Pastel Accents */
+      --blue-fill: #EFF6FF;
+      --blue-stroke: #2563EB;
+      --blue-text: #1D4ED8;
+
+      --emerald-fill: #ECFDF5;
+      --emerald-stroke: #059669;
+      --emerald-text: #047857;
+
+      --violet-fill: #F5F3FF;
+      --violet-stroke: #7C3AED;
+      --violet-text: #6D28D9;
+
+      --amber-fill: #FFFBEB;
+      --amber-stroke: #D97706;
+      --amber-text: #B45309;
+
+      --rose-fill: #FFF1F2;
+      --rose-stroke: #E11D48;
+      --rose-text: #BE123C;
+      --rose-stripe: rgba(225, 29, 72, 0.14);
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #111113;
+      --bg-card: #18181B;
+      --bg-subtle: #1F1F23;
+      --bg-canvas: #141417;
+      --dot-color: #27272A;
+      --border-main: #27272A;
+      --border-soft: #2E2E32;
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+
+      --text-primary: #F4F4F5;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+
+      /* Neutral Charcoal Muted Tints */
+      --blue-fill: rgba(37, 99, 235, 0.14);
+      --blue-stroke: #3B82F6;
+      --blue-text: #93C5FD;
+
+      --emerald-fill: rgba(5, 150, 105, 0.14);
+      --emerald-stroke: #10B981;
+      --emerald-text: #6EE7B7;
+
+      --violet-fill: rgba(124, 58, 237, 0.15);
+      --violet-stroke: #8B5CF6;
+      --violet-text: #C4B5FD;
+
+      --amber-fill: rgba(217, 119, 6, 0.14);
+      --amber-stroke: #F59E0B;
+      --amber-text: #FCD34D;
+
+      --rose-fill: rgba(225, 29, 72, 0.14);
+      --rose-stroke: #F43F5E;
+      --rose-text: #FDA4AF;
+      --rose-stripe: rgba(244, 63, 94, 0.22);
+    }
+
+    html,
+    body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-secondary);
+      font-size: 14px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Editorial Surface Classes */
+    .ed-card {
+      background-color: var(--bg-card);
+      border: 1.5px solid var(--border-main);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .ed-subtle {
+      background-color: var(--bg-subtle);
+      border: 1.5px solid var(--border-main);
+      border-radius: 12px;
+    }
+
+    .dot-canvas {
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--dot-color) 1.15px, transparent 1.15px);
+      background-size: 18px 18px;
+      border: 1.5px solid var(--border-main);
+      border-radius: 14px;
+    }
+
+    .ink-main { color: var(--text-primary); }
+    .ink-sub { color: var(--text-secondary); }
+    .ink-muted { color: var(--text-muted); }
+
+    /* Semantic Utility Classes */
+    .sem-blue { background-color: var(--blue-fill); border: 1.5px solid var(--blue-stroke); color: var(--blue-text); }
+    .sem-emerald { background-color: var(--emerald-fill); border: 1.5px solid var(--emerald-stroke); color: var(--emerald-text); }
+    .sem-violet { background-color: var(--violet-fill); border: 1.5px solid var(--violet-stroke); color: var(--violet-text); }
+    .sem-amber { background-color: var(--amber-fill); border: 1.5px solid var(--amber-stroke); color: var(--amber-text); }
+    .sem-rose { background-color: var(--rose-fill); border: 1.5px solid var(--rose-stroke); color: var(--rose-text); }
+
+    /* Striped pattern for wasted internal fragmentation space */
+    .waste-stripes {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        var(--rose-fill),
+        var(--rose-fill) 6px,
+        var(--rose-stripe) 6px,
+        var(--rose-stripe) 12px
+      );
+      border-left: 1.5px dashed var(--rose-stroke);
+      color: var(--rose-text);
+    }
+
+    /* Minimum 42px tap targets for mobile comfort */
+    .tap-btn { min-height: 42px; }
+
+    /* Subtle Tactile Animations */
+    @keyframes popIn {
+      0% { transform: translateY(-4px) scale(0.98); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .anim-pop { animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes shakeSoft {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-3px); }
+    }
+    .anim-shake { animation: shakeSoft 0.38s ease-in-out; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-main); border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- Inline Runtime Error Banner (Hidden unless an error occurs) -->
+  <div id="runtimeErrorBanner" class="hidden max-w-6xl mx-auto px-4 pt-4">
+    <div class="sem-rose rounded-xl p-3 text-xs sm:text-sm font-mono font-bold"></div>
+  </div>
+
+  <!-- ==================== 1. STICKY TOP NAVBAR ==================== -->
+  <header class="sticky top-0 z-40 border-b" style="background-color: var(--bg-card); border-color: var(--border-main);">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="sem-blue font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg shrink-0">WEEK 2 · DAY 5</span>
+        <span class="ink-main font-extrabold text-sm sm:text-base truncate">Memory Organization &amp; Allocation</span>
+      </div>
+
+      <!-- Desktop Quick Jump Links -->
+      <nav aria-label="Module Navigation" class="hidden md:flex items-center gap-1">
+        <a href="#mod-1" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">1. Memory Hierarchy</a>
+        <a href="#mod-2" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">2. Fit Strategies</a>
+        <a href="#mod-3" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">3. Fragmentation</a>
+        <a href="#mod-4" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">4. Self-Check</a>
+      </nav>
+
+      <!-- Warm Paper / Charcoal Dark Toggle -->
+      <button id="themeToggleBtn" type="button" aria-label="Toggle Dark and Light Mode" class="tap-btn inline-flex items-center justify-center gap-2 min-w-[42px] px-3 py-2 rounded-xl text-xs font-bold border transition shrink-0" style="background-color: var(--bg-subtle); border-color: var(--border-main); color: var(--text-primary);">
+        <span id="themeIcon" aria-hidden="true">🌙</span>
+        <span id="themeLabel" class="hidden sm:inline">Charcoal Dark</span>
+      </button>
+    </div>
+
+    <!-- Mobile Jump Strip -->
+    <nav aria-label="Mobile Navigation" class="flex md:hidden items-center gap-2 px-4 py-2 overflow-x-auto border-t" style="border-color: var(--border-soft);">
+      <a href="#mod-1" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">1. Hierarchy</a>
+      <a href="#mod-2" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">2. Fit Strategies</a>
+      <a href="#mod-3" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">3. Fragmentation</a>
+      <a href="#mod-4" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">4. Self-Check</a>
+    </nav>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8 min-w-0">
+
+    <!-- Back Navigation -->
+    <div class="flex items-center justify-between gap-2 -mb-2">
+      <a href="../index.html" class="tap-btn inline-flex items-center gap-1.5 px-3 py-1.5 -ml-2 rounded-xl text-sm font-semibold ink-sub hover:ink-main transition">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"></path>
+        </svg>
+        All Visualizers
+      </a>
+      <span class="font-mono text-xs ink-muted shrink-0">os / day-5</span>
+    </div>
+
+    <!-- ==================== HERO CARD ==================== -->
+    <section class="ed-card p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <div class="space-y-2 max-w-2xl">
+        <div class="font-mono text-xs font-bold uppercase tracking-wider ink-muted">Operating System &amp; Administration (25CS411) · CO-01 &amp; CO-02</div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold ink-main tracking-tight">Memory Organization &amp; Contiguous Allocation</h1>
+        <p class="text-sm sm:text-base ink-sub leading-relaxed">
+          Explore why your phone and laptop need <strong>Cache, RAM, and Virtual Memory</strong>, how the OS places apps into unbroken RAM blocks, and how <strong>Internal vs. External Fragmentation</strong> wastes memory.
+        </p>
+      </div>
+
+      <!-- Compact 3 Big Takeaways Box -->
+      <div class="ed-subtle p-4 shrink-0 lg:max-w-md w-full space-y-2.5">
+        <div class="font-mono text-[11px] font-extrabold uppercase tracking-wider ink-muted">3 Big Takeaways</div>
+        <div class="space-y-2 text-xs sm:text-sm">
+          <div class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full sem-blue flex items-center justify-center font-mono text-[10px] font-extrabold shrink-0 mt-0.5">1</span>
+            <span class="ink-sub"><strong class="ink-main">Why RAM Exists:</strong> Bridges the massive speed gap between a fast CPU and slow Storage (SSD/HDD).</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full sem-amber flex items-center justify-center font-mono text-[10px] font-extrabold shrink-0 mt-0.5">2</span>
+            <span class="ink-sub"><strong class="ink-main">Contiguous Allocation:</strong> Each app needs ONE unbroken block of RAM (First, Best, or Worst Fit).</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full sem-rose flex items-center justify-center font-mono text-[10px] font-extrabold shrink-0 mt-0.5">3</span>
+            <span class="ink-sub"><strong class="ink-main">Fragmentation:</strong> Internal (wasted <em>inside</em> a fixed block) vs. External (scattered free holes <em>outside</em> blocks).</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 1: MEMORY HIERARCHY PYRAMID & SPEED RACE ==================== -->
+    <section id="mod-1" class="ed-card p-5 sm:p-6 space-y-6 scroll-mt-24">
+      <div>
+        <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--blue-text);">Module 01 · Why Do We Need RAM?</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">The Memory Hierarchy &amp; Speed Race</h2>
+        <p class="text-sm ink-sub mt-0.5">Fast memory is tiny and expensive; large storage is slow and cheap. Tap any pyramid layer below to inspect it.</p>
+      </div>
+
+      <!-- PART A: Interactive 4-Layer Pyramid -->
+      <div class="space-y-4">
+        <div class="dot-canvas p-4 sm:p-6 flex flex-col items-center gap-2.5">
+          <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-center sm:text-left text-[11px] font-mono font-bold ink-muted pb-1">
+            <span>▲ Fastest · Smallest · Costliest</span>
+            <span>Slower · Larger · Cheaper ▼</span>
+          </div>
+
+          <!-- Layer 1: CPU Registers -->
+          <button type="button" data-layer="registers" class="m1-layer tap-btn w-[82%] sm:w-[46%] rounded-xl px-3 py-2.5 text-center transition cursor-pointer ed-card hover:opacity-90">
+            <div class="font-mono text-xs font-extrabold ink-main">1. CPU Registers</div>
+            <div class="text-[11px] ink-sub">Fastest · Bytes · Inside CPU</div>
+          </button>
+
+          <!-- Layer 2: Cache Memory -->
+          <button type="button" data-layer="cache" class="m1-layer tap-btn w-[88%] sm:w-[64%] rounded-xl px-3 py-2.5 text-center transition cursor-pointer ed-card hover:opacity-90">
+            <div class="font-mono text-xs font-extrabold ink-main">2. Cache Memory (L1 / L2 / L3)</div>
+            <div class="text-[11px] ink-sub">Ultra Fast · Few MBs · SRAM · "Pen in Hand"</div>
+          </button>
+
+          <!-- Layer 3: RAM -->
+          <button type="button" data-layer="ram" class="m1-layer tap-btn w-[94%] sm:w-[82%] rounded-xl px-3 py-2.5 text-center transition cursor-pointer sem-blue">
+            <div class="font-mono text-xs font-extrabold">3. RAM (Main Memory)</div>
+            <div class="text-[11px] font-semibold">Very Fast · 8–32 GB · DRAM · "Top of Study Desk"</div>
+          </button>
+
+          <!-- Layer 4: SSD + Virtual Memory -->
+          <button type="button" data-layer="ssd" class="m1-layer tap-btn w-full rounded-xl px-3 py-2.5 text-center transition cursor-pointer ed-card hover:opacity-90">
+            <div class="font-mono text-xs font-extrabold ink-main">4. SSD / Storage + Virtual Memory (Swap)</div>
+            <div class="text-[11px] ink-sub">Slower · 512 GB–2 TB · "Bookshelf + Side Stool"</div>
+          </button>
+        </div>
+
+        <!-- 3-Column Layer Detail Card -->
+        <div id="m1LayerDetail" class="ed-subtle p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4 anim-pop">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- PART B: Live Fetch Speed Simulator -->
+      <div class="pt-4 border-t space-y-4" style="border-color: var(--border-soft);">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="font-mono text-xs font-extrabold uppercase" style="color: var(--emerald-text);">Part B · Live Fetch Speed Simulator</div>
+            <h3 class="text-base sm:text-lg font-extrabold ink-main mt-0.5">Why Not Run Apps Directly From SSD?</h3>
+          </div>
+          <span id="m1SpeedBadge" class="font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg sem-blue w-fit">
+            Pick a fetch path below
+          </span>
+        </div>
+
+        <!-- 4 Simulation Trigger Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <button type="button" data-sim="cache-hit" class="m1-sim-btn tap-btn rounded-xl p-3 text-left transition ed-subtle hover:opacity-90">
+            <div class="font-mono text-xs font-extrabold" style="color: var(--emerald-text);">1. Cache Hit (Instant)</div>
+            <div class="text-[11px] ink-sub mt-0.5">Found right next to CPU</div>
+          </button>
+          <button type="button" data-sim="ram-fetch" class="m1-sim-btn tap-btn rounded-xl p-3 text-left transition ed-subtle hover:opacity-90">
+            <div class="font-mono text-xs font-extrabold" style="color: var(--blue-text);">2. Cache Miss → RAM</div>
+            <div class="text-[11px] ink-sub mt-0.5">Fetches from Main Memory</div>
+          </button>
+          <button type="button" data-sim="virtual-swap" class="m1-sim-btn tap-btn rounded-xl p-3 text-left transition ed-subtle hover:opacity-90">
+            <div class="font-mono text-xs font-extrabold" style="color: var(--violet-text);">3. RAM Full → Swap</div>
+            <div class="text-[11px] ink-sub mt-0.5">Uses Virtual Memory on SSD</div>
+          </button>
+          <button type="button" data-sim="direct-ssd" class="m1-sim-btn tap-btn rounded-xl p-3 text-left transition ed-subtle hover:opacity-90">
+            <div class="font-mono text-xs font-extrabold" style="color: var(--rose-text);">4. No RAM (Direct SSD)</div>
+            <div class="text-[11px] ink-sub mt-0.5">Painfully slow storage crawl</div>
+          </button>
+        </div>
+
+        <!-- Animated Visual Path + Progress Bar -->
+        <div class="dot-canvas p-4 sm:p-5 space-y-4">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 items-center text-center">
+            <div id="node-cpu" class="ed-card p-3 font-mono text-xs font-extrabold ink-main transition">⚡ CPU</div>
+            <div id="node-cache" class="ed-card p-3 font-mono text-xs font-extrabold ink-main transition">🚀 Cache</div>
+            <div id="node-ram" class="ed-card p-3 font-mono text-xs font-extrabold ink-main transition">📊 RAM</div>
+            <div id="node-ssd" class="ed-card p-3 font-mono text-xs font-extrabold ink-main transition">💾 SSD / Swap</div>
+          </div>
+
+          <!-- Progress Track -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between font-mono text-xs">
+              <span id="m1BarLabel" class="font-bold ink-main">Fetch Progress</span>
+              <span id="m1HumanTime" class="font-extrabold ink-muted">Human Analogy: —</span>
+            </div>
+            <div class="w-full h-3.5 rounded-full overflow-hidden border" style="background-color: var(--bg-subtle); border-color: var(--border-main);">
+              <div id="m1ProgressBar" class="h-full rounded-full" style="width: 0%; background-color: var(--blue-stroke);"></div>
+            </div>
+          </div>
+
+          <div id="m1SimMessage" class="ed-subtle px-4 py-3 text-xs sm:text-sm font-bold leading-snug">
+            Click any of the 4 buttons above to race how fast the CPU gets data from Cache, RAM, Virtual Memory, or directly from SSD.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 2: CONTIGUOUS MEMORY ALLOCATION LAB ==================== -->
+    <section id="mod-2" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--amber-text);">Module 02 · Allocation Strategies</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Contiguous Allocation Lab (First, Best &amp; Worst Fit)</h2>
+          <p class="text-sm ink-sub mt-0.5">Pick a preset, then run each strategy to watch which free hole the OS chooses for the incoming app.</p>
+        </div>
+
+        <!-- Preset Switcher -->
+        <div class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 p-1.5 rounded-xl ed-subtle w-full lg:w-auto shrink-0">
+          <button id="m2PresetClass" type="button" class="tap-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition sem-blue">
+            Class Example (180 MB)
+          </button>
+          <button id="m2PresetSelf" type="button" class="tap-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition ink-sub hover:ink-main">
+            Self-Check (220 MB)
+          </button>
+        </div>
+      </div>
+
+      <!-- Incoming App & Strategy Action Bar -->
+      <div class="ed-subtle p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-mono text-xs font-bold uppercase ink-muted">Incoming App:</span>
+          <span id="m2IncomingPill" class="font-mono text-xs sm:text-sm font-extrabold px-3 py-1 rounded-lg sem-blue">
+            🎵 Spotify (180 MB)
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full md:w-auto">
+          <button type="button" data-fit="first" class="m2-fit-btn tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ed-card ink-main hover:opacity-85">Run First Fit</button>
+          <button type="button" data-fit="best" class="m2-fit-btn tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ed-card ink-main hover:opacity-85">Run Best Fit</button>
+          <button type="button" data-fit="worst" class="m2-fit-btn tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ed-card ink-main hover:opacity-85">Run Worst Fit</button>
+          <button id="m2ResetBtn" type="button" class="tap-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold ed-card ink-sub hover:ink-main transition">Reset</button>
+        </div>
+      </div>
+
+      <!-- Visual RAM Map -->
+      <div class="dot-canvas p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between font-mono text-xs">
+          <span class="font-extrabold uppercase" style="color: var(--blue-text);">Physical RAM Map (Top → Bottom)</span>
+          <span id="m2ActiveStratPill" class="font-bold px-2.5 py-1 rounded-lg ed-subtle ink-muted">No strategy run yet</span>
+        </div>
+        <div id="m2RamBlocks" class="space-y-2.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Strategy Narration Card -->
+      <div id="m2Narration" class="ed-subtle px-4 py-3.5 text-sm font-bold leading-snug">
+        Click <strong>Run First Fit</strong>, <strong>Run Best Fit</strong>, or <strong>Run Worst Fit</strong> above to trace how the OS scans RAM holes.
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 3: INTERNAL VS EXTERNAL FRAGMENTATION PLAYGROUND ==================== -->
+    <section id="mod-3" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--rose-text);">Module 03 · Memory Wastage &amp; Compaction</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Internal vs. External Fragmentation Playground</h2>
+          <p class="text-sm ink-sub mt-0.5">Switch tabs to test both types of fragmentation and run live <strong>Compaction</strong>.</p>
+        </div>
+
+        <!-- 2-Tab Switcher -->
+        <div class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 p-1.5 rounded-xl ed-subtle w-full lg:w-auto shrink-0">
+          <button id="m3TabInternal" type="button" class="tap-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition sem-rose">
+            1. Internal Fragmentation
+          </button>
+          <button id="m3TabExternal" type="button" class="tap-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition ink-sub hover:ink-main">
+            2. External + Compaction
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: INTERNAL FRAGMENTATION -->
+      <div id="m3PanelInternal" class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ed-subtle p-3.5">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-bold ink-main">
+            <span class="sem-amber font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0">🍽️ Analogy</span>
+            <span>2 people at a 4-seater hotel table = 2 empty chairs wasted <em>inside</em> your space.</span>
+          </div>
+          <span id="m3InternalWastePill" class="font-mono text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-lg sem-rose w-fit shrink-0">
+            Total Internal Waste: 0 MB
+          </span>
+        </div>
+
+        <!-- App Load Buttons -->
+        <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2">
+          <span class="font-mono text-xs font-bold uppercase ink-muted sm:mr-1">Load into Fixed Blocks:</span>
+          <button type="button" data-iapp="spotify" class="m3-iapp-btn tap-btn px-3.5 py-2 rounded-xl text-xs font-mono font-bold sem-blue hover:opacity-85 transition text-left sm:text-center">+ Spotify (70 MB → 100 MB)</button>
+          <button type="button" data-iapp="notes" class="m3-iapp-btn tap-btn px-3.5 py-2 rounded-xl text-xs font-mono font-bold sem-blue hover:opacity-85 transition text-left sm:text-center">+ Notes (40 MB → 100 MB)</button>
+          <button type="button" data-iapp="instagram" class="m3-iapp-btn tap-btn px-3.5 py-2 rounded-xl text-xs font-mono font-bold sem-blue hover:opacity-85 transition text-left sm:text-center">+ Instagram (85 MB → 100 MB)</button>
+          <button type="button" data-iapp="game" class="m3-iapp-btn tap-btn px-3.5 py-2 rounded-xl text-xs font-mono font-bold sem-violet hover:opacity-85 transition text-left sm:text-center">+ Game (400 MB → 512 MB)</button>
+          <button id="m3InternalReset" type="button" class="tap-btn px-3 py-2 rounded-xl text-xs font-bold ed-card ink-sub hover:ink-main transition">Reset</button>
+        </div>
+
+        <!-- Fixed Partitions Visual Grid -->
+        <div class="dot-canvas p-4 sm:p-5 space-y-3">
+          <div class="font-mono text-xs font-extrabold uppercase ink-muted">Fixed-Size Partitions (1 App per Block — No Sharing Allowed)</div>
+          <div id="m3FixedGrid" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div id="m3InternalNote" class="ed-subtle px-4 py-3 text-xs sm:text-sm font-semibold ink-sub leading-snug">
+          Click the app buttons above to place them into fixed partitions. Notice how the striped rose leftover space is trapped <strong>inside</strong> each partition—no other app can use it!
+        </div>
+      </div>
+
+      <!-- TAB 2: EXTERNAL FRAGMENTATION + COMPACTION -->
+      <div id="m3PanelExternal" class="hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ed-subtle p-3.5">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-bold ink-main">
+            <span class="sem-amber font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0">🚌 Analogy</span>
+            <span>3 scattered single car spots — a bus needing 2 side-by-side spots cannot park.</span>
+          </div>
+          <span id="m3ExtFreePill" class="font-mono text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-lg sem-amber w-fit shrink-0">
+            Total Free RAM: 350 MB (Scattered)
+          </span>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5">
+          <button id="m3TryYtBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-blue-600 hover:bg-blue-700 transition active:scale-[0.98]">
+            ▶ Try Loading YouTube (300 MB)
+          </button>
+          <button id="m3CompactBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold sem-violet hover:opacity-85 transition active:scale-[0.98]">
+            🧲 Run Compaction (Slide Apps Together)
+          </button>
+          <button id="m3ExtResetBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold ed-card ink-sub hover:ink-main transition">
+            Reset
+          </button>
+        </div>
+
+        <!-- Dynamic RAM Layout -->
+        <div class="dot-canvas p-4 sm:p-5 space-y-2.5">
+          <div class="font-mono text-xs font-extrabold uppercase ink-muted">Variable-Size (Dynamic) RAM Map</div>
+          <div id="m3ExtRamMap" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- External Outcome Banner -->
+        <div id="m3ExtBanner" class="ed-subtle px-4 py-3.5 text-sm font-bold leading-snug">
+          RAM has <strong>150 MB + 200 MB = 350 MB</strong> free in total. Try loading <strong>YouTube (300 MB)</strong> first, then run <strong>Compaction</strong>!
+        </div>
+      </div>
+
+      <!-- Compact Internal vs External Exam Comparison Table -->
+      <div class="pt-3 border-t space-y-2.5" style="border-color: var(--border-soft);">
+        <div class="font-mono text-xs font-extrabold uppercase ink-muted">Exam Revision: Internal vs. External Fragmentation</div>
+        <div class="ed-subtle overflow-hidden">
+          <div class="grid grid-cols-3 font-mono text-[11px] font-extrabold uppercase px-3 sm:px-4 py-2.5 gap-2 border-b" style="border-color: var(--border-main);">
+            <span class="ink-muted">Feature</span>
+            <span style="color: var(--rose-text);">Internal</span>
+            <span style="color: var(--amber-text);">External</span>
+          </div>
+          <div class="divide-y text-xs sm:text-sm" style="border-color: var(--border-soft);">
+            <div class="grid grid-cols-3 px-3 sm:px-4 py-2.5 gap-2">
+              <div class="font-bold ink-main break-words min-w-0">Where Wasted</div>
+              <div class="ink-sub break-words min-w-0"><strong>Inside</strong> an allocated block</div>
+              <div class="ink-sub break-words min-w-0"><strong>Outside</strong> blocks (scattered holes)</div>
+            </div>
+            <div class="grid grid-cols-3 px-3 sm:px-4 py-2.5 gap-2">
+              <div class="font-bold ink-main break-words min-w-0">Occurs In</div>
+              <div class="ink-sub break-words min-w-0">Fixed-Size Partitioning</div>
+              <div class="ink-sub break-words min-w-0">Variable-Size (Dynamic) Partitioning</div>
+            </div>
+            <div class="grid grid-cols-3 px-3 sm:px-4 py-2.5 gap-2">
+              <div class="font-bold ink-main break-words min-w-0">Fix / Solution</div>
+              <div class="ink-sub break-words min-w-0">Dynamic Partitioning</div>
+              <div class="ink-sub break-words min-w-0">Compaction or <strong>Paging (Day 6)</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 4: QUICK SELF-CHECK (3 EXAM QUESTIONS) ==================== -->
+    <section id="mod-4" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--emerald-text);">Module 04 · Instant Check</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Quick Self-Check (3 Exam Questions)</h2>
+          <p class="text-sm ink-sub mt-0.5">Lock in your answers to verify Day 5 mastery before moving to Paging.</p>
+        </div>
+        <span id="m4ScorePill" class="font-mono text-sm font-extrabold px-4 py-2 rounded-xl sem-blue self-start sm:self-auto shrink-0">
+          0 / 3 Mastered
+        </span>
+      </div>
+
+      <div id="m4Grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // SAFE HELPERS & ERROR BOUNDARY
+      // =========================================================================
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      function showRuntimeError(msg) {
+        var wrap = byId('runtimeErrorBanner');
+        if (!wrap) return;
+        wrap.classList.remove('hidden');
+        var box = wrap.querySelector('div');
+        if (box) box.textContent = 'Visual Guide Notice: ' + msg;
+      }
+
+      function restartAnim(el, cls) {
+        if (!el) return;
+        el.classList.remove(cls);
+        requestAnimationFrame(function () {
+          el.classList.add(cls);
+        });
+      }
+
+      // =========================================================================
+      // MODULE 1: MEMORY HIERARCHY PYRAMID & SPEED RACE
+      // =========================================================================
+      var LAYERS = {
+        registers: {
+          sem: 'sem-amber',
+          title: 'CPU Registers',
+          role: 'Tiny, ultra-fast storage slots built right inside the CPU to hold the exact numbers currently being calculated.',
+          analogy: 'Your Short-Term Brain: The exact 2 numbers you are adding in your head right this second.',
+          specs: 'Speed: Instant (<1 ns) · Size: Few Bytes · Volatility: Volatile'
+        },
+        cache: {
+          sem: 'sem-emerald',
+          title: 'Cache Memory (L1 / L2 / L3)',
+          role: 'Ultra-fast SRAM sitting right next to the CPU that stores copies of frequently used instructions so the CPU never waits for RAM.',
+          analogy: 'Pen & Formula Sheet in Your Hand: Reaching for them takes zero effort (Cache Hit = instant!).',
+          specs: 'Speed: Extremely Fast (~1–10 ns) · Size: 4–32 MB · Volatility: Volatile (SRAM)'
+        },
+        ram: {
+          sem: 'sem-blue',
+          title: 'RAM (Random Access Memory)',
+          role: 'Primary working memory holding the OS and all open apps. The CPU only runs programs from RAM—never directly from SSD.',
+          analogy: 'Top of Your Study Desk: You must open a textbook on your desk to read it. Bigger desk = smoother multitasking.',
+          specs: 'Speed: Very Fast (~50–100 ns) · Size: 8–32 GB · Volatility: Volatile (DRAM)'
+        },
+        ssd: {
+          sem: 'sem-violet',
+          title: 'SSD / Storage + Virtual Memory (Swap)',
+          role: 'Permanent storage for OS, apps, and files. A reserved slice (Swap / Page File) acts as emergency overflow when RAM fills up.',
+          analogy: 'Bookshelf (SSD) + Side Stool (Virtual Memory): Holds everything permanently; side stool holds inactive books when desk is full.',
+          specs: 'Speed: Slower (micro/milliseconds) · Size: 512 GB–2 TB · Non-Volatile'
+        }
+      };
+
+      function selectLayer(key) {
+        var info = LAYERS[key] || LAYERS.ram;
+        document.querySelectorAll('.m1-layer').forEach(function (btn) {
+          var isSel = btn.getAttribute('data-layer') === key;
+          var layerSem = LAYERS[btn.getAttribute('data-layer')].sem;
+          btn.className = btn.className.replace(/sem-\w+|ed-card/g, '').trim();
+          btn.classList.add(isSel ? layerSem : 'ed-card');
+        });
+
+        var detail = byId('m1LayerDetail');
+        if (detail) {
+          detail.innerHTML =
+            '<div class="space-y-1">' +
+              '<div class="font-mono text-[11px] font-extrabold uppercase ink-muted">Plain-English Role</div>' +
+              '<div class="text-sm font-extrabold ink-main">' + info.title + '</div>' +
+              '<p class="text-xs sm:text-sm ink-sub leading-relaxed">' + info.role + '</p>' +
+            '</div>' +
+            '<div class="space-y-1">' +
+              '<div class="font-mono text-[11px] font-extrabold uppercase ink-muted">Study Desk Analogy</div>' +
+              '<p class="text-xs sm:text-sm ink-sub leading-relaxed">' + info.analogy + '</p>' +
+            '</div>' +
+            '<div class="space-y-1">' +
+              '<div class="font-mono text-[11px] font-extrabold uppercase ink-muted">Specs (Speed · Size · Volatility)</div>' +
+              '<div class="rounded-lg p-3 font-mono text-xs font-bold leading-relaxed ' + info.sem + '">' + info.specs + '</div>' +
+            '</div>';
+          restartAnim(detail, 'anim-pop');
+        }
+      }
+
+      // Part B: Speed Race Simulator
+      var simRaf = null;
+      var SIMS = {
+        'cache-hit': {
+          duration: 240,
+          nodes: ['node-cpu', 'node-cache'],
+          sem: 'sem-emerald',
+          barColor: 'var(--emerald-stroke)',
+          badge: 'CACHE HIT · ~0.2s Sim',
+          human: '1 second — pen in your hand',
+          msg: '⚡ Cache Hit! The CPU found the data right next to it in L1/L2 Cache — instant access with zero waiting!'
+        },
+        'ram-fetch': {
+          duration: 650,
+          nodes: ['node-cpu', 'node-cache', 'node-ram'],
+          sem: 'sem-blue',
+          barColor: 'var(--blue-stroke)',
+          badge: 'CACHE MISS → RAM · ~0.6s Sim',
+          human: '10 seconds — notebook open on your desk',
+          msg: '📊 Cache Miss! Data wasn\'t in Cache, so the CPU fetched it from fast RAM and saved a copy in Cache for next time.'
+        },
+        'virtual-swap': {
+          duration: 1600,
+          nodes: ['node-cpu', 'node-cache', 'node-ram', 'node-ssd'],
+          sem: 'sem-violet',
+          barColor: 'var(--violet-stroke)',
+          badge: 'VIRTUAL MEMORY SWAP · ~1.6s Sim',
+          human: '5 minutes — swapping books with a side stool',
+          msg: '🔄 RAM is full! The OS temporarily swaps an inactive app to SSD (Virtual Memory) so your active app stays running without crashing—slightly sluggish.'
+        },
+        'direct-ssd': {
+          duration: 3200,
+          nodes: ['node-cpu', 'node-ssd'],
+          sem: 'sem-rose',
+          barColor: 'var(--rose-stroke)',
+          badge: 'NO RAM (DIRECT SSD) · ~3.2s Crawl',
+          human: '2 hours — walking to the library for every word!',
+          msg: '🐢 Painfully Slow! Storage is thousands of times slower than the CPU. Without RAM, your phone or laptop would freeze on every single tap!'
+        }
+      };
+
+      function runSpeedSim(key) {
+        var cfg = SIMS[key];
+        if (!cfg) return;
+        if (simRaf) cancelAnimationFrame(simRaf);
+
+        // Highlight active button
+        document.querySelectorAll('.m1-sim-btn').forEach(function (btn) {
+          var isAct = btn.getAttribute('data-sim') === key;
+          btn.className = 'm1-sim-btn tap-btn rounded-xl p-3 text-left transition ' + (isAct ? cfg.sem : 'ed-subtle hover:opacity-90');
+        });
+
+        // Highlight path nodes
+        ['node-cpu', 'node-cache', 'node-ram', 'node-ssd'].forEach(function (id) {
+          var el = byId(id);
+          if (!el) return;
+          var active = cfg.nodes.indexOf(id) !== -1;
+          el.className = 'p-3 rounded-xl font-mono text-xs font-extrabold transition ' + (active ? cfg.sem : 'ed-card ink-muted opacity-55');
+        });
+
+        var badge = byId('m1SpeedBadge');
+        if (badge) {
+          badge.textContent = cfg.badge;
+          badge.className = 'font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg w-fit ' + cfg.sem;
+        }
+
+        var humanEl = byId('m1HumanTime');
+        if (humanEl) humanEl.textContent = 'Human Analogy: ' + cfg.human;
+
+        var bar = byId('m1ProgressBar');
+        var msg = byId('m1SimMessage');
+        if (msg) {
+          msg.textContent = 'Fetching data...';
+          msg.className = 'rounded-xl px-4 py-3 text-xs sm:text-sm font-bold leading-snug ' + cfg.sem;
+        }
+
+        var start = performance.now();
+        function tick(now) {
+          var pct = Math.min(100, ((now - start) / cfg.duration) * 100);
+          if (bar) {
+            bar.style.width = pct.toFixed(1) + '%';
+            bar.style.backgroundColor = cfg.barColor;
+          }
+          if (pct < 100) {
+            simRaf = requestAnimationFrame(tick);
+          } else {
+            simRaf = null;
+            if (msg) msg.textContent = cfg.msg;
+          }
+        }
+        simRaf = requestAnimationFrame(tick);
+      }
+
+      // =========================================================================
+      // MODULE 2: CONTIGUOUS MEMORY ALLOCATION LAB (FIRST / BEST / WORST FIT)
+      // =========================================================================
+      var FIT_PRESETS = {
+        classEx: {
+          appName: '🎵 Spotify',
+          appSize: 180,
+          holes: [100, 500, 200]
+        },
+        selfEx: {
+          appName: '▶ YouTube',
+          appSize: 220,
+          holes: [250, 100, 400]
+        }
+      };
+
+      var m2PresetKey = 'classEx';
+      var m2ActiveFit = null;
+
+      function renderM2() {
+        var preset = FIT_PRESETS[m2PresetKey];
+        var pill = byId('m2IncomingPill');
+        if (pill) pill.textContent = preset.appName + ' (' + preset.appSize + ' MB)';
+
+        var btnClass = byId('m2PresetClass');
+        var btnSelf = byId('m2PresetSelf');
+        if (btnClass && btnSelf) {
+          btnClass.className = 'tap-btn px-3.5 py-2 rounded-lg text-xs font-extrabold transition ' + (m2PresetKey === 'classEx' ? 'sem-blue' : 'ink-sub hover:ink-main');
+          btnSelf.className = 'tap-btn px-3.5 py-2 rounded-lg text-xs font-extrabold transition ' + (m2PresetKey === 'selfEx' ? 'sem-blue' : 'ink-sub hover:ink-main');
+        }
+
+        // Determine chosen hole index based on active strategy
+        var chosenIdx = -1;
+        var skippedIndices = [];
+        var stratLabel = 'No strategy run yet';
+        var narration = 'Click <strong>Run First Fit</strong>, <strong>Run Best Fit</strong>, or <strong>Run Worst Fit</strong> above to trace how the OS scans RAM holes.';
+        var narrCls = 'ed-subtle';
+
+        if (m2ActiveFit === 'first') {
+          stratLabel = 'First Fit Active';
+          for (var i = 0; i < preset.holes.length; i++) {
+            if (preset.holes[i] >= preset.appSize) {
+              chosenIdx = i;
+              break;
+            } else {
+              skippedIndices.push(i);
+            }
+          }
+          if (chosenIdx !== -1) {
+            var left1 = preset.holes[chosenIdx] - preset.appSize;
+            narration = '✅ <strong>First Fit</strong> scanned from the top, skipped ' + (skippedIndices.length ? 'Hole ' + (skippedIndices[0] + 1) + ' (too small)' : 'nothing') + ', and grabbed the <strong>first hole big enough: Hole ' + (chosenIdx + 1) + ' (' + preset.holes[chosenIdx] + ' MB)</strong> → leaves <strong>' + left1 + ' MB</strong> leftover. <em>Pro: Fastest method!</em>';
+            narrCls = 'sem-emerald';
+          }
+        } else if (m2ActiveFit === 'best') {
+          stratLabel = 'Best Fit Active';
+          var bestDiff = Infinity;
+          for (var j = 0; j < preset.holes.length; j++) {
+            if (preset.holes[j] >= preset.appSize && (preset.holes[j] - preset.appSize) < bestDiff) {
+              bestDiff = preset.holes[j] - preset.appSize;
+              chosenIdx = j;
+            }
+          }
+          if (chosenIdx !== -1) {
+            narration = '✅ <strong>Best Fit</strong> searched ALL holes and picked the <strong>smallest hole that fits: Hole ' + (chosenIdx + 1) + ' (' + preset.holes[chosenIdx] + ' MB)</strong> → leaves only <strong>' + bestDiff + ' MB</strong> leftover. <em>Con: Slower scan &amp; creates tiny unusable leftover slivers.</em>';
+            narrCls = 'sem-blue';
+          }
+        } else if (m2ActiveFit === 'worst') {
+          stratLabel = 'Worst Fit Active';
+          var maxHole = -1;
+          for (var k = 0; k < preset.holes.length; k++) {
+            if (preset.holes[k] >= preset.appSize && preset.holes[k] > maxHole) {
+              maxHole = preset.holes[k];
+              chosenIdx = k;
+            }
+          }
+          if (chosenIdx !== -1) {
+            var left3 = preset.holes[chosenIdx] - preset.appSize;
+            narration = '✅ <strong>Worst Fit</strong> searched ALL holes and picked the <strong>largest hole available: Hole ' + (chosenIdx + 1) + ' (' + preset.holes[chosenIdx] + ' MB)</strong> → leaves a large <strong>' + left3 + ' MB</strong> leftover hoping another app can still use it.';
+            narrCls = 'sem-amber';
+          }
+        }
+
+        // Update strategy buttons
+        document.querySelectorAll('.m2-fit-btn').forEach(function (btn) {
+          var isAct = btn.getAttribute('data-fit') === m2ActiveFit;
+          btn.className = 'm2-fit-btn tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ' + (isAct ? 'sem-blue' : 'ed-card ink-main hover:opacity-85');
+        });
+
+        var stratPill = byId('m2ActiveStratPill');
+        if (stratPill) {
+          stratPill.textContent = stratLabel;
+          stratPill.className = 'font-bold px-2.5 py-1 rounded-lg ' + (m2ActiveFit ? narrCls : 'ed-subtle ink-muted');
+        }
+
+        // Render RAM Blocks
+        var blocks = [
+          { type: 'used', label: '⚙️ OS Kernel', size: 'Reserved' },
+          { type: 'hole', holeIdx: 0, size: preset.holes[0] },
+          { type: 'used', label: '📷 Instagram (Running)', size: '300 MB' },
+          { type: 'hole', holeIdx: 1, size: preset.holes[1] },
+          { type: 'used', label: '🌐 Chrome (Running)', size: '400 MB' },
+          { type: 'hole', holeIdx: 2, size: preset.holes[2] }
+        ];
+
+        var container = byId('m2RamBlocks');
+        if (container) {
+          container.innerHTML = blocks.map(function (b) {
+            if (b.type === 'used') {
+              return (
+                '<div class="ed-subtle px-4 py-2.5 flex items-center justify-between font-mono text-xs">' +
+                  '<span class="font-bold ink-main">' + b.label + '</span>' +
+                  '<span class="ink-muted">' + b.size + '</span>' +
+                '</div>'
+              );
+            }
+            var idx = b.holeIdx;
+            if (idx === chosenIdx) {
+              var leftover = b.size - preset.appSize;
+              var usedPct = Math.round((preset.appSize / b.size) * 100);
+              return (
+                '<div class="rounded-xl overflow-hidden border-2 anim-pop" style="border-color: var(--emerald-stroke);">' +
+                  '<div class="px-3 py-1.5 flex items-center justify-between font-mono text-[11px] font-extrabold sem-emerald border-0 border-b" style="border-color: var(--emerald-stroke);">' +
+                    '<span>★ Hole ' + (idx + 1) + ' Chosen (' + b.size + ' MB)</span>' +
+                    '<span>Allocated!</span>' +
+                  '</div>' +
+                  '<div class="flex flex-col sm:flex-row w-full font-mono text-xs font-extrabold">' +
+                    '<div class="sem-blue border-0 px-3 py-2.5 flex items-center justify-between" style="flex: ' + Math.max(35, usedPct) + ';">' +
+                      '<span>' + preset.appName + '</span><span>' + preset.appSize + ' MB</span>' +
+                    '</div>' +
+                    (leftover > 0
+                      ? '<div class="sem-amber border-0 border-t sm:border-t-0 sm:border-l px-3 py-2.5 flex items-center justify-between" style="flex: ' + Math.max(25, 100 - usedPct) + '; border-color: var(--amber-stroke);">' +
+                          '<span>Leftover</span><span>' + leftover + ' MB</span>' +
+                        '</div>'
+                      : '') +
+                  '</div>' +
+                '</div>'
+              );
+            }
+            var isSkipped = skippedIndices.indexOf(idx) !== -1;
+            return (
+              '<div class="rounded-xl px-4 py-3 flex items-center justify-between font-mono text-xs border-2 border-dashed transition ' + (isSkipped ? 'sem-rose' : '') + '" style="' + (isSkipped ? '' : 'border-color: var(--emerald-stroke); background-color: var(--bg-card);') + '">' +
+                '<span class="font-extrabold" style="' + (isSkipped ? '' : 'color: var(--emerald-text);') + '">Hole ' + (idx + 1) + ' — Free (' + b.size + ' MB)</span>' +
+                '<span class="font-bold text-[11px]">' + (isSkipped ? '✕ Too Small (Skipped)' : 'Available') + '</span>' +
+              '</div>'
+            );
+          }).join('');
+        }
+
+        var narrEl = byId('m2Narration');
+        if (narrEl) {
+          narrEl.className = 'rounded-xl px-4 py-3.5 text-sm font-bold leading-snug ' + narrCls;
+          narrEl.innerHTML = narration;
+        }
+      }
+
+      // =========================================================================
+      // MODULE 3: INTERNAL VS EXTERNAL FRAGMENTATION PLAYGROUND
+      // =========================================================================
+      var m3Tab = 'internal'; // 'internal' | 'external'
+
+      // Internal Fragmentation State
+      var FIXED_SLOTS = [
+        { id: 0, cap: 100, app: null, used: 0 },
+        { id: 1, cap: 100, app: null, used: 0 },
+        { id: 2, cap: 100, app: null, used: 0 },
+        { id: 3, cap: 512, app: null, used: 0 }
+      ];
+      var INTERNAL_APPS = {
+        spotify:   { name: '🎵 Spotify',   size: 70,  slotId: 0 },
+        notes:     { name: '📝 Notes',     size: 40,  slotId: 1 },
+        instagram: { name: '📷 Instagram', size: 85,  slotId: 2 },
+        game:      { name: '🎮 Game',      size: 400, slotId: 3 }
+      };
+
+      function renderInternal() {
+        var totalWaste = 0;
+        var grid = byId('m3FixedGrid');
+        if (!grid) return;
+
+        grid.innerHTML = FIXED_SLOTS.map(function (slot) {
+          if (!slot.app) {
+            return (
+              '<div class="rounded-xl p-3.5 border-2 border-dashed flex items-center justify-between font-mono text-xs" style="border-color: var(--border-main); background-color: var(--bg-card);">' +
+                '<span class="font-bold ink-main">Fixed Partition #' + (slot.id + 1) + ' (' + slot.cap + ' MB)</span>' +
+                '<span class="ink-muted">Empty — Click an app above</span>' +
+              '</div>'
+            );
+          }
+          var waste = slot.cap - slot.used;
+          totalWaste += waste;
+          var usedPct = Math.round((slot.used / slot.cap) * 100);
+          var wastePct = 100 - usedPct;
+          return (
+            '<div class="ed-card p-3 space-y-2 anim-pop">' +
+              '<div class="flex items-center justify-between font-mono text-xs">' +
+                '<span class="font-extrabold ink-main">Fixed Partition #' + (slot.id + 1) + ' (Capacity: ' + slot.cap + ' MB)</span>' +
+                '<span class="font-extrabold" style="color: var(--rose-text);">' + waste + ' MB Trapped Waste</span>' +
+              '</div>' +
+              '<div class="w-full rounded-lg overflow-hidden flex border font-mono text-xs font-extrabold" style="border-color: var(--border-main);">' +
+                '<div class="sem-blue border-0 px-3 py-2.5 truncate" style="width: ' + usedPct + '%;">' +
+                  slot.app + ' (' + slot.used + ' MB)' +
+                '</div>' +
+                '<div class="waste-stripes px-2.5 py-2.5 text-center truncate" style="width: ' + wastePct + '%;">' +
+                  waste + ' MB WASTED' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        var wastePill = byId('m3InternalWastePill');
+        if (wastePill) wastePill.textContent = 'Total Internal Waste: ' + totalWaste + ' MB';
+      }
+
+      // External Fragmentation + Compaction State
+      var m3Compacted = false;
+      var m3YtLoaded = false;
+
+      function renderExternal() {
+        var map = byId('m3ExtRamMap');
+        var pill = byId('m3ExtFreePill');
+        if (!map) return;
+
+        var rows = [];
+        if (!m3Compacted) {
+          rows = [
+            { cls: 'ed-subtle ink-main', left: '⚙️ OS Kernel', right: 'Reserved' },
+            { cls: 'sem-amber', left: 'Free Hole #1', right: '150 MB (Scattered)' },
+            { cls: 'sem-blue', left: '📷 Instagram', right: '300 MB (Running)' },
+            { cls: 'sem-amber', left: 'Free Hole #2', right: '200 MB (Scattered)' },
+            { cls: 'sem-blue', left: '🌐 Chrome', right: '400 MB (Running)' }
+          ];
+          if (pill) {
+            pill.textContent = 'Total Free RAM: 350 MB (Scattered)';
+            pill.className = 'font-mono text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-lg sem-amber w-fit shrink-0';
+          }
+        } else if (!m3YtLoaded) {
+          rows = [
+            { cls: 'ed-subtle ink-main', left: '⚙️ OS Kernel', right: 'Reserved' },
+            { cls: 'sem-blue', left: '📷 Instagram (Slid Up)', right: '300 MB (Running)' },
+            { cls: 'sem-blue', left: '🌐 Chrome (Slid Up)', right: '400 MB (Running)' },
+            { cls: 'sem-emerald anim-pop', left: '★ Merged Continuous Free Block', right: '350 MB (1 Unbroken Block!)' }
+          ];
+          if (pill) {
+            pill.textContent = 'Total Free RAM: 350 MB (Continuous ✓)';
+            pill.className = 'font-mono text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-lg sem-emerald w-fit shrink-0';
+          }
+        } else {
+          rows = [
+            { cls: 'ed-subtle ink-main', left: '⚙️ OS Kernel', right: 'Reserved' },
+            { cls: 'sem-blue', left: '📷 Instagram', right: '300 MB (Running)' },
+            { cls: 'sem-blue', left: '🌐 Chrome', right: '400 MB (Running)' },
+            { cls: 'sem-emerald anim-pop', left: '▶ YouTube (Loaded Successfully! ✓)', right: '300 MB (Running)' },
+            { cls: 'ed-subtle ink-muted', left: 'Remaining Free Hole', right: '50 MB' }
+          ];
+          if (pill) {
+            pill.textContent = 'Total Free RAM: 50 MB (YouTube Loaded ✓)';
+            pill.className = 'font-mono text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-lg sem-emerald w-fit shrink-0';
+          }
+        }
+
+        map.innerHTML = rows.map(function (r) {
+          return (
+            '<div class="rounded-xl px-4 py-3 flex items-center justify-between font-mono text-xs font-extrabold ' + r.cls + '">' +
+              '<span>' + r.left + '</span>' +
+              '<span>' + r.right + '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function switchM3Tab(tab) {
+        m3Tab = tab;
+        var pInt = byId('m3PanelInternal');
+        var pExt = byId('m3PanelExternal');
+        var bInt = byId('m3TabInternal');
+        var bExt = byId('m3TabExternal');
+        if (tab === 'internal') {
+          pInt.classList.remove('hidden');
+          pExt.classList.add('hidden');
+          bInt.className = 'tap-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition sem-rose';
+          bExt.className = 'tap-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition ink-sub hover:ink-main';
+        } else {
+          pExt.classList.remove('hidden');
+          pInt.classList.add('hidden');
+          bExt.className = 'tap-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition sem-amber';
+          bInt.className = 'tap-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition ink-sub hover:ink-main';
+        }
+      }
+
+      // =========================================================================
+      // MODULE 4: QUICK SELF-CHECK (3 EXAM QUESTIONS)
+      // =========================================================================
+      var QUIZ = [
+        {
+          q: '1. Your phone already has 128 GB of storage — why can\'t the CPU just run Instagram and Spotify directly from storage without RAM?',
+          opts: [
+            'Storage is thousands of times slower than the CPU, so apps would freeze.',
+            'Storage cannot hold app icons.',
+            'RAM is permanent and never erases.'
+          ],
+          ans: 0,
+          why: 'Storage (SSD/Flash) is far too slow for the CPU. RAM bridges the speed gap so the CPU can execute active apps smoothly.'
+        },
+        {
+          q: '2. Free holes in RAM are 250 MB, 100 MB, and 400 MB. For a 220 MB app, which holes do First Fit, Best Fit, and Worst Fit pick?',
+          opts: [
+            'First: 400, Best: 100, Worst: 250',
+            'First: 250, Best: 250, Worst: 400',
+            'First: 100, Best: 250, Worst: 400'
+          ],
+          ans: 1,
+          why: 'First Fit picks 250 MB (first hole ≥ 220), Best Fit picks 250 MB (smallest hole ≥ 220, leaving 30 MB), and Worst Fit picks 400 MB (largest hole).'
+        },
+        {
+          q: '3. If an OS places a 400 MB app inside a fixed 512 MB partition, what type of fragmentation is the remaining 112 MB?',
+          opts: [
+            'External Fragmentation',
+            'Internal Fragmentation',
+            'Virtual Memory Swap'
+          ],
+          ans: 1,
+          why: 'The 112 MB is trapped unused INSIDE an allocated fixed-size partition — that is Internal Fragmentation.'
+        }
+      ];
+
+      var solved = new Set();
+
+      function renderQuiz() {
+        var grid = byId('m4Grid');
+        if (!grid) return;
+        grid.innerHTML = QUIZ.map(function (item, qIdx) {
+          return (
+            '<div class="ed-subtle p-4 flex flex-col justify-between gap-3">' +
+              '<div class="text-sm font-extrabold ink-main leading-snug">' + item.q + '</div>' +
+              '<div class="flex flex-col gap-2">' +
+                item.opts.map(function (opt, oIdx) {
+                  return '<button type="button" data-q="' + qIdx + '" data-o="' + oIdx + '" class="m4-opt tap-btn text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-bold ed-card ink-main hover:opacity-80 transition">' + opt + '</button>';
+                }).join('') +
+              '</div>' +
+              '<div id="m4-fb-' + qIdx + '" class="hidden text-xs sm:text-sm p-2.5 rounded-xl font-semibold leading-snug"></div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      // =========================================================================
+      // INITIALIZATION & EVENT BINDINGS
+      // =========================================================================
+      var initialized = false;
+
+      function init() {
+        if (initialized) return;
+        initialized = true;
+
+        try {
+          // Theme Toggle
+          var themeBtn = byId('themeToggleBtn');
+          if (themeBtn) {
+            themeBtn.addEventListener('click', function () {
+              var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+              document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+              byId('themeIcon').textContent = isDark ? '🌙' : '☀️';
+              byId('themeLabel').textContent = isDark ? 'Charcoal Dark' : 'Warm Paper';
+            });
+          }
+
+          // Module 1: Pyramid & Speed Sim
+          document.querySelectorAll('.m1-layer').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              selectLayer(btn.getAttribute('data-layer'));
+            });
+          });
+          document.querySelectorAll('.m1-sim-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              runSpeedSim(btn.getAttribute('data-sim'));
+            });
+          });
+
+          // Module 2: Fit Strategies
+          byId('m2PresetClass').addEventListener('click', function () {
+            m2PresetKey = 'classEx';
+            m2ActiveFit = null;
+            renderM2();
+          });
+          byId('m2PresetSelf').addEventListener('click', function () {
+            m2PresetKey = 'selfEx';
+            m2ActiveFit = null;
+            renderM2();
+          });
+          document.querySelectorAll('.m2-fit-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              m2ActiveFit = btn.getAttribute('data-fit');
+              renderM2();
+            });
+          });
+          byId('m2ResetBtn').addEventListener('click', function () {
+            m2ActiveFit = null;
+            renderM2();
+          });
+
+          // Module 3: Fragmentation Tabs & Actions
+          byId('m3TabInternal').addEventListener('click', function () { switchM3Tab('internal'); });
+          byId('m3TabExternal').addEventListener('click', function () { switchM3Tab('external'); });
+
+          document.querySelectorAll('.m3-iapp-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              var app = INTERNAL_APPS[btn.getAttribute('data-iapp')];
+              if (!app) return;
+              FIXED_SLOTS[app.slotId].app = app.name;
+              FIXED_SLOTS[app.slotId].used = app.size;
+              renderInternal();
+            });
+          });
+          byId('m3InternalReset').addEventListener('click', function () {
+            FIXED_SLOTS.forEach(function (s) { s.app = null; s.used = 0; });
+            renderInternal();
+          });
+
+          byId('m3TryYtBtn').addEventListener('click', function () {
+            var banner = byId('m3ExtBanner');
+            if (!m3Compacted) {
+              restartAnim(byId('m3ExtRamMap'), 'anim-shake');
+              banner.className = 'sem-rose rounded-xl px-4 py-3.5 text-sm font-bold leading-snug anim-pop';
+              banner.innerHTML = '❌ <strong>FAILED (External Fragmentation)!</strong> Hole #1 (150 MB) is too small and Hole #2 (200 MB) is too small—even though <strong>150 + 200 = 350 MB</strong> is free! Click <strong>Run Compaction</strong> to merge them.';
+            } else {
+              m3YtLoaded = true;
+              renderExternal();
+              banner.className = 'sem-emerald rounded-xl px-4 py-3.5 text-sm font-bold leading-snug anim-pop';
+              banner.innerHTML = '✅ <strong>LOADED!</strong> YouTube (300 MB) fit cleanly into the merged 350 MB continuous block! <em>Note: Compaction takes extra CPU time—which is why modern OSes use <strong>Paging (Day 6)</strong> instead!</em>';
+            }
+          });
+
+          byId('m3CompactBtn').addEventListener('click', function () {
+            m3Compacted = true;
+            m3YtLoaded = false;
+            renderExternal();
+            var banner = byId('m3ExtBanner');
+            banner.className = 'sem-violet rounded-xl px-4 py-3.5 text-sm font-bold leading-snug anim-pop';
+            banner.innerHTML = '🧲 <strong>Compaction Complete!</strong> Instagram and Chrome slid together, merging the two scattered holes into ONE continuous <strong>350 MB</strong> block. Now click <strong>Try Loading YouTube (300 MB)</strong>!';
+          });
+
+          byId('m3ExtResetBtn').addEventListener('click', function () {
+            m3Compacted = false;
+            m3YtLoaded = false;
+            renderExternal();
+            var banner = byId('m3ExtBanner');
+            banner.className = 'ed-subtle px-4 py-3.5 text-sm font-bold leading-snug';
+            banner.innerHTML = 'RAM has <strong>150 MB + 200 MB = 350 MB</strong> free in total. Try loading <strong>YouTube (300 MB)</strong> first, then run <strong>Compaction</strong>!';
+          });
+
+          // Module 4: Delegated Quiz Clicks
+          byId('m4Grid').addEventListener('click', function (e) {
+            var btn = e.target.closest('.m4-opt');
+            if (!btn) return;
+            var q = Number(btn.getAttribute('data-q'));
+            var o = Number(btn.getAttribute('data-o'));
+            var item = QUIZ[q];
+            var fb = byId('m4-fb-' + q);
+            if (!item || !fb) return;
+
+            fb.classList.remove('hidden');
+            if (o === item.ans) {
+              solved.add(q);
+              fb.className = 'text-xs sm:text-sm p-2.5 rounded-xl font-semibold leading-snug sem-emerald anim-pop';
+              fb.innerHTML = '<strong>Correct! ✓</strong> ' + item.why;
+            } else {
+              fb.className = 'text-xs sm:text-sm p-2.5 rounded-xl font-semibold leading-snug sem-rose anim-pop';
+              fb.innerHTML = '<strong>Not quite!</strong> ' + item.why;
+            }
+            byId('m4ScorePill').textContent = solved.size + ' / ' + QUIZ.length + ' Mastered';
+          });
+
+          // Initial renders
+          selectLayer('ram');
+          renderM2();
+          renderInternal();
+          renderExternal();
+          renderQuiz();
+        } catch (err) {
+          showRuntimeError(err && err.message ? err.message : 'Unexpected initialization error.');
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+      if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        setTimeout(init, 0);
+      }
+    })();
+  </script>
+</body>
+</html>

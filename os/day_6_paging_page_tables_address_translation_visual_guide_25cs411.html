@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 6: Paging, Page Tables & Address Translation — Visual Guide (25CS411)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Plus Jakarta Sans & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       EDITORIAL BYTEBYTEGO / WARM PAPER & NEUTRAL CHARCOAL THEME TOKENS
+       Crisp 1.5px borders, high-contrast ink, zero neon glows.
+       ========================================================================= */
+    :root,
+    [data-theme="light"] {
+      --bg-page: #F5F4F0;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F9F8F5;
+      --bg-canvas: #FFFFFF;
+      --dot-color: #D6D3CD;
+      --border-main: #D6D3CD;
+      --border-soft: #E7E5E0;
+      --shadow-card: 0 2px 10px rgba(24, 24, 27, 0.04);
+
+      --text-primary: #18181B;
+      --text-secondary: #52525B;
+      --text-muted: #71717A;
+
+      /* Semantic Paper-Pastel Accents */
+      --blue-fill: #EFF6FF;
+      --blue-stroke: #2563EB;
+      --blue-text: #1D4ED8;
+
+      --violet-fill: #F5F3FF;
+      --violet-stroke: #7C3AED;
+      --violet-text: #6D28D9;
+
+      --emerald-fill: #ECFDF5;
+      --emerald-stroke: #059669;
+      --emerald-text: #047857;
+
+      --amber-fill: #FFFBEB;
+      --amber-stroke: #D97706;
+      --amber-text: #B45309;
+
+      --rose-fill: #FFF1F2;
+      --rose-stroke: #E11D48;
+      --rose-text: #BE123C;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #111113;
+      --bg-card: #18181B;
+      --bg-subtle: #1F1F23;
+      --bg-canvas: #141417;
+      --dot-color: #27272A;
+      --border-main: #27272A;
+      --border-soft: #2E2E32;
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+
+      --text-primary: #F4F4F5;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+
+      /* Neutral Charcoal Muted Tints */
+      --blue-fill: rgba(37, 99, 235, 0.14);
+      --blue-stroke: #3B82F6;
+      --blue-text: #93C5FD;
+
+      --violet-fill: rgba(124, 58, 237, 0.15);
+      --violet-stroke: #8B5CF6;
+      --violet-text: #C4B5FD;
+
+      --emerald-fill: rgba(5, 150, 105, 0.14);
+      --emerald-stroke: #10B981;
+      --emerald-text: #6EE7B7;
+
+      --amber-fill: rgba(217, 119, 6, 0.14);
+      --amber-stroke: #F59E0B;
+      --amber-text: #FCD34D;
+
+      --rose-fill: rgba(225, 29, 72, 0.14);
+      --rose-stroke: #F43F5E;
+      --rose-text: #FDA4AF;
+    }
+
+    html,
+    body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-secondary);
+      font-size: 14px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Editorial Surface Cards */
+    .ed-card {
+      background-color: var(--bg-card);
+      border: 1.5px solid var(--border-main);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .ed-subtle {
+      background-color: var(--bg-subtle);
+      border: 1.5px solid var(--border-main);
+      border-radius: 12px;
+    }
+
+    .dot-canvas {
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--dot-color) 1.15px, transparent 1.15px);
+      background-size: 18px 18px;
+      border: 1.5px solid var(--border-main);
+      border-radius: 14px;
+    }
+
+    .ink-main { color: var(--text-primary); }
+    .ink-sub { color: var(--text-secondary); }
+    .ink-muted { color: var(--text-muted); }
+
+    /* Semantic Paper-Pastel Accents */
+    .sem-blue { background-color: var(--blue-fill); border: 1.5px solid var(--blue-stroke); color: var(--blue-text); }
+    .sem-violet { background-color: var(--violet-fill); border: 1.5px solid var(--violet-stroke); color: var(--violet-text); }
+    .sem-emerald { background-color: var(--emerald-fill); border: 1.5px solid var(--emerald-stroke); color: var(--emerald-text); }
+    .sem-amber { background-color: var(--amber-fill); border: 1.5px solid var(--amber-stroke); color: var(--amber-text); }
+    .sem-rose { background-color: var(--rose-fill); border: 1.5px solid var(--rose-stroke); color: var(--rose-text); }
+
+    /* Minimum 42px tap targets */
+    .tap-btn { min-height: 42px; }
+
+    /* Subtle tactile animations */
+    @keyframes popIn {
+      0% { transform: translateY(-4px) scale(0.97); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .anim-pop { animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes shakeSoft {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-3px); }
+    }
+    .anim-shake { animation: shakeSoft 0.38s ease-in-out; }
+
+    /* Touch-friendly range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+      height: 36px;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 9999px;
+      background: var(--border-main);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 24px;
+      width: 24px;
+      border-radius: 9999px;
+      background: var(--blue-stroke);
+      border: 2px solid var(--bg-card);
+      margin-top: -8px;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 8px;
+      border-radius: 9999px;
+      background: var(--border-main);
+    }
+    input[type="range"]::-moz-range-thumb {
+      height: 24px;
+      width: 24px;
+      border-radius: 9999px;
+      background: var(--blue-stroke);
+      border: 2px solid var(--bg-card);
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-main); border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- ==================== 1. STICKY COMPACT HEADER ==================== -->
+  <header class="sticky top-0 z-40 border-b" style="background-color: var(--bg-card); border-color: var(--border-main);">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="sem-blue font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg shrink-0">25CS411 · DAY 6</span>
+        <span class="ink-main font-extrabold text-sm sm:text-base truncate">Paging, Page Tables &amp; Address Translation</span>
+      </div>
+
+      <!-- Desktop Jump Links -->
+      <nav aria-label="Module Navigation" class="hidden md:flex items-center gap-1">
+        <a href="#mod-1" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">1. Why Paging?</a>
+        <a href="#mod-2" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">2. Page Table</a>
+        <a href="#mod-3" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">3. Address Translator</a>
+        <a href="#mod-4" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">4. Self-Check</a>
+      </nav>
+
+      <!-- Warm Paper / Charcoal Dark Toggle -->
+      <button id="themeToggleBtn" type="button" aria-label="Toggle Dark and Light Mode" class="tap-btn inline-flex items-center justify-center gap-2 min-w-[42px] px-3 py-2 rounded-xl text-xs font-bold border transition shrink-0" style="background-color: var(--bg-subtle); border-color: var(--border-main); color: var(--text-primary);">
+        <span id="themeIcon" aria-hidden="true">🌙</span>
+        <span id="themeLabel" class="hidden sm:inline">Charcoal Dark</span>
+      </button>
+    </div>
+
+    <!-- Mobile Jump Strip -->
+    <nav aria-label="Mobile Navigation" class="flex md:hidden items-center gap-2 px-4 py-2 overflow-x-auto border-t" style="border-color: var(--border-soft);">
+      <a href="#mod-1" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">1. Why Paging?</a>
+      <a href="#mod-2" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">2. Page Table</a>
+      <a href="#mod-3" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">3. Address Translator</a>
+      <a href="#mod-4" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">4. Self-Check</a>
+    </nav>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8 min-w-0">
+
+    <!-- Back Navigation -->
+    <div class="flex items-center justify-between gap-2 -mb-2">
+      <a href="../index.html" class="tap-btn inline-flex items-center gap-1.5 px-3 py-1.5 -ml-2 rounded-xl text-sm font-semibold ink-sub hover:ink-main transition">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"></path>
+        </svg>
+        All Visualizers
+      </a>
+      <span class="font-mono text-xs ink-muted shrink-0">os / day-6</span>
+    </div>
+
+    <!-- ==================== 2. HERO SUMMARY CARD ==================== -->
+    <section class="ed-card p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <div class="space-y-1.5 max-w-2xl">
+        <div class="font-mono text-xs font-bold uppercase tracking-wider ink-muted">Operating System &amp; Administration (25CS411) · CO-01 &amp; CO-02</div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold ink-main tracking-tight">Paging, Page Tables &amp; Address Translation</h1>
+        <p class="text-sm sm:text-base ink-sub leading-relaxed">
+          Paging splits an app into fixed-size <strong style="color: var(--blue-text);">Pages</strong> and RAM into equal-size <strong style="color: var(--emerald-text);">Frames</strong> (<code class="font-mono font-bold ink-main">Page Size = Frame Size</code>) so apps fit into scattered free RAM slots with zero External Fragmentation.
+        </p>
+      </div>
+
+      <!-- Compact 3-Bullet Golden Rules Box -->
+      <div class="ed-subtle p-4 shrink-0 lg:max-w-md w-full space-y-2">
+        <div class="font-mono text-[11px] font-extrabold uppercase tracking-wider ink-muted">3 Golden Rules of Paging</div>
+        <div class="space-y-1.5 text-xs sm:text-sm">
+          <div class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full sem-blue flex items-center justify-center font-mono text-[10px] font-extrabold shrink-0 mt-0.5">1</span>
+            <span class="ink-sub"><strong class="ink-main">Page Size = Frame Size</strong> (every page fits any free frame).</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full sem-violet flex items-center justify-center font-mono text-[10px] font-extrabold shrink-0 mt-0.5">2</span>
+            <span class="ink-sub"><strong class="ink-main">Page Table</strong> = Hotel Reception Directory mapping Pages → Frames.</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full sem-amber flex items-center justify-center font-mono text-[10px] font-extrabold shrink-0 mt-0.5">3</span>
+            <span class="ink-sub"><strong class="ink-main">Offset (d)</strong> never changes during address translation.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. MODULE 1: WHY PAGING? (CONTIGUOUS VS PAGING) ==================== -->
+    <section id="mod-1" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div>
+        <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--rose-text);">Module 01 · Solving External Fragmentation</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Why Paging? Contiguous Allocation vs. Paging</h2>
+        <p class="text-sm ink-sub mt-0.5">RAM has <strong>4 free frames</strong> scattered apart (Frames 1, 3, 5, 6). Try loading <strong>YouTube App (Needs 4 blocks)</strong> both ways.</p>
+      </div>
+
+      <!-- Direct Action Buttons + Reset -->
+      <div class="ed-subtle p-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5">
+        <div class="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
+          <button id="m1TryContigBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition sem-rose active:scale-[0.98]">
+            Try Contiguous Allocation
+          </button>
+          <button id="m1TryPagingBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition sem-emerald active:scale-[0.98]">
+            Try Paging (Split into 4 Pages)
+          </button>
+          <button id="m1ResetBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold ed-card ink-main hover:opacity-80 transition">
+            Reset
+          </button>
+        </div>
+        <span class="font-mono text-xs font-bold ink-muted">Free RAM: 4 / 8 Frames (Not Side-by-Side)</span>
+      </div>
+
+      <!-- Dot-Grid Canvas with 8-Frame Physical RAM Strip -->
+      <div class="dot-canvas p-4 sm:p-5 space-y-4">
+        <!-- Incoming YouTube Preview -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--blue-text);">Incoming App: YouTube App (Needs 4 blocks)</span>
+          <div id="m1YtPreview" class="flex flex-wrap gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- 8-Slot Physical RAM Grid (2 cols on mobile, 4 on sm, 8 on lg) -->
+        <div class="space-y-2">
+          <div class="font-mono text-xs font-extrabold uppercase" style="color: var(--emerald-text);">Physical RAM (Frames 0 to 7)</div>
+          <div id="m1RamGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Callout Banner -->
+      <div id="m1Banner" class="ed-subtle px-4 py-3.5 text-sm font-bold leading-snug">
+        Tap <strong>"Try Contiguous Allocation"</strong> or <strong>"Try Paging"</strong> above to watch how RAM handles scattered free frames.
+      </div>
+
+      <!-- 2-Card Mini Comparison: Page vs. Frame -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="rounded-xl p-3.5 sem-blue space-y-1">
+          <div class="font-mono text-xs font-extrabold uppercase">Page (Logical)</div>
+          <p class="text-xs sm:text-sm font-semibold leading-snug">A fixed-size chunk of the running app (e.g., YouTube Pages 0, 1, 2, 3).</p>
+        </div>
+        <div class="rounded-xl p-3.5 sem-emerald space-y-1">
+          <div class="font-mono text-xs font-extrabold uppercase">Frame (Physical)</div>
+          <p class="text-xs sm:text-sm font-semibold leading-snug">An equal-size physical slot in RAM hardware that holds one Page (Frames 0–7).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. MODULE 2: PAGES VS FRAMES & THE PAGE TABLE ==================== -->
+    <section id="mod-2" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div>
+        <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--violet-text);">Module 02 · The "Hotel Reception" Map</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">The "Hotel Reception" Page Table</h2>
+        <p class="text-sm ink-sub mt-0.5">Click any <strong>Page</strong> (left) or <strong>Page Table row</strong> (middle) to trace its exact <strong>Frame</strong> in Physical RAM (right).</p>
+      </div>
+
+      <!-- 3-Panel Responsive Architecture -->
+      <div class="dot-canvas p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- PANEL A: Logical Memory (Program's View) -->
+        <div class="lg:col-span-4 ed-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--blue-text);">A. Logical Memory</span>
+            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-blue">Program's View</span>
+          </div>
+          <p class="text-xs ink-sub">YouTube thinks its 4 pages sit neatly in order (0, 1, 2, 3).</p>
+          <div id="m2LogicalList" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- PANEL B: Page Table (Lookup Map) -->
+        <div class="lg:col-span-4 ed-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--violet-text);">B. Page Table (MMU)</span>
+            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-violet">Reception Register</span>
+          </div>
+          <p class="text-xs ink-sub">Maps each Page Number (<code class="font-mono font-bold ink-main">p</code>) to its actual Frame (<code class="font-mono font-bold ink-main">f</code>).</p>
+          <div class="rounded-xl overflow-hidden border" style="border-color: var(--border-main);">
+            <div class="grid grid-cols-2 font-mono text-[11px] font-extrabold uppercase px-3 py-2 border-b" style="background-color: var(--bg-subtle); border-color: var(--border-main);">
+              <span style="color: var(--blue-text);">Page (p)</span>
+              <span style="color: var(--emerald-text);">Frame (f)</span>
+            </div>
+            <div id="m2TableRows" class="divide-y" style="border-color: var(--border-soft);">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL C: Physical RAM (Frames 0..7) -->
+        <div class="lg:col-span-4 ed-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--emerald-text);">C. Physical RAM</span>
+            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-emerald">Real Hardware</span>
+          </div>
+          <p class="text-xs ink-sub">Actual RAM slots where YouTube's pages are scattered.</p>
+          <div id="m2RamList" class="grid grid-cols-2 gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Plain-English Callout Underneath -->
+      <div id="m2Callout" class="sem-violet rounded-xl px-4 py-3.5 text-sm font-bold leading-snug anim-pop">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== 5. MODULE 3: LIVE STEP-BY-STEP ADDRESS TRANSLATOR ==================== -->
+    <section id="mod-3" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--emerald-text);">Module 03 · Exam Numerical Dry-Run</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Live Step-by-Step Address Translator</h2>
+          <p class="text-sm ink-sub mt-0.5">Page Size = <strong class="font-mono ink-main">4 Bytes</strong> · Page Table: <code class="font-mono font-bold ink-main">0→3, 1→6, 2→5, 3→1</code>. Pick any Logical Address and step through!</p>
+        </div>
+
+        <span id="m3StepBadge" class="font-mono text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl sem-blue self-start md:self-auto shrink-0">
+          Step 1 / 4
+        </span>
+      </div>
+
+      <!-- Input Presets + Slider + Playback Controls -->
+      <div class="ed-subtle p-4 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <!-- Quick Exam Presets -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-xs font-bold uppercase ink-muted mr-1">Presets:</span>
+            <button type="button" data-la="9" class="m3-preset tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition sem-blue">Exam Example: LA = 9</button>
+            <button type="button" data-la="14" class="m3-preset tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition ed-card ink-main hover:opacity-80">Self-Check: LA = 14</button>
+            <button type="button" data-la="2" class="m3-preset tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition ed-card ink-main hover:opacity-80">LA = 2</button>
+            <button type="button" data-la="5" class="m3-preset tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition ed-card ink-main hover:opacity-80">LA = 5</button>
+          </div>
+
+          <!-- Slider & Stepper (0 to 15) -->
+          <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+            <span class="font-mono text-xs font-bold ink-main shrink-0">LA (0–15):</span>
+            <button id="m3DecBtn" type="button" aria-label="Decrease Logical Address" class="tap-btn w-11 h-11 rounded-xl ed-card font-mono font-extrabold text-base ink-main hover:opacity-80 transition shrink-0">−</button>
+            <input id="m3Slider" type="range" min="0" max="15" value="9" class="flex-1 min-w-[100px] sm:w-36" aria-label="Logical Address Slider" />
+            <button id="m3IncBtn" type="button" aria-label="Increase Logical Address" class="tap-btn w-11 h-11 rounded-xl ed-card font-mono font-extrabold text-base ink-main hover:opacity-80 transition shrink-0">+</button>
+            <span id="m3LaReadout" class="font-mono text-sm font-extrabold px-2.5 py-2 rounded-lg sem-blue w-12 text-center shrink-0">9</span>
+          </div>
+        </div>
+
+        <!-- Playback Buttons -->
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-3 border-t" style="border-color: var(--border-soft);">
+          <button id="m3PrevBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold ed-card ink-main hover:opacity-80 transition">← Prev Step</button>
+          <button id="m3NextBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 transition">Next Step →</button>
+          <button id="m3PlayBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold sem-violet hover:opacity-85 transition">▶ Auto Play</button>
+          <button id="m3ShowAllBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold sem-emerald hover:opacity-85 transition">Show All</button>
+          <button id="m3ResetBtn" type="button" class="col-span-2 sm:col-span-1 tap-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold ed-card ink-sub hover:ink-main transition">Reset</button>
+        </div>
+      </div>
+
+      <!-- Visual 4-Step Pipeline on Dot-Grid Canvas -->
+      <div class="dot-canvas p-4 sm:p-5 space-y-5">
+        <!-- Steps 1, 2, 3 Cards -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+          <!-- STEP 1: CPU Logical Address Split -->
+          <div id="m3Card1" class="ed-card p-4 space-y-3 transition">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--blue-text);">Step 1 · CPU Generates LA</span>
+              <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-blue">Quotient &amp; Remainder</span>
+            </div>
+            <div class="ed-subtle p-3 font-mono text-xs space-y-1.5">
+              <div>Logical Address = <strong id="m3S1La" class="text-sm ink-main">9</strong></div>
+              <div style="color: var(--blue-text);">Page (p) = <span id="m3S1LaA">9</span> ÷ 4 = <strong id="m3S1P" class="text-sm">2</strong> <span class="ink-muted">(Quotient)</span></div>
+              <div style="color: var(--amber-text);">Offset (d) = <span id="m3S1LaB">9</span> % 4 = <strong id="m3S1D" class="text-sm">1</strong> <span class="ink-muted">(Remainder)</span></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 font-mono text-center">
+              <div class="rounded-lg p-2 sem-blue">
+                <div class="text-[10px] font-bold uppercase">Page (p)</div>
+                <div id="m3BoxP" class="text-lg font-extrabold">2</div>
+              </div>
+              <div class="rounded-lg p-2 sem-amber">
+                <div class="text-[10px] font-bold uppercase">Offset (d)</div>
+                <div id="m3BoxD1" class="text-lg font-extrabold">1</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 2: MMU Page Table Lookup -->
+          <div id="m3Card2" class="ed-card p-4 space-y-3 transition">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--violet-text);">Step 2 · Page Table Lookup</span>
+              <button id="m3InfoToggle" type="button" class="font-mono text-[10px] font-bold px-2.5 py-1 rounded-lg sem-amber hover:opacity-85 transition">
+                ℹ MMU &amp; TLB?
+              </button>
+            </div>
+            <div id="m3InfoBox" class="hidden rounded-xl p-2.5 sem-amber text-xs space-y-1 leading-snug anim-pop">
+              <div><strong>MMU:</strong> Hardware Translator Chip inside the CPU that converts Logical → Physical addresses.</div>
+              <div><strong>TLB:</strong> Fast hardware cache that remembers recent Page Table lookups to save time.</div>
+            </div>
+            <div id="m3MiniTable" class="rounded-xl overflow-hidden border font-mono text-xs" style="border-color: var(--border-main);">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- STEP 3: Physical Address Calculation -->
+          <div id="m3Card3" class="ed-card p-4 space-y-3 transition">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--emerald-text);">Step 3 · Build Physical Addr</span>
+              <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-amber">d NEVER changes!</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 font-mono text-center">
+              <div class="rounded-lg p-2 sem-emerald">
+                <div class="text-[10px] font-bold uppercase">Frame (f)</div>
+                <div id="m3BoxF" class="text-lg font-extrabold">5</div>
+              </div>
+              <div class="rounded-lg p-2 sem-amber">
+                <div class="text-[10px] font-bold uppercase">Same Offset (d)</div>
+                <div id="m3BoxD2" class="text-lg font-extrabold">1</div>
+              </div>
+            </div>
+            <div class="ed-subtle p-3 font-mono text-xs space-y-1">
+              <div class="ink-muted">PA = (f × Page Size) + d</div>
+              <div class="ink-main font-bold">PA = (<span id="m3S3F">5</span> × 4) + <span id="m3S3D">1</span> = <span id="m3S3Pa" class="text-base" style="color: var(--emerald-text);">21</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 4: Physical RAM Byte-Level Grid (Frames 0..7, 4 Bytes each) -->
+        <div id="m3Card4" class="ed-card p-4 space-y-3 transition">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--emerald-text);">Step 4 · Physical RAM (Frames 0–7 · 4 Bytes per Frame)</span>
+            <span id="m3TargetPill" class="font-mono text-xs font-extrabold px-3 py-1 rounded-lg ed-subtle ink-muted">
+              Target Byte: Waiting for Step 4
+            </span>
+          </div>
+          <div id="m3ByteGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Plain-English Narration Box -->
+      <div id="m3Narration" class="sem-blue rounded-xl px-4 py-3.5 text-sm font-bold leading-snug">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== 6. MODULE 4: QUICK 3-QUESTION SELF-CHECK QUIZ ==================== -->
+    <section id="mod-4" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--emerald-text);">Module 04 · Exam Check</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Quick 3-Question Self-Check</h2>
+          <p class="text-sm ink-sub mt-0.5">Verify your understanding of Day 6 before moving to Segmentation.</p>
+        </div>
+        <span id="m4ScorePill" class="font-mono text-sm font-extrabold px-4 py-2 rounded-xl sem-blue self-start sm:self-auto shrink-0">
+          0 / 3 Mastered
+        </span>
+      </div>
+
+      <div id="m4Grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // SHARED DATA: CLASS PAGE TABLE (Page Size = 4 Bytes)
+    // =========================================================================
+    const PAGE_SIZE = 4;
+    const PAGE_TABLE = [3, 6, 5, 1]; // Page 0 -> Frame 3, Page 1 -> Frame 6, Page 2 -> Frame 5, Page 3 -> Frame 1
+
+    const BASE_RAM = [
+      { frame: 0, owner: 'OS Kernel', occupied: true },
+      { frame: 1, owner: 'FREE',      occupied: false },
+      { frame: 2, owner: 'Spotify',   occupied: true },
+      { frame: 3, owner: 'FREE',      occupied: false },
+      { frame: 4, owner: 'Instagram', occupied: true },
+      { frame: 5, owner: 'FREE',      occupied: false },
+      { frame: 6, owner: 'FREE',      occupied: false },
+      { frame: 7, owner: 'Chrome',    occupied: true }
+    ];
+
+    // =========================================================================
+    // THEME TOGGLE (WARM PAPER <-> CHARCOAL DARK)
+    // =========================================================================
+    const htmlEl = document.documentElement;
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+      htmlEl.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      document.getElementById('themeIcon').textContent = isDark ? '🌙' : '☀️';
+      document.getElementById('themeLabel').textContent = isDark ? 'Charcoal Dark' : 'Warm Paper';
+    });
+
+    // =========================================================================
+    // MODULE 1: WHY PAGING? (CONTIGUOUS VS PAGING)
+    // =========================================================================
+    let m1Mode = 'contiguous'; // 'contiguous' | 'paging'
+    let m1Timers = [];
+
+    function clearM1Timers() {
+      m1Timers.forEach(t => clearTimeout(t));
+      m1Timers = [];
+    }
+
+    function renderM1(placedPages = []) {
+      // Incoming YouTube preview
+      const ytPrev = document.getElementById('m1YtPreview');
+      if (m1Mode === 'contiguous') {
+        ytPrev.innerHTML = `<div class="sem-blue rounded-lg px-3 py-1.5 font-mono text-xs font-extrabold">YouTube: 1 Unbroken Block (4 Slots)</div>`;
+      } else {
+        ytPrev.innerHTML = [0, 1, 2, 3].map(p => {
+          const isPlaced = placedPages.includes(p);
+          return `<span class="rounded-lg px-2.5 py-1 font-mono text-xs font-extrabold transition ${isPlaced ? 'ed-subtle ink-muted line-through' : 'sem-blue'}">Page ${p}</span>`;
+        }).join('');
+      }
+
+      // Physical RAM Grid (Frames 0..7)
+      const grid = document.getElementById('m1RamGrid');
+      grid.innerHTML = BASE_RAM.map(slot => {
+        // Check if a YouTube page was placed in this frame
+        const ytPageIdx = PAGE_TABLE.indexOf(slot.frame);
+        const hasYt = ytPageIdx !== -1 && placedPages.includes(ytPageIdx);
+
+        if (hasYt) {
+          return `
+            <div class="rounded-xl p-3 sem-emerald text-center space-y-1 anim-pop">
+              <div class="font-mono text-[10px] font-bold uppercase opacity-80">Frame ${slot.frame}</div>
+              <div class="font-mono text-xs font-extrabold">YT Page ${ytPageIdx}</div>
+              <div class="text-[10px] font-bold">Loaded ✓</div>
+            </div>
+          `;
+        }
+        if (slot.occupied) {
+          return `
+            <div class="rounded-xl p-3 ed-subtle text-center space-y-1">
+              <div class="font-mono text-[10px] font-bold uppercase ink-muted">Frame ${slot.frame}</div>
+              <div class="font-mono text-xs font-bold ink-main">${slot.owner}</div>
+              <div class="text-[10px] ink-muted">Occupied</div>
+            </div>
+          `;
+        }
+        return `
+          <div class="rounded-xl p-3 border-2 border-dashed text-center space-y-1" style="border-color: var(--emerald-stroke); background-color: var(--bg-card);">
+            <div class="font-mono text-[10px] font-bold uppercase ink-muted">Frame ${slot.frame}</div>
+            <div class="font-mono text-xs font-extrabold" style="color: var(--emerald-text);">FREE</div>
+            <div class="text-[10px] ink-muted">1 Slot</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function resetM1() {
+      clearM1Timers();
+      m1Mode = 'contiguous';
+      renderM1([]);
+      const banner = document.getElementById('m1Banner');
+      banner.className = 'ed-subtle px-4 py-3.5 text-sm font-bold leading-snug';
+      banner.innerHTML = 'Tap <strong>"Try Contiguous Allocation"</strong> or <strong>"Try Paging"</strong> above to watch how RAM handles scattered free frames.';
+    }
+
+    document.getElementById('m1TryContigBtn').addEventListener('click', () => {
+      clearM1Timers();
+      m1Mode = 'contiguous';
+      renderM1([]);
+
+      const grid = document.getElementById('m1RamGrid');
+      grid.classList.remove('anim-shake');
+      void grid.offsetWidth;
+      grid.classList.add('anim-shake');
+
+      const banner = document.getElementById('m1Banner');
+      banner.className = 'rounded-xl px-4 py-3.5 text-sm font-bold leading-snug sem-rose anim-pop';
+      banner.innerHTML = '❌ <strong>FAILED (External Fragmentation)!</strong> RAM has 4 free frames total (Frames 1, 3, 5, 6), but they are <em>not side-by-side</em>—so Contiguous Allocation cannot load YouTube.';
+    });
+
+    document.getElementById('m1TryPagingBtn').addEventListener('click', () => {
+      clearM1Timers();
+      m1Mode = 'paging';
+      renderM1([]);
+
+      const banner = document.getElementById('m1Banner');
+      banner.className = 'rounded-xl px-4 py-3.5 text-sm font-bold leading-snug sem-blue anim-pop';
+      banner.innerHTML = '⏳ Splitting YouTube into 4 equal Pages and placing each Page into any free RAM Frame...';
+
+      const placed = [];
+      [0, 1, 2, 3].forEach((pageNum, idx) => {
+        const timer = setTimeout(() => {
+          placed.push(pageNum);
+          renderM1([...placed]);
+          if (idx === 3) {
+            banner.className = 'rounded-xl px-4 py-3.5 text-sm font-bold leading-snug sem-emerald anim-pop';
+            banner.innerHTML = '✅ <strong>LOADED WITH PAGING!</strong> YouTube\'s 4 Pages fit cleanly into scattered Frames 3, 6, 5, and 1 — <strong>Zero External Fragmentation!</strong>';
+          }
+        }, (idx + 1) * 320);
+        m1Timers.push(timer);
+      });
+    });
+
+    document.getElementById('m1ResetBtn').addEventListener('click', resetM1);
+
+    // =========================================================================
+    // MODULE 2: THE "HOTEL RECEPTION" PAGE TABLE
+    // =========================================================================
+    let m2SelectedPage = 2; // Default to Page 2 -> Frame 5 (matches Exam Example)
+
+    function renderM2(selectedPage) {
+      m2SelectedPage = selectedPage;
+      const mappedFrame = PAGE_TABLE[selectedPage];
+
+      // Panel A: Logical Memory (Pages 0..3)
+      const logicalList = document.getElementById('m2LogicalList');
+      logicalList.innerHTML = PAGE_TABLE.map((frameNum, pageNum) => {
+        const isSel = pageNum === selectedPage;
+        return `
+          <button type="button" data-m2-page="${pageNum}" class="m2-page-trigger tap-btn w-full rounded-xl px-3.5 py-2.5 flex items-center justify-between font-mono text-xs transition ${isSel ? 'sem-blue font-extrabold anim-pop' : 'ed-subtle ink-main font-bold hover:opacity-80'}">
+            <span>Page ${pageNum} (Bytes ${pageNum * PAGE_SIZE}–${pageNum * PAGE_SIZE + PAGE_SIZE - 1})</span>
+            <span>${isSel ? 'Selected →' : 'Inspect'}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Panel B: Page Table Rows (clickable too)
+      const tableRows = document.getElementById('m2TableRows');
+      tableRows.innerHTML = PAGE_TABLE.map((frameNum, pageNum) => {
+        const isSel = pageNum === selectedPage;
+        return `
+          <button type="button" data-m2-page="${pageNum}" class="m2-page-trigger w-full grid grid-cols-2 text-left font-mono text-xs px-3 py-2.5 transition ${isSel ? 'sem-violet font-extrabold' : 'ink-main hover:opacity-80'}">
+            <span>Page ${pageNum}</span>
+            <span>→ Frame ${frameNum}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Panel C: Physical RAM (Frames 0..7)
+      const ramList = document.getElementById('m2RamList');
+      ramList.innerHTML = BASE_RAM.map(slot => {
+        const ytPage = PAGE_TABLE.indexOf(slot.frame);
+        const isTarget = slot.frame === mappedFrame;
+        if (isTarget) {
+          return `
+            <div class="rounded-xl p-2.5 sem-emerald font-mono text-xs anim-pop">
+              <div class="text-[10px] font-bold uppercase opacity-80">Frame ${slot.frame}</div>
+              <div class="font-extrabold">YT Page ${ytPage} ★</div>
+            </div>
+          `;
+        }
+        if (ytPage !== -1) {
+          return `
+            <div class="rounded-xl p-2.5 ed-subtle font-mono text-xs">
+              <div class="text-[10px] font-bold uppercase ink-muted">Frame ${slot.frame}</div>
+              <div class="font-bold ink-main">YT Page ${ytPage}</div>
+            </div>
+          `;
+        }
+        return `
+          <div class="rounded-xl p-2.5 ed-subtle font-mono text-xs opacity-65">
+            <div class="text-[10px] font-bold uppercase ink-muted">Frame ${slot.frame}</div>
+            <div class="ink-muted">${slot.owner}</div>
+          </div>
+        `;
+      }).join('');
+
+      // Plain-English Callout
+      const callout = document.getElementById('m2Callout');
+      callout.classList.remove('anim-pop');
+      void callout.offsetWidth;
+      callout.classList.add('anim-pop');
+      callout.innerHTML = `🏨 <strong>Hotel Reception Lookup:</strong> Program asks for <strong>Page ${selectedPage}</strong> → Page Table replies <strong>"Page ${selectedPage} is in Room (Frame) ${mappedFrame}"</strong> → Hardware jumps directly to <strong>Frame ${mappedFrame}</strong> in Physical RAM!`;
+
+      // Bind clicks on both Logical Pages and Page Table rows
+      document.querySelectorAll('.m2-page-trigger').forEach(el => {
+        el.addEventListener('click', () => renderM2(Number(el.dataset.m2Page)));
+      });
+    }
+
+    // =========================================================================
+    // MODULE 3: LIVE STEP-BY-STEP ADDRESS TRANSLATOR
+    // =========================================================================
+    let m3LogicalAddr = 9;
+    let m3Step = 1; // 1..4
+    let m3AutoTimer = null;
+
+    function stopM3Auto() {
+      if (m3AutoTimer) {
+        clearInterval(m3AutoTimer);
+        m3AutoTimer = null;
+      }
+      document.getElementById('m3PlayBtn').textContent = '▶ Auto Play';
+    }
+
+    function updateM3PresetsUI() {
+      document.querySelectorAll('.m3-preset').forEach(btn => {
+        const isMatch = Number(btn.dataset.la) === m3LogicalAddr;
+        btn.className = `m3-preset tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition ${isMatch ? 'sem-blue' : 'ed-card ink-main hover:opacity-80'}`;
+      });
+    }
+
+    function renderM3() {
+      const la = m3LogicalAddr;
+      const p = Math.floor(la / PAGE_SIZE);
+      const d = la % PAGE_SIZE;
+      const f = PAGE_TABLE[p];
+      const pa = (f * PAGE_SIZE) + d;
+
+      // Sync controls
+      document.getElementById('m3Slider').value = String(la);
+      document.getElementById('m3LaReadout').textContent = String(la);
+      document.getElementById('m3StepBadge').textContent = `Step ${m3Step} / 4`;
+      updateM3PresetsUI();
+
+      // Step 1 values
+      document.getElementById('m3S1La').textContent = String(la);
+      document.getElementById('m3S1LaA').textContent = String(la);
+      document.getElementById('m3S1LaB').textContent = String(la);
+      document.getElementById('m3S1P').textContent = String(p);
+      document.getElementById('m3S1D').textContent = String(d);
+      document.getElementById('m3BoxP').textContent = String(p);
+      document.getElementById('m3BoxD1').textContent = String(d);
+
+      // Step 2 Mini Page Table
+      document.getElementById('m3MiniTable').innerHTML = `
+        <div class="grid grid-cols-2 px-3 py-1.5 font-extrabold border-b" style="background-color: var(--bg-subtle); border-color: var(--border-main);">
+          <span style="color: var(--blue-text);">Page (p)</span>
+          <span style="color: var(--emerald-text);">Frame (f)</span>
+        </div>
+        ${PAGE_TABLE.map((frameNum, pageNum) => {
+          const highlight = m3Step >= 2 && pageNum === p;
+          return `
+            <div class="grid grid-cols-2 px-3 py-1.5 border-t ${highlight ? 'sem-violet font-extrabold' : 'ink-sub'}" style="border-color: var(--border-soft);">
+              <span>Page ${pageNum}</span>
+              <span>${highlight ? `→ Frame ${frameNum} ★` : `Frame ${frameNum}`}</span>
+            </div>
+          `;
+        }).join('')}
+      `;
+
+      // Step 3 values
+      document.getElementById('m3BoxF').textContent = m3Step >= 3 ? String(f) : '?';
+      document.getElementById('m3BoxD2').textContent = m3Step >= 3 ? String(d) : '?';
+      document.getElementById('m3S3F').textContent = m3Step >= 3 ? String(f) : '?';
+      document.getElementById('m3S3D').textContent = m3Step >= 3 ? String(d) : '?';
+      document.getElementById('m3S3Pa').textContent = m3Step >= 3 ? String(pa) : '?';
+
+      // Step 4 Physical RAM Byte-Level Grid (Frames 0..7, 4 bytes each)
+      const targetPill = document.getElementById('m3TargetPill');
+      if (m3Step >= 4) {
+        targetPill.textContent = `Target Byte Found: PA = ${pa} (Frame ${f}, Offset ${d})`;
+        targetPill.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-lg sem-emerald anim-pop';
+      } else {
+        targetPill.textContent = 'Target Byte: Waiting for Step 4';
+        targetPill.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-lg ed-subtle ink-muted';
+      }
+
+      document.getElementById('m3ByteGrid').innerHTML = BASE_RAM.map(slot => {
+        const ytPage = PAGE_TABLE.indexOf(slot.frame);
+        const isTargetFrame = m3Step >= 4 && slot.frame === f;
+        const startByte = slot.frame * PAGE_SIZE;
+
+        return `
+          <div class="rounded-xl p-2.5 border transition ${isTargetFrame ? 'sem-emerald' : 'ed-subtle'}" style="${isTargetFrame ? '' : 'border-color: var(--border-main);'}">
+            <div class="flex items-center justify-between font-mono text-[10px] font-extrabold mb-1.5">
+              <span>Frame ${slot.frame}</span>
+              <span class="${isTargetFrame ? '' : 'ink-muted'}">${ytPage !== -1 ? `YT Page ${ytPage}` : slot.owner}</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1 font-mono text-[10px] text-center">
+              ${[0, 1, 2, 3].map(off => {
+                const byteAddr = startByte + off;
+                const isExactByte = isTargetFrame && off === d;
+                return `
+                  <div class="rounded-md py-1.5 ${isExactByte ? 'bg-emerald-600 text-white font-extrabold anim-pop' : 'ed-card ink-muted'}">
+                    <div>${byteAddr}</div>
+                    <div class="text-[8px] opacity-75">d=${off}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Visual emphasis on active step card
+      [1, 2, 3, 4].forEach(num => {
+        const card = document.getElementById(`m3Card${num}`);
+        card.style.opacity = num <= m3Step ? '1' : '0.45';
+      });
+
+      // Narration per step
+      const narr = document.getElementById('m3Narration');
+      const narrations = {
+        1: {
+          cls: 'sem-blue',
+          text: `Step 1 (CPU): Logical Address ${la} ÷ Page Size 4 gives Quotient p = ${p} (Page ${p}) and Remainder d = ${d} (Offset ${d}).`
+        },
+        2: {
+          cls: 'sem-violet',
+          text: `Step 2 (MMU Lookup): The MMU checks Row ${p} in the Page Table and finds Page ${p} is stored in Frame ${f}.`
+        },
+        3: {
+          cls: 'sem-amber',
+          text: `Step 3 (Build PA): Replace Page ${p} with Frame ${f} and keep the exact same Offset d = ${d} → PA = (${f} × 4) + ${d} = ${pa}.`
+        },
+        4: {
+          cls: 'sem-emerald',
+          text: `Step 4 (Access RAM): Hardware jumps straight to Physical Address ${pa} (Frame ${f}, byte offset ${d}) and reads the exact byte!`
+        }
+      };
+      narr.className = `rounded-xl px-4 py-3.5 text-sm font-bold leading-snug ${narrations[m3Step].cls}`;
+      narr.textContent = narrations[m3Step].text;
+    }
+
+    function setM3LogicalAddr(val) {
+      stopM3Auto();
+      m3LogicalAddr = Math.max(0, Math.min(15, val));
+      m3Step = 1;
+      renderM3();
+    }
+
+    document.querySelectorAll('.m3-preset').forEach(btn => {
+      btn.addEventListener('click', () => setM3LogicalAddr(Number(btn.dataset.la)));
+    });
+    document.getElementById('m3Slider').addEventListener('input', (e) => setM3LogicalAddr(Number(e.target.value)));
+    document.getElementById('m3DecBtn').addEventListener('click', () => setM3LogicalAddr(m3LogicalAddr - 1));
+    document.getElementById('m3IncBtn').addEventListener('click', () => setM3LogicalAddr(m3LogicalAddr + 1));
+
+    document.getElementById('m3PrevBtn').addEventListener('click', () => {
+      stopM3Auto();
+      if (m3Step > 1) { m3Step--; renderM3(); }
+    });
+    document.getElementById('m3NextBtn').addEventListener('click', () => {
+      stopM3Auto();
+      if (m3Step < 4) { m3Step++; renderM3(); }
+    });
+    document.getElementById('m3ShowAllBtn').addEventListener('click', () => {
+      stopM3Auto();
+      m3Step = 4;
+      renderM3();
+    });
+    document.getElementById('m3ResetBtn').addEventListener('click', () => {
+      stopM3Auto();
+      m3Step = 1;
+      renderM3();
+    });
+    document.getElementById('m3PlayBtn').addEventListener('click', () => {
+      if (m3AutoTimer) {
+        stopM3Auto();
+        return;
+      }
+      if (m3Step >= 4) m3Step = 1;
+      document.getElementById('m3PlayBtn').textContent = '⏸ Pause';
+      renderM3();
+      m3AutoTimer = setInterval(() => {
+        if (m3Step < 4) {
+          m3Step++;
+          renderM3();
+        } else {
+          stopM3Auto();
+        }
+      }, 1250);
+    });
+
+    // MMU & TLB info toggle
+    document.getElementById('m3InfoToggle').addEventListener('click', () => {
+      document.getElementById('m3InfoBox').classList.toggle('hidden');
+    });
+
+    // =========================================================================
+    // MODULE 4: QUICK 3-QUESTION SELF-CHECK QUIZ
+    // =========================================================================
+    const M4_QUESTIONS = [
+      {
+        q: '1. Using our Page Table (0→3, 1→6, 2→5, 3→1) and Page Size = 4 Bytes, what is the Physical Address for Logical Address = 14?',
+        opts: ['PA = 6', 'PA = 14', 'PA = 22'],
+        ans: 0,
+        why: '14 ÷ 4 gives Page p = 3 and Offset d = 2. Page 3 maps to Frame 1 → PA = (1 × 4) + 2 = 6!'
+      },
+      {
+        q: '2. Which type of fragmentation does Paging completely eliminate?',
+        opts: ['Internal Fragmentation', 'External Fragmentation', 'Both Internal & External'],
+        ans: 1,
+        why: 'Paging eliminates External Fragmentation because any free frame can hold any page. Only a small amount of Internal Fragmentation may remain in the last page.'
+      },
+      {
+        q: '3. During Logical → Physical address translation, what happens to the Offset (d)?',
+        opts: ['It doubles', 'It changes to Frame Number', 'It stays exactly the same'],
+        ans: 2,
+        why: 'Only the Page Number (p) changes into Frame Number (f). The Offset (d) is the exact position inside the page/frame, so it never changes.'
+      }
+    ];
+
+    const m4Solved = new Set();
+
+    function renderM4Quiz() {
+      const grid = document.getElementById('m4Grid');
+      grid.innerHTML = M4_QUESTIONS.map((item, qIdx) => `
+        <div class="ed-subtle p-4 flex flex-col justify-between gap-3">
+          <div class="text-sm font-extrabold ink-main leading-snug">${item.q}</div>
+          <div class="flex flex-col gap-2">
+            ${item.opts.map((opt, oIdx) => `
+              <button type="button" data-q="${qIdx}" data-o="${oIdx}" class="m4-opt tap-btn text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-bold ed-card ink-main hover:opacity-80 transition">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+          <div id="m4-fb-${qIdx}" class="hidden text-xs sm:text-sm p-2.5 rounded-xl font-semibold leading-snug"></div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('.m4-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const q = Number(btn.dataset.q);
+          const o = Number(btn.dataset.o);
+          const item = M4_QUESTIONS[q];
+          const fb = document.getElementById(`m4-fb-${q}`);
+          fb.classList.remove('hidden');
+
+          if (o === item.ans) {
+            m4Solved.add(q);
+            fb.className = 'text-xs sm:text-sm p-2.5 rounded-xl font-semibold leading-snug sem-emerald anim-pop';
+            fb.innerHTML = `<strong>Correct! ✓</strong> ${item.why}`;
+          } else {
+            fb.className = 'text-xs sm:text-sm p-2.5 rounded-xl font-semibold leading-snug sem-rose anim-pop';
+            fb.innerHTML = `<strong>Not quite — Answer: ${item.opts[item.ans]}.</strong> ${item.why}`;
+          }
+          document.getElementById('m4ScorePill').textContent = `${m4Solved.size} / ${M4_QUESTIONS.length} Mastered`;
+        });
+      });
+    }
+
+    // =========================================================================
+    // INITIALIZE ALL MODULES ON WINDOW LOAD
+    // =========================================================================
+    window.onload = function () {
+      resetM1();
+      renderM2(2);
+      renderM3();
+      renderM4Quiz();
+    };
+  </script>
+</body>
+</html>
