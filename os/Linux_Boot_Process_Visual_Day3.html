@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Linux Boot Process (25CS41I) — Interactive Visual Guide</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-alt: #f1f5f9;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+    --term-bg: #0f172a;
+    --term-text: #e2e8f0;
+    --term-green: #4ade80;
+    --term-amber: #fbbf24;
+    --term-red: #f87171;
+    --term-cyan: #38bdf8;
+    --s1: #2563eb; --s1-bg: #eff6ff;
+    --s2: #ea580c; --s2-bg: #fff7ed;
+    --s3: #16a34a; --s3-bg: #f0fdf4;
+    --s4: #7c3aed; --s4-bg: #f5f3ff;
+    --s5: #4f46e5; --s5-bg: #eef2ff;
+    --s6: #0d9488; --s6-bg: #f0fdfa;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    --radius: 14px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-alt: #1e293b;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #334155;
+    --term-bg: #020617;
+    --s1-bg: #172554;
+    --s2-bg: #431407;
+    --s3-bg: #052e16;
+    --s4-bg: #2e1065;
+    --s5-bg: #1e1b4b;
+    --s6-bg: #042f2e;
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding-bottom: 60px;
+    transition: background 0.25s, color 0.25s;
+  }
+
+  .container { max-width: 1080px; margin: 0 auto; padding: 16px; }
+
+  /* Header */
+  header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+  .badge {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    padding: 3px 9px; border-radius: 999px; background: var(--s1-bg); color: var(--s1);
+    border: 1px solid color-mix(in srgb, var(--s1) 30%, transparent);
+  }
+  .badge.alt { background: var(--s4-bg); color: var(--s4); border-color: color-mix(in srgb, var(--s4) 30%, transparent); }
+  h1 { font-size: clamp(1.25rem, 3vw, 1.75rem); font-weight: 800; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 2px; }
+
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.12s, background 0.2s, border-color 0.2s;
+  }
+  .btn:hover { border-color: var(--s1); }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary { background: var(--s1); color: #fff; border-color: var(--s1); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.danger { background: #dc2626; color: #fff; border-color: #dc2626; }
+  .btn.success { background: #16a34a; color: #fff; border-color: #16a34a; }
+
+  /* Memory trick banner */
+  .mnemonic-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow);
+  }
+  .mnemonic-header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .mnemonic-title { font-weight: 700; font-size: 0.95rem; }
+  .mnemonic-title span { color: var(--s1); }
+
+  /* 6-Stage Stepper */
+  .pipeline {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 780px) {
+    .pipeline { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 440px) {
+    .pipeline { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .step-card {
+    background: var(--surface-alt);
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .step-card:hover { transform: translateY(-2px); border-color: var(--border); }
+  .step-num {
+    width: 28px; height: 28px; border-radius: 50%; margin: 0 auto 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.85rem; color: #fff;
+  }
+  .step-letter { font-size: 0.72rem; font-weight: 800; opacity: 0.8; letter-spacing: 0.5px; }
+  .step-name { font-size: 0.82rem; font-weight: 700; margin-top: 2px; }
+
+  .step-card[data-step="1"] .step-num { background: var(--s1); }
+  .step-card[data-step="2"] .step-num { background: var(--s2); }
+  .step-card[data-step="3"] .step-num { background: var(--s3); }
+  .step-card[data-step="4"] .step-num { background: var(--s4); }
+  .step-card[data-step="5"] .step-num { background: var(--s5); }
+  .step-card[data-step="6"] .step-num { background: var(--s6); }
+
+  .step-card.active[data-step="1"] { background: var(--s1-bg); border-color: var(--s1); }
+  .step-card.active[data-step="2"] { background: var(--s2-bg); border-color: var(--s2); }
+  .step-card.active[data-step="3"] { background: var(--s3-bg); border-color: var(--s3); }
+  .step-card.active[data-step="4"] { background: var(--s4-bg); border-color: var(--s4); }
+  .step-card.active[data-step="5"] { background: var(--s5-bg); border-color: var(--s5); }
+  .step-card.active[data-step="6"] { background: var(--s6-bg); border-color: var(--s6); }
+
+  /* Main Interactive Stage Area */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  @media (max-width: 820px) {
+    .stage-grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 { font-size: 1.15rem; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .card h3 { font-size: 0.98rem; margin: 12px 0 6px; }
+
+  .analogy-box {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 11px 13px; border-radius: 10px;
+    background: var(--surface-alt); border-left: 4px solid var(--s2);
+    margin: 12px 0; font-size: 0.9rem;
+  }
+  .analogy-icon { font-size: 1.3rem; line-height: 1.2; }
+
+  /* Visual Hardware / RAM + Terminal panel */
+  .ram-wrap { margin-bottom: 14px; }
+  .ram-label { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; margin-bottom: 5px; }
+  .ram-track {
+    height: 16px; background: var(--surface-alt); border-radius: 999px;
+    overflow: hidden; border: 1px solid var(--border); display: flex;
+  }
+  .ram-seg { height: 100%; transition: width 0.45s ease; }
+
+  .terminal {
+    background: var(--term-bg);
+    color: var(--term-text);
+    border-radius: 12px;
+    overflow: hidden;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.8rem;
+    border: 1px solid #334155;
+  }
+  .term-bar {
+    background: #1e293b;
+    padding: 7px 12px;
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.75rem; color: #94a3b8;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .dot.r { background: #ef4444; } .dot.y { background: #eab308; } .dot.g { background: #22c55e; }
+  .term-body {
+    padding: 12px 14px;
+    min-height: 210px;
+    max-height: 280px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .t-green { color: var(--term-green); }
+  .t-amber { color: var(--term-amber); }
+  .t-red { color: var(--term-red); }
+  .t-cyan { color: var(--term-cyan); }
+  .t-dim { color: #64748b; }
+
+  /* Pill Toggles inside stage */
+  .toggle-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .pill {
+    padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+    border: 1px solid var(--border); background: var(--surface-alt); color: var(--text);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .pill.active { background: var(--s1); color: #fff; border-color: var(--s1); }
+
+  .mini-table {
+    width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 8px;
+  }
+  .mini-table th, .mini-table td {
+    border: 1px solid var(--border); padding: 7px 9px; text-align: left;
+  }
+  .mini-table th { background: var(--surface-alt); font-weight: 700; }
+
+  .code-block {
+    background: var(--term-bg); color: #e2e8f0; padding: 10px 12px; border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8rem; overflow-x: auto; margin: 8px 0; line-height: 1.45;
+  }
+
+  /* Race widget (SysV vs systemd) */
+  .race-box {
+    background: var(--surface-alt); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px; margin-top: 10px;
+  }
+  .race-row { margin: 8px 0; }
+  .race-label { font-size: 0.8rem; font-weight: 700; margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .lanes { display: flex; gap: 4px; }
+  .lane-bar {
+    flex: 1; height: 22px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; overflow: hidden; position: relative;
+  }
+  .lane-fill {
+    height: 100%; width: 0%; transition: width 0.25s linear;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.68rem; font-weight: 700; color: #fff;
+  }
+
+  /* Section Tabs */
+  .section-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tab-btn {
+    padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface-alt); color: var(--text); font-weight: 700; font-size: 0.86rem;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: var(--s4); color: #fff; border-color: var(--s4); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Quiz */
+  .quiz-item {
+    border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    background: var(--surface-alt);
+  }
+  .quiz-q { font-weight: 700; font-size: 0.94rem; margin-bottom: 10px; }
+  .quiz-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+  .q-opt {
+    padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); text-align: left;
+    font-size: 0.84rem; font-weight: 600; cursor: pointer;
+  }
+  .q-opt.correct { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .q-opt.wrong { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+  [data-theme="dark"] .q-opt.correct { background: #14532d; color: #dcfce7; }
+  [data-theme="dark"] .q-opt.wrong { background: #7f1d1d; color: #fee2e2; }
+  .q-fb { font-size: 0.82rem; margin-top: 8px; font-weight: 600; }
+
+  .stage-nav {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);
+  }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .cmd-chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface-alt); color: var(--text);
+    cursor: pointer; font-weight: 700;
+  }
+  .cmd-chip.active { background: var(--s6); color: #fff; border-color: var(--s6); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div>
+      <div class="badge-row">
+        <span class="badge">25CS41I • Linux Administration</span>
+        <span class="badge alt">Week 1 • Day 3 Visual Lab</span>
+      </div>
+      <h1>The Linux Boot Process, <code>systemd</code> &amp; Boot Logs</h1>
+      <p class="subtitle">Interactive 6-Stage Pipeline — Tap any stage to see what happens inside RAM &amp; the Terminal</p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn primary" id="autoPlayBtn">▶ Auto-Boot Demo</button>
+      <button class="btn" id="themeBtn">🌙 Dark Mode</button>
+    </div>
+  </header>
+
+  <!-- 6-STAGE PIPELINE STEPPER -->
+  <section class="mnemonic-bar">
+    <div class="mnemonic-header">
+      <div class="mnemonic-title">🧠 10-Second Exam Memory Trick: <span>P — B — K — S — T — L</span></div>
+      <div style="font-size:0.8rem; color:var(--muted);">Tap any box below to inspect that stage</div>
+    </div>
+    <div class="pipeline" id="pipeline">
+      <div class="step-card active" data-step="1">
+        <div class="step-num">1</div>
+        <div class="step-letter">P — POWER</div>
+        <div class="step-name">Firmware (BIOS/UEFI)</div>
+      </div>
+      <div class="step-card" data-step="2">
+        <div class="step-num">2</div>
+        <div class="step-letter">B — BOOTLOADER</div>
+        <div class="step-name">GRUB 2 / systemd-boot</div>
+      </div>
+      <div class="step-card" data-step="3">
+        <div class="step-num">3</div>
+        <div class="step-letter">K — KERNEL</div>
+        <div class="step-name">Kernel &amp; initramfs</div>
+      </div>
+      <div class="step-card" data-step="4">
+        <div class="step-num">4</div>
+        <div class="step-letter">S — SYSTEMD</div>
+        <div class="step-name">systemd (PID 1)</div>
+      </div>
+      <div class="step-card" data-step="5">
+        <div class="step-num">5</div>
+        <div class="step-letter">T — TARGETS</div>
+        <div class="step-name">CLI / GUI State</div>
+      </div>
+      <div class="step-card" data-step="6">
+        <div class="step-num">6</div>
+        <div class="step-letter">L — LOGIN</div>
+        <div class="step-name">User Session</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN INTERACTIVE STAGE VIEWER -->
+  <section class="stage-grid">
+    <!-- Left: Concept & Interactive Comparisons -->
+    <div class="card" id="stageInfoCard">
+      <div id="stageContent"></div>
+      <div class="stage-nav">
+        <button class="btn" id="prevBtn">← Previous Stage</button>
+        <span id="stepCounter" style="font-size:0.84rem; font-weight:700; color:var(--muted);">Stage 1 of 6</span>
+        <button class="btn primary" id="nextBtn">Next Stage →</button>
+      </div>
+    </div>
+
+    <!-- Right: Inside the Computer (RAM + Live Boot Screen) -->
+    <div class="card">
+      <h2>🖥️ Inside the Machine (Live View)</h2>
+      <div class="ram-wrap">
+        <div class="ram-label">
+          <span>RAM Status</span>
+          <span id="ramStatusText">0% — Empty (Power Just Pressed)</span>
+        </div>
+        <div class="ram-track">
+          <div class="ram-seg" id="ramFw" style="width:0%; background:var(--s1);" title="Firmware"></div>
+          <div class="ram-seg" id="ramBoot" style="width:0%; background:var(--s2);" title="Bootloader"></div>
+          <div class="ram-seg" id="ramKern" style="width:0%; background:var(--s3);" title="Kernel + initramfs"></div>
+          <div class="ram-seg" id="ramSysd" style="width:0%; background:var(--s4);" title="systemd + Services"></div>
+          <div class="ram-seg" id="ramUser" style="width:0%; background:var(--s6);" title="User Session"></div>
+        </div>
+      </div>
+
+      <div class="terminal">
+        <div class="term-bar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span style="margin-left:6px;" id="termTitle">motherboard-firmware — POST</span>
+        </div>
+        <div class="term-body" id="termBody"></div>
+      </div>
+
+      <div style="margin-top:12px; font-size:0.82rem; color:var(--muted); background:var(--surface-alt); padding:10px 12px; border-radius:10px;">
+        <strong>💡 Why is it called "Booting"?</strong> From <em>"pulling oneself up by the bootstraps"</em> — starting a full OS from completely empty RAM like a relay race!
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE TOOLS: SYSTEMCTL + LOGS + TROUBLESHOOTING -->
+  <section class="card" style="margin-bottom:20px;">
+    <h2>🛠️ Hands-On Explorer: <code>systemctl</code>, Boot Logs &amp; Emergency Recovery</h2>
+    <div class="section-tabs" id="toolTabs">
+      <button class="tab-btn active" data-tab="systemctl">⚡ 5 Essential systemctl Commands</button>
+      <button class="tab-btn" data-tab="logs">📹 Boot Logs (CCTV)</button>
+      <button class="tab-btn" data-tab="rescue">🚨 Fix Mount Failure (CIE-1 Q1a)</button>
+      <button class="tab-btn" data-tab="grub">🔧 Fix Broken GRUB</button>
+    </div>
+
+    <!-- Tab 1: systemctl -->
+    <div class="tab-panel active" id="tab-systemctl">
+      <p style="font-size:0.88rem; color:var(--muted); margin-bottom:8px;">Tap any command below to see what it does and its realistic terminal output:</p>
+      <div class="chip-row" id="systemctlChips">
+        <button class="cmd-chip active" data-cmd="status">systemctl status sshd</button>
+        <button class="cmd-chip" data-cmd="restart">sudo systemctl restart nginx</button>
+        <button class="cmd-chip" data-cmd="enable">sudo systemctl enable nginx</button>
+        <button class="cmd-chip" data-cmd="default">systemctl get-default</button>
+        <button class="cmd-chip" data-cmd="blame">systemd-analyze blame</button>
+      </div>
+      <div id="sysCmdDesc" style="font-size:0.88rem; margin:8px 0; font-weight:600;"></div>
+      <div class="terminal">
+        <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:6px;">student@ubuntu-server:~</span></div>
+        <div class="term-body" id="sysCmdOut" style="min-height:130px;"></div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Logs -->
+    <div class="tab-panel" id="tab-logs">
+      <p style="font-size:0.88rem; color:var(--muted); margin-bottom:8px;">Every stage of boot writes time-stamped clues. Tap a log tool to inspect it:</p>
+      <div class="chip-row" id="logChips">
+        <button class="cmd-chip active" data-log="dmesg">dmesg</button>
+        <button class="cmd-chip" data-log="jctl-b">journalctl -b</button>
+        <button class="cmd-chip" data-log="jctl-xe">journalctl -xe</button>
+        <button class="cmd-chip" data-log="syslog">/var/log/syslog</button>
+      </div>
+      <div id="logDesc" style="font-size:0.88rem; margin:8px 0; font-weight:600;"></div>
+      <div class="terminal">
+        <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:6px;">Log Viewer</span></div>
+        <div class="term-body" id="logOut" style="min-height:130px;"></div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Rescue Mode Simulator -->
+    <div class="tab-panel" id="tab-rescue">
+      <p style="font-size:0.88rem; margin-bottom:10px;"><strong>CIE-1 Model Paper Q1a:</strong> <em>What if <code>systemd</code> fails to mount a disk during boot (e.g., wrong UUID in <code>/etc/fstab</code>)?</em> Walk through the live 3-step rescue below:</p>
+      <div class="toggle-row">
+        <button class="btn danger" id="rStep0">💥 1. Crash (Mount Fail)</button>
+        <button class="btn" id="rStep1">⌨️ 2. Enter Rescue Mode</button>
+        <button class="btn" id="rStep2">🔍 3. Inspect Logs &amp; UUID</button>
+        <button class="btn success" id="rStep3">✅ 4. Fix /etc/fstab &amp; Reboot</button>
+      </div>
+      <div id="rescueExplain" style="font-size:0.88rem; margin:8px 0; padding:10px 12px; background:var(--surface-alt); border-radius:10px;"></div>
+      <div class="terminal">
+        <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:6px;">Emergency Console</span></div>
+        <div class="term-body" id="rescueTerm" style="min-height:145px;"></div>
+      </div>
+    </div>
+
+    <!-- Tab 4: GRUB Recovery -->
+    <div class="tab-panel" id="tab-grub">
+      <p style="font-size:0.88rem; margin-bottom:10px;">If a server fails to boot because <strong>GRUB 2</strong> is damaged, boot from a <strong>Live Ubuntu USB</strong>, enter the installed OS with <code>chroot</code>, and reinstall GRUB:</p>
+      <div class="code-block"># Step 1: Mount the installed Linux root (/) and EFI System Partition
+sudo mount /dev/sda2 /mnt
+sudo mount /dev/sda1 /mnt/boot/efi
+
+# Step 2: Connect live hardware folders so GRUB can see disks
+for d in dev proc sys run; do sudo mount --bind /$d /mnt/$d; done
+
+# Step 3: Step inside the installed OS (chroot), reinstall GRUB &amp; reboot
+sudo chroot /mnt
+grub-install /dev/sda
+update-grub
+exit
+sudo reboot</div>
+      <p style="font-size:0.84rem; color:var(--muted); margin-top:6px;"><strong>Exam Keyword:</strong> Always mention <code>Live USB</code> → <code>mount</code> → <code>chroot /mnt</code> → <code>grub-install</code> + <code>update-grub</code>.</p>
+    </div>
+  </section>
+
+  <!-- 3-MINUTE QUICK SELF-CHECK QUIZ -->
+  <section class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+      <h2 style="margin:0;">✅ 3-Minute Classroom Wrap-Up Quiz</h2>
+      <span id="quizScore" class="badge">Score: 0 / 5</span>
+    </div>
+    <div id="quizContainer"></div>
+  </section>
+
+</div>
+
+<script>
+const stages = {
+  1: {
+    title: "Stage 1: Power On & Firmware (BIOS / UEFI)",
+    color: "var(--s1)",
+    analogy: "🍽️ Restaurant Analogy: The owner flips the main breaker and checks if lights, gas, and electricity work.",
+    ramText: "5% — Firmware ROM active (RAM still empty)",
+    ram: [10, 0, 0, 0, 0],
+    termTitle: "Motherboard Firmware — POST",
+    term: `<span class="t-cyan">[0.00s] POWER BUTTON PRESSED</span>
+<span class="t-dim">RAM is 100% empty. CPU jumps to Motherboard Firmware chip...</span>
+
+<span class="t-amber">Running POST (Power-On Self-Test):</span>
+  • CPU Check .............. <span class="t-green">[ OK ]</span>
+  • RAM (8192 MB) .......... <span class="t-green">[ OK ]</span>
+  • Keyboard & Display ..... <span class="t-green">[ OK ]</span>
+  • Storage Disk (/dev/sda)  <span class="t-green">[ OK ]</span>
+
+<span class="t-cyan">UEFI Secure Boot:</span> Scanning GPT disk for EFI System Partition (/boot/efi)...
+<span class="t-green">Found Bootloader: /EFI/ubuntu/grubx64.efi --> Handing over control!</span>`,
+    html: `
+      <p style="font-size:0.9rem;">Motherboard firmware wakes up first, runs <strong>POST (Power-On Self-Test)</strong> to check CPU, RAM, and keyboard, and then locates the bootloader on disk.</p>
+      <div class="toggle-row">
+        <button class="pill active" onclick="showFw('compare', this)">Compare Both</button>
+        <button class="pill" onclick="showFw('bios', this)">Legacy BIOS</button>
+        <button class="pill" onclick="showFw('uefi', this)">Modern UEFI</button>
+      </div>
+      <div id="fwDetail">
+        <table class="mini-table">
+          <tr><th>Feature</th><th>BIOS (Older PCs)</th><th>UEFI (Modern Servers)</th></tr>
+          <tr><td><strong>Full Form</strong></td><td>Basic Input/Output System</td><td>Unified Extensible Firmware Interface</td></tr>
+          <tr><td><strong>Disk Table</strong></td><td>Legacy <strong>MBR</strong> (512-byte)</td><td>Modern <strong>GPT</strong></td></tr>
+          <tr><td><strong>Bootloader</strong></td><td>First sector of disk</td><td>FAT32 <strong>ESP</strong> (<code>/boot/efi</code>)</td></tr>
+          <tr><td><strong>Security</strong></td><td>Basic</td><td>Supports <strong>Secure Boot</strong></td></tr>
+        </table>
+      </div>`
+  },
+  2: {
+    title: "Stage 2: Bootloader (GRUB 2 / systemd-boot)",
+    color: "var(--s2)",
+    analogy: "🍽️ Restaurant Analogy: Picking today's kitchen menu (which OS to start) and unlocking the main kitchen door.",
+    ramText: "20% — Bootloader loading Kernel + initramfs into RAM",
+    ram: [10, 15, 0, 0, 0],
+    termTitle: "GRUB 2 Boot Menu",
+    term: `<span class="t-cyan">GNU GRUB version 2.12</span>
++--------------------------------------------------+
+| <span class="t-green">*Ubuntu Server (Linux 6.8.0-45-generic)</span>          |
+|  Advanced options for Ubuntu                     |
+|  Windows Boot Manager (on /dev/sda1)             |
++--------------------------------------------------+
+<span class="t-dim">Tip: Press 'e' to edit boot parameters (e.g., rescue mode)</span>
+
+<span class="t-amber">Loading Linux kernel:</span> /boot/vmlinuz-6.8.0-45-generic ... <span class="t-green">[DONE]</span>
+<span class="t-amber">Loading initial ramdisk:</span> /boot/initrd.img ... <span class="t-green">[DONE]</span>
+<span class="t-cyan">Passing options:</span> root=UUID=3f1c2a9e... rw quiet splash`,
+    html: `
+      <p style="font-size:0.9rem;">The <strong>Bootloader</strong> displays an OS menu, loads the compressed <strong>Linux Kernel</strong> and <strong>initramfs</strong> into RAM, and passes kernel boot parameters.</p>
+      <div class="toggle-row">
+        <button class="pill active" onclick="showBl('grub', this)">GRUB 2 (Ubuntu / RHEL)</button>
+        <button class="pill" onclick="showBl('sdboot', this)">systemd-boot (UEFI-only)</button>
+      </div>
+      <div id="blDetail">
+        <p style="font-size:0.86rem;"><strong>GRUB 2 (GRand Unified Bootloader):</strong> Default on Ubuntu, Debian, and RHEL. Works on both BIOS &amp; UEFI and supports dual-booting Windows + Linux.</p>
+        <div class="code-block"># Edit config: /etc/default/grub
+# Apply changes:
+sudo update-grub               # Ubuntu / Debian
+sudo grub2-mkconfig -o /boot/grub2/grub.cfg  # RHEL</div>
+      </div>`
+  },
+  3: {
+    title: "Stage 3: Kernel & initramfs",
+    color: "var(--s3)",
+    analogy: "🍽️ Restaurant Analogy: The Head Chef walks in carrying a small emergency toolbox (initramfs) to unlock the main storeroom.",
+    ramText: "45% — Kernel decompressed in RAM, real root (/) mounted",
+    ram: [10, 10, 30, 0, 0],
+    termTitle: "Linux Kernel — /boot/vmlinuz",
+    term: `<span class="t-green">[0.12s] Decompressing Linux kernel (/boot/vmlinuz)... done!</span>
+[0.34s] Detecting CPU cores, RAM, PCI &amp; NVMe controllers...
+[0.58s] <span class="t-amber">Unpacking initramfs (Temporary Mini Root FS in RAM)</span>
+[0.71s] initramfs loading storage drivers (ext4, LVM, RAID)...
+[0.95s] <span class="t-green">Mounted real root filesystem (/) from /dev/sda2 [ext4]</span>
+[1.02s] <span class="t-dim">Switching from initramfs -> real root (/). Dropping initramfs.</span>
+[1.05s] <span class="t-cyan">Launching first user-space process: /sbin/init (systemd, PID 1)</span>`,
+    html: `
+      <p style="font-size:0.9rem;"><strong>1. Kernel unpacks:</strong> <code>/boot/vmlinuz</code> decompresses in RAM, detects hardware, and starts core drivers.</p>
+      <p style="font-size:0.9rem; margin-top:8px;"><strong>2. Why <code>initramfs</code> (Initial RAM Filesystem) is needed:</strong> If the real root disk (<code>/</code>) is on an encrypted drive, RAID, or LVM, the kernel uses this tiny temporary root system to load storage drivers and mount the real <code>/</code>.</p>
+      <div style="margin-top:10px; padding:10px 12px; border-radius:10px; background:var(--s3-bg); border:1px solid color-mix(in srgb, var(--s3) 35%, transparent); font-size:0.86rem;">
+        🔑 <strong>Spare Key Analogy:</strong> <code>initramfs</code> is like a spare key taped outside the main gate — used for 2 seconds to unlock the real house (<code>/</code>), then tossed aside once inside!
+      </div>`
+  },
+  4: {
+    title: "Stage 4: systemd (PID 1 — Mother of All Processes)",
+    color: "var(--s4)",
+    analogy: "🍽️ Restaurant Analogy: The Floor Manager wakes up all staff (Wi-Fi, sound, web server, login) AT THE SAME TIME.",
+    ramText: "72% — systemd (PID 1) starting services in PARALLEL",
+    ram: [10, 5, 25, 32, 0],
+    termTitle: "systemd (PID 1) — Parallel Startup",
+    term: `<span class="t-cyan">systemd 255 running as PID 1 (First Process)</span>
+<span class="t-green">[  OK  ]</span> Mounted /boot/efi and /home (mount units)
+<span class="t-green">[  OK  ]</span> Started systemd-journald.service (Logging)
+<span class="t-green">[  OK  ]</span> Started NetworkManager.service (Wi-Fi / LAN)
+<span class="t-green">[  OK  ]</span> Started sshd.service (OpenSSH Server)
+<span class="t-green">[  OK  ]</span> Started nginx.service (Web Server)
+<span class="t-amber">--> All units launched in PARALLEL! Boot finished in 2.4s</span>`,
+    html: `
+      <p style="font-size:0.9rem;"><strong>Textbook Definition:</strong> <code>systemd</code> is the system and service manager running as <strong>PID 1</strong>. It manages <strong>Units</strong> (<code>sshd.service</code>, <code>nginx.service</code>, <code>home.mount</code>) and starts services in <strong>parallel</strong> — much faster than old sequential SysV Init.</p>
+      <div class="race-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="font-size:0.85rem;">🏁 Interactive Race: Old SysV Init vs. Modern systemd</strong>
+          <button class="btn primary" style="padding:4px 10px; font-size:0.78rem;" onclick="runRace()">▶ Race Them!</button>
+        </div>
+        <div class="race-row">
+          <div class="race-label"><span>Old SysV Init (One-by-one queue)</span><span id="sysvTime">Ready</span></div>
+          <div class="lanes">
+            <div class="lane-bar"><div class="lane-fill" id="sv1" style="background:#ef4444;">Net</div></div>
+            <div class="lane-bar"><div class="lane-fill" id="sv2" style="background:#f97316;">SSH</div></div>
+            <div class="lane-bar"><div class="lane-fill" id="sv3" style="background:#eab308;">Web</div></div>
+            <div class="lane-bar"><div class="lane-fill" id="sv4" style="background:#64748b;">DB</div></div>
+          </div>
+        </div>
+        <div class="race-row">
+          <div class="race-label"><span>Modern systemd (All in PARALLEL)</span><span id="sdTime">Ready</span></div>
+          <div class="lanes">
+            <div class="lane-bar"><div class="lane-fill" id="sd1" style="background:#7c3aed;">Net</div></div>
+            <div class="lane-bar"><div class="lane-fill" id="sd2" style="background:#7c3aed;">SSH</div></div>
+            <div class="lane-bar"><div class="lane-fill" id="sd3" style="background:#7c3aed;">Web</div></div>
+            <div class="lane-bar"><div class="lane-fill" id="sd4" style="background:#7c3aed;">DB</div></div>
+          </div>
+        </div>
+      </div>`
+  },
+  5: {
+    title: "Stage 5: Targets (System States)",
+    color: "var(--s5)",
+    analogy: "🍽️ Restaurant Analogy: The restaurant is fully set up and ready for service (either takeaway counter or full dining hall).",
+    ramText: "82% — Target reached (Services grouped & active)",
+    ram: [10, 5, 25, 42, 0],
+    termTitle: "systemd — Reached Default Target",
+    term: `<span class="t-green">[  OK  ]</span> Reached target network-online.target
+<span class="t-green">[  OK  ]</span> Reached target multi-user.target (Text Server Mode)
+<span class="t-cyan">[ INFO ]</span> Checking default target: graphical.target
+<span class="t-green">[  OK  ]</span> Started GNOME Display Manager (GUI)
+<span class="t-green">[  OK  ]</span> Reached target graphical.target!`,
+    html: `
+      <p style="font-size:0.9rem;"><code>systemd</code> groups related units into a final operating mode called a <strong>Target</strong>. Tap below to compare the two exam-favorite targets:</p>
+      <div class="toggle-row">
+        <button class="pill active" onclick="showTarget('multi', this)">multi-user.target (CLI Server)</button>
+        <button class="pill" onclick="showTarget('gui', this)">graphical.target (GUI Desktop)</button>
+      </div>
+      <div id="targetDetail">
+        <div style="padding:10px 12px; border-radius:10px; background:var(--s5-bg); font-size:0.86rem;">
+          <strong><code>multi-user.target</code> (Old Runlevel 3):</strong> Text-only command line mode with networking &amp; multi-user logins. Saves RAM &amp; CPU — standard for <strong>Linux Servers</strong>!<br/><br/>
+          <code>sudo systemctl set-default multi-user.target</code>
+        </div>
+      </div>`
+  },
+  6: {
+    title: "Stage 6: Login Prompt & User Session",
+    color: "var(--s6)",
+    analogy: "🍽️ Restaurant Analogy: Doors open and customers (users) walk in and start ordering!",
+    ramText: "90% — Ready! User logged into Bash / Desktop",
+    ram: [10, 5, 25, 35, 15],
+    termTitle: "Ubuntu 24.04 LTS — tty1 Login",
+    term: `Ubuntu 24.04.1 LTS gptj-server tty1
+
+gptj-server login: <span class="t-cyan">student</span>
+Password: <span class="t-dim">********</span>
+
+<span class="t-green">Welcome to Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-45-generic)</span>
+Last login: Tue Dec 29 09:12:04 IST on tty1
+
+<span class="t-green">student@gptj-server</span>:<span class="t-cyan">~</span>$ uname -r
+6.8.0-45-generic
+<span class="t-green">student@gptj-server</span>:<span class="t-cyan">~</span>$ <span class="t-amber">_</span>`,
+    html: `
+      <p style="font-size:0.9rem;">The boot chain is complete! Linux presents either a <strong>text login prompt</strong> (Bash shell) or a <strong>graphical login screen</strong> (GNOME/Desktop).</p>
+      <div style="margin-top:10px; padding:12px; border-radius:10px; background:var(--s6-bg); font-size:0.86rem;">
+        <strong>✍️ Full-Marks Exam Checklist:</strong><br/>
+        If asked to explain the Linux Boot Process, draw all 6 boxes (<strong>P-B-K-S-T-L</strong>) and underline:<br/>
+        <code>POST</code> • <code>GRUB 2 / systemd-boot</code> • <code>initramfs</code> • <code>PID 1 (systemd)</code> • <code>multi-user / graphical.target</code>
+      </div>`
+  }
+};
+
+let currentStep = 1;
+let autoTimer = null;
+
+function renderStep(n) {
+  currentStep = n;
+  const s = stages[n];
+  document.querySelectorAll('.step-card').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.step) === n);
+  });
+
+  document.getElementById('stageContent').innerHTML = `
+    <h2 style="color:${s.color};">${s.title}</h2>
+    <div class="analogy-box" style="border-left-color:${s.color};">
+      <div class="analogy-icon">💡</div>
+      <div>${s.analogy}</div>
+    </div>
+    ${s.html}
+  `;
+
+  document.getElementById('stepCounter').textContent = `Stage ${n} of 6`;
+  document.getElementById('prevBtn').disabled = (n === 1);
+  document.getElementById('nextBtn').textContent = (n === 6) ? '↺ Restart' : 'Next Stage →';
+
+  // RAM bar
+  document.getElementById('ramStatusText').textContent = s.ramText;
+  document.getElementById('ramFw').style.width = s.ram[0] + '%';
+  document.getElementById('ramBoot').style.width = s.ram[1] + '%';
+  document.getElementById('ramKern').style.width = s.ram[2] + '%';
+  document.getElementById('ramSysd').style.width = s.ram[3] + '%';
+  document.getElementById('ramUser').style.width = s.ram[4] + '%';
+
+  // Terminal
+  document.getElementById('termTitle').textContent = s.termTitle;
+  document.getElementById('termBody').innerHTML = s.term;
+}
+
+// Stage 1 sub-toggles
+window.showFw = function(mode, btn) {
+  btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  const el = document.getElementById('fwDetail');
+  if (mode === 'bios') {
+    el.innerHTML = `<p style="font-size:0.86rem;"><strong>Legacy BIOS:</strong> Older motherboard firmware. Reads the <strong>512-byte MBR</strong> (Master Boot Record) from the very first sector of the disk. Limited disk size (2 TB) and no Secure Boot.</p>`;
+  } else if (mode === 'uefi') {
+    el.innerHTML = `<p style="font-size:0.86rem;"><strong>Modern UEFI:</strong> Understands <strong>GPT</strong> partition tables, reads bootloaders directly from a FAT32 <strong>EFI System Partition (ESP)</strong> at <code>/boot/efi</code>, and supports <strong>Secure Boot</strong> to block tampered bootloaders.</p>`;
+  } else {
+    el.innerHTML = `<table class="mini-table">
+      <tr><th>Feature</th><th>BIOS (Older PCs)</th><th>UEFI (Modern Servers)</th></tr>
+      <tr><td><strong>Full Form</strong></td><td>Basic Input/Output System</td><td>Unified Extensible Firmware Interface</td></tr>
+      <tr><td><strong>Disk Table</strong></td><td>Legacy <strong>MBR</strong> (512-byte)</td><td>Modern <strong>GPT</strong></td></tr>
+      <tr><td><strong>Bootloader</strong></td><td>First sector of disk</td><td>FAT32 <strong>ESP</strong> (<code>/boot/efi</code>)</td></tr>
+      <tr><td><strong>Security</strong></td><td>Basic</td><td>Supports <strong>Secure Boot</strong></td></tr>
+    </table>`;
+  }
+};
+
+// Stage 2 sub-toggles
+window.showBl = function(mode, btn) {
+  btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  const el = document.getElementById('blDetail');
+  if (mode === 'sdboot') {
+    el.innerHTML = `
+      <p style="font-size:0.86rem;"><strong>systemd-boot:</strong> Lightweight, <strong>UEFI-only</strong> boot manager. Reads plain-text entry files from <code>loader/entries/</code> on the ESP. Manage with <code>bootctl status</code> &amp; <code>bootctl list</code>.</p>
+      <div class="code-block"># /boot/loader/entries/ubuntu.conf
+title   Ubuntu Server
+linux   /vmlinuz
+initrd  /initrd.img
+options root=UUID=3f1c2a9e-77b4-4d1e-9a0c rw quiet splash</div>`;
+  } else {
+    el.innerHTML = `
+      <p style="font-size:0.86rem;"><strong>GRUB 2 (GRand Unified Bootloader):</strong> Default on Ubuntu, Debian, and RHEL. Works on both BIOS &amp; UEFI and supports dual-booting Windows + Linux.</p>
+      <div class="code-block"># Edit config: /etc/default/grub
+# Apply changes:
+sudo update-grub                             # Ubuntu / Debian
+sudo grub2-mkconfig -o /boot/grub2/grub.cfg  # RHEL</div>`;
+  }
+};
+
+// Stage 4 Race Animation
+window.runRace = function() {
+  const sv = ['sv1','sv2','sv3','sv4'].map(id => document.getElementById(id));
+  const sd = ['sd1','sd2','sd3','sd4'].map(id => document.getElementById(id));
+  sv.concat(sd).forEach(b => b.style.width = '0%');
+  document.getElementById('sysvTime').textContent = 'Running...';
+  document.getElementById('sdTime').textContent = 'Running...';
+
+  // systemd parallel (all finish fast!)
+  setTimeout(() => {
+    sd.forEach(b => b.style.width = '100%');
+  }, 80);
+  setTimeout(() => {
+    document.getElementById('sdTime').textContent = '⚡ Done in 0.8s!';
+  }, 550);
+
+  // SysV sequential (one after another)
+  sv.forEach((b, i) => {
+    setTimeout(() => { b.style.width = '100%'; }, 100 + i * 500);
+  });
+  setTimeout(() => {
+    document.getElementById('sysvTime').textContent = '🐢 Done in 2.4s';
+  }, 2100);
+};
+
+// Stage 5 Target Toggle
+window.showTarget = function(mode, btn) {
+  btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  const el = document.getElementById('targetDetail');
+  if (mode === 'multi') {
+    el.innerHTML = `<div style="padding:10px 12px; border-radius:10px; background:var(--s5-bg); font-size:0.86rem;">
+      <strong><code>multi-user.target</code> (Old Runlevel 3):</strong> Text-only command line mode with networking &amp; multi-user logins. Saves RAM &amp; CPU — standard for <strong>Linux Servers</strong>!<br/><br/>
+      <code>sudo systemctl set-default multi-user.target</code>
+    </div>`;
+    document.getElementById('termBody').innerHTML = `<span class="t-green">[  OK  ]</span> Reached target network-online.target\n<span class="t-green">[  OK  ]</span> Reached target multi-user.target (CLI Server Mode)\n<span class="t-cyan">No GUI loaded — RAM saved for web/database services!</span>`;
+  } else {
+    el.innerHTML = `<div style="padding:10px 12px; border-radius:10px; background:var(--s5-bg); font-size:0.86rem;">
+      <strong><code>graphical.target</code> (Old Runlevel 5):</strong> Loads everything in <code>multi-user.target</code> PLUS the graphical desktop manager (GNOME/KDE) — standard for <strong>Desktops &amp; Lab PCs</strong>!<br/><br/>
+      <code>sudo systemctl set-default graphical.target</code>
+    </div>`;
+    document.getElementById('termBody').innerHTML = `<span class="t-green">[  OK  ]</span> Reached target multi-user.target\n<span class="t-green">[  OK  ]</span> Started GNOME Display Manager\n<span class="t-cyan">[  OK  ]</span> Reached target graphical.target (Desktop Ready!)`;
+  }
+};
+
+// Pipeline clicks & nav
+document.querySelectorAll('.step-card').forEach(c => {
+  c.addEventListener('click', () => { stopAuto(); renderStep(Number(c.dataset.step)); });
+});
+document.getElementById('prevBtn').addEventListener('click', () => { stopAuto(); if (currentStep > 1) renderStep(currentStep - 1); });
+document.getElementById('nextBtn').addEventListener('click', () => { stopAuto(); renderStep(currentStep < 6 ? currentStep + 1 : 1); });
+
+function stopAuto() {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  document.getElementById('autoPlayBtn').textContent = '▶ Auto-Boot Demo';
+}
+document.getElementById('autoPlayBtn').addEventListener('click', () => {
+  if (autoTimer) { stopAuto(); return; }
+  renderStep(1);
+  document.getElementById('autoPlayBtn').textContent = '⏸ Pause Demo';
+  autoTimer = setInterval(() => {
+    if (currentStep < 6) renderStep(currentStep + 1);
+    else stopAuto();
+  }, 2400);
+});
+
+// Theme Toggle
+document.getElementById('themeBtn').addEventListener('click', function() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', isDark ? '' : 'dark');
+  this.textContent = isDark ? '🌙 Dark Mode' : '☀️ Light Mode';
+});
+
+// Tool Tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// systemctl Explorer
+const sysData = {
+  status: {
+    desc: "Checks whether a service is active/running and shows its latest log lines.",
+    out: `<span class="t-cyan">$ systemctl status sshd</span>
+● ssh.service - OpenBSD Secure Shell server
+     Loaded: loaded (/lib/systemd/system/ssh.service; <span class="t-green">enabled</span>)
+     Active: <span class="t-green">active (running)</span> since Tue 09:12:04 IST; 2h ago
+   Main PID: 701 (sshd)
+      Tasks: 1 (limit: 4560)`
+  },
+  restart: {
+    desc: "Immediately stops and starts a service (use start / stop / restart anytime you change config).",
+    out: `<span class="t-cyan">$ sudo systemctl restart nginx</span>
+<span class="t-green">[OK]</span> nginx.service restarted cleanly (exit status 0).`
+  },
+  enable: {
+    desc: "Turns auto-start at boot ON (use 'disable' to stop it from starting at boot).",
+    out: `<span class="t-cyan">$ sudo systemctl enable nginx</span>
+Synchronizing state of nginx.service with SysV service script...
+<span class="t-green">Created symlink /etc/systemd/system/multi-user.target.wants/nginx.service -> /lib/systemd/system/nginx.service.</span>`
+  },
+  default: {
+    desc: "Shows the current default boot target (CLI vs GUI).",
+    out: `<span class="t-cyan">$ systemctl get-default</span>
+<span class="t-green">multi-user.target</span>
+<span class="t-dim"># To switch: sudo systemctl set-default graphical.target</span>`
+  },
+  blame: {
+    desc: "Lists all services sorted by how long they took to start — great for diagnosing slow boots!",
+    out: `<span class="t-cyan">$ systemd-analyze blame | head -n 5</span>
+<span class="t-amber">1.420s</span> NetworkManager-wait-online.service
+<span class="t-amber">0.612s</span> snapd.service
+<span class="t-green">0.214s</span> mysql.service
+<span class="t-green">0.105s</span> nginx.service
+<span class="t-green">0.088s</span> ssh.service`
+  }
+};
+function loadSys(key) {
+  document.getElementById('sysCmdDesc').textContent = sysData[key].desc;
+  document.getElementById('sysCmdOut').innerHTML = sysData[key].out;
+}
+document.querySelectorAll('#systemctlChips .cmd-chip').forEach(ch => {
+  ch.addEventListener('click', () => {
+    document.querySelectorAll('#systemctlChips .cmd-chip').forEach(c => c.classList.remove('active'));
+    ch.classList.add('active');
+    loadSys(ch.dataset.cmd);
+  });
+});
+
+// Boot Logs Explorer
+const logData = {
+  dmesg: {
+    desc: "dmesg → Displays raw kernel & hardware messages (CPU, USB, disk, and driver errors).",
+    out: `<span class="t-cyan">$ dmesg | tail -n 4</span>
+[    1.124] ext4 filesystem mounted on /dev/sda2 (rw, relatime)
+[    2.441] e1000e 0000:00:03.0 enp0s3: NIC Link is Up 1000 Mbps
+[    4.890] <span class="t-amber">usb 1-1: New USB device found (SanDisk Flash Drive)</span>`
+  },
+  "jctl-b": {
+    desc: "journalctl -b → Shows all systemd journal logs recorded during the current boot.",
+    out: `<span class="t-cyan">$ journalctl -b | head -n 4</span>
+Dec 29 09:12:01 server kernel: Linux version 6.8.0-45-generic
+Dec 29 09:12:02 server systemd[1]: Mounted /boot/efi.
+Dec 29 09:12:03 server systemd[1]: Started OpenBSD Secure Shell server.`
+  },
+  "jctl-xe": {
+    desc: "journalctl -xe → Jumps straight to the end of the journal with human-readable error explanations.",
+    out: `<span class="t-cyan">$ journalctl -xe</span>
+<span class="t-red">Dec 29 09:15:10 server nginx[1422]: nginx: [emerg] unexpected "}" in /etc/nginx/sites-enabled/default:18</span>
+<span class="t-amber">░░ Subject: A start job for unit nginx.service has failed</span>
+░░ The job identifier is 412 and the job result is failed.`
+  },
+  syslog: {
+    desc: "/var/log/syslog → Classic plain-text system log file on Ubuntu/Debian for general events.",
+    out: `<span class="t-cyan">$ tail -n 3 /var/log/syslog</span>
+Dec 29 09:12:04 server systemd[1]: Started Nginx Web Server.
+Dec 29 09:17:01 server CRON[1502]: (root) CMD (/opt/scripts/backup.sh)
+Dec 29 09:20:11 server sshd[1610]: Accepted publickey for student from 192.168.1.20`
+  }
+};
+function loadLog(key) {
+  document.getElementById('logDesc').textContent = logData[key].desc;
+  document.getElementById('logOut').innerHTML = logData[key].out;
+}
+document.querySelectorAll('#logChips .cmd-chip').forEach(ch => {
+  ch.addEventListener('click', () => {
+    document.querySelectorAll('#logChips .cmd-chip').forEach(c => c.classList.remove('active'));
+    ch.classList.add('active');
+    loadLog(ch.dataset.log);
+  });
+});
+
+// Rescue Simulator (CIE-1 Q1a)
+const rescueSteps = [
+  {
+    exp: "<strong>Problem:</strong> A typo or wrong UUID in <code>/etc/fstab</code> (or corrupted disk after power cut) stops <code>systemd</code> from mounting <code>/data</code> during boot.",
+    term: `<span class="t-red">[FAILED] Failed to mount /data.</span>
+[DEPEND] Dependency failed for Local File Systems.
+<span class="t-amber">You are in emergency mode. After logging in, type "journalctl -xb" to view system logs.</span>
+Give root password for maintenance (or press Control-D to continue):`
+  },
+  {
+    exp: "<strong>Step 1 — Enter Rescue Mode:</strong> Restart, stop at the GRUB menu, press <code>e</code>, add <code>systemd.unit=rescue.target</code> to the end of the <code>linux</code> line, and press <code>Ctrl+X</code>.",
+    term: `<span class="t-cyan">GRUB Edit Mode:</span>
+linux /boot/vmlinuz-6.8.0 root=UUID=3f1c2a9e... ro quiet <span class="t-green">systemd.unit=rescue.target</span>
+
+<span class="t-amber">Booting single-user rescue shell...</span>
+root@gptj-server:~#`
+  },
+  {
+    exp: "<strong>Step 2 — Diagnose the Error:</strong> Run <code>journalctl -xb</code> or <code>dmesg</code> to spot the broken mount, and run <code>blkid</code> to find the real partition UUID.",
+    term: `<span class="t-cyan">root@gptj-server:~# journalctl -xb | grep mount</span>
+<span class="t-red">mount: /data: can't find UUID=9999-WRONG-UUID</span>
+
+<span class="t-cyan">root@gptj-server:~# blkid /dev/sdb1</span>
+/dev/sdb1: UUID="<span class="t-green">8c1e7d2a-0b4f-4b6e-9f2a</span>" TYPE="ext4"`
+  },
+  {
+    exp: "<strong>Step 3 — Repair &amp; Verify:</strong> Fix the UUID in <code>/etc/fstab</code> (or run <code>fsck /dev/sdb1</code> if corrupted), test with <code>mount -a</code> (no errors = fixed!), then reboot.",
+    term: `<span class="t-cyan">root@gptj-server:~# nano /etc/fstab</span>   # Corrected UUID
+<span class="t-cyan">root@gptj-server:~# mount -a</span>           <span class="t-green"># Zero errors! /data mounted!</span>
+<span class="t-cyan">root@gptj-server:~# reboot</span>
+<span class="t-green">[  OK  ] System booted normally to login prompt!</span>`
+  }
+];
+function setRescue(idx) {
+  document.getElementById('rescueExplain').innerHTML = rescueSteps[idx].exp;
+  document.getElementById('rescueTerm').innerHTML = rescueSteps[idx].term;
+}
+[0,1,2,3].forEach(i => document.getElementById('rStep'+i).addEventListener('click', () => setRescue(i)));
+
+// Quiz
+const quiz = [
+  {
+    q: "1. What does P-B-K-S-T-L stand for in the Linux boot process?",
+    opts: ["Power → Bootloader → Kernel → Systemd → Targets → Login", "POST → Bash → Kernel → Swap → Terminal → Linux", "Partition → BIOS → Kernel → Shell → Tree → Login"],
+    ans: 0,
+    fb: "Correct! Power/Firmware → Bootloader → Kernel → Systemd → Targets → Login."
+  },
+  {
+    q: "2. Why does the Linux kernel need initramfs during Stage 3?",
+    opts: ["To draw the desktop wallpaper", "As a tiny temporary root FS with drivers to mount the real / disk", "To permanently replace the hard disk"],
+    ans: 1,
+    fb: "Spot on! Like a spare key outside the gate, initramfs helps mount the real root (/) partition."
+  },
+  {
+    q: "3. Which process ALWAYS runs as PID 1 on modern Linux systems?",
+    opts: ["GRUB 2", "Bash", "systemd"],
+    ans: 2,
+    fb: "Correct! systemd is PID 1 and starts services in parallel."
+  },
+  {
+    q: "4. Which target boots a Linux server into text-only (CLI) mode without a GUI?",
+    opts: ["graphical.target", "multi-user.target", "rescue.target"],
+    ans: 1,
+    fb: "Correct! multi-user.target = CLI server mode (old Runlevel 3); graphical.target = GUI desktop (old Runlevel 5)."
+  },
+  {
+    q: "5. If /etc/fstab breaks boot, what parameter do you add at the GRUB menu to enter single-user rescue mode?",
+    opts: ["systemd.unit=rescue.target", "sudo apt rescue", "grub.mode=fix"],
+    ans: 0,
+    fb: "Exact exam keyword! Press 'e' at GRUB and add systemd.unit=rescue.target."
+  }
+];
+
+let score = 0;
+const answered = new Set();
+const qc = document.getElementById('quizContainer');
+quiz.forEach((item, idx) => {
+  const div = document.createElement('div');
+  div.className = 'quiz-item';
+  div.innerHTML = `<div class="quiz-q">${item.q}</div><div class="quiz-opts">${
+    item.opts.map((o, oi) => `<button class="q-opt" data-q="${idx}" data-o="${oi}">${o}</button>`).join('')
+  }</div><div class="q-fb" id="qfb-${idx}"></div>`;
+  qc.appendChild(div);
+});
+qc.addEventListener('click', e => {
+  if (!e.target.classList.contains('q-opt')) return;
+  const qi = Number(e.target.dataset.q);
+  const oi = Number(e.target.dataset.o);
+  if (answered.has(qi)) return;
+  answered.add(qi);
+  const item = quiz[qi];
+  const buttons = e.target.parentElement.querySelectorAll('.q-opt');
+  buttons[item.ans].classList.add('correct');
+  const fb = document.getElementById('qfb-' + qi);
+  if (oi === item.ans) {
+    score++;
+    fb.style.color = '#16a34a';
+    fb.textContent = '✅ ' + item.fb;
+  } else {
+    e.target.classList.add('wrong');
+    fb.style.color = '#dc2626';
+    fb.textContent = '❌ Not quite — ' + item.fb;
+  }
+  document.getElementById('quizScore').textContent = `Score: ${score} / ${quiz.length}`;
+});
+
+// Initialize
+renderStep(1);
+loadSys('status');
+loadLog('dmesg');
+setRescue(0);
+</script>
+</body>
+</html>

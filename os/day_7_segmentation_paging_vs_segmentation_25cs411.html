@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 7 — Segmentation &amp; Paging vs. Segmentation (25CS411)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       WARM PAPER (DEFAULT) & NEUTRAL CHARCOAL (DARK) EDITORIAL TOKENS
+       Crisp 1.5px borders, high-contrast ink, zero navy-slate, zero neon glows.
+       ========================================================================= */
+    :root,
+    [data-theme="light"] {
+      --bg-page: #F5F4F0;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F9F8F5;
+      --bg-canvas: #FFFFFF;
+      --dot-color: #D6D3CD;
+      --border-main: #D6D3CD;
+      --border-soft: #E7E5E0;
+      --shadow-card: 0 2px 10px rgba(24, 24, 27, 0.04);
+
+      --text-primary: #18181B;
+      --text-secondary: #52525B;
+      --text-muted: #71717A;
+
+      /* Semantic Paper-Pastel Accents */
+      --blue-fill: #EFF6FF;
+      --blue-stroke: #2563EB;
+      --blue-text: #1D4ED8;
+
+      --emerald-fill: #ECFDF5;
+      --emerald-stroke: #059669;
+      --emerald-text: #047857;
+
+      --violet-fill: #F5F3FF;
+      --violet-stroke: #7C3AED;
+      --violet-text: #6D28D9;
+
+      --amber-fill: #FFFBEB;
+      --amber-stroke: #D97706;
+      --amber-text: #B45309;
+
+      --rose-fill: #FFF1F2;
+      --rose-stroke: #E11D48;
+      --rose-text: #BE123C;
+      --rose-stripe: rgba(225, 29, 72, 0.14);
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #111113;
+      --bg-card: #18181B;
+      --bg-subtle: #1F1F23;
+      --bg-canvas: #141417;
+      --dot-color: #27272A;
+      --border-main: #27272A;
+      --border-soft: #2E2E32;
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+
+      --text-primary: #F4F4F5;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+
+      /* Neutral Charcoal Muted Tints */
+      --blue-fill: rgba(37, 99, 235, 0.14);
+      --blue-stroke: #3B82F6;
+      --blue-text: #93C5FD;
+
+      --emerald-fill: rgba(5, 150, 105, 0.14);
+      --emerald-stroke: #10B981;
+      --emerald-text: #6EE7B7;
+
+      --violet-fill: rgba(124, 58, 237, 0.15);
+      --violet-stroke: #8B5CF6;
+      --violet-text: #C4B5FD;
+
+      --amber-fill: rgba(217, 119, 6, 0.14);
+      --amber-stroke: #F59E0B;
+      --amber-text: #FCD34D;
+
+      --rose-fill: rgba(225, 29, 72, 0.14);
+      --rose-stroke: #F43F5E;
+      --rose-text: #FDA4AF;
+      --rose-stripe: rgba(244, 63, 94, 0.22);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-secondary);
+      font-size: 14px;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Editorial Surfaces */
+    .ed-card {
+      background-color: var(--bg-card);
+      border: 1.5px solid var(--border-main);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .ed-subtle {
+      background-color: var(--bg-subtle);
+      border: 1.5px solid var(--border-main);
+      border-radius: 12px;
+    }
+
+    .dot-canvas {
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--dot-color) 1.15px, transparent 1.15px);
+      background-size: 18px 18px;
+      border: 1.5px solid var(--border-main);
+      border-radius: 14px;
+    }
+
+    .ink-main { color: var(--text-primary); }
+    .ink-sub { color: var(--text-secondary); }
+    .ink-muted { color: var(--text-muted); }
+
+    /* Semantic Utility Classes */
+    .sem-blue { background-color: var(--blue-fill); border: 1.5px solid var(--blue-stroke); color: var(--blue-text); }
+    .sem-emerald { background-color: var(--emerald-fill); border: 1.5px solid var(--emerald-stroke); color: var(--emerald-text); }
+    .sem-violet { background-color: var(--violet-fill); border: 1.5px solid var(--violet-stroke); color: var(--violet-text); }
+    .sem-amber { background-color: var(--amber-fill); border: 1.5px solid var(--amber-stroke); color: var(--amber-text); }
+    .sem-rose { background-color: var(--rose-fill); border: 1.5px solid var(--rose-stroke); color: var(--rose-text); }
+
+    /* Striped pattern for wasted space */
+    .waste-stripes {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        var(--rose-fill),
+        var(--rose-fill) 6px,
+        var(--rose-stripe) 6px,
+        var(--rose-stripe) 12px
+      );
+      border: 1.5px dashed var(--rose-stroke);
+      color: var(--rose-text);
+    }
+
+    .tap-btn { min-height: 40px; }
+
+    /* Subtle Tactile Animations */
+    @keyframes popIn {
+      0% { transform: translateY(-4px) scale(0.98); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .anim-pop { animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes shakeSoft {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .anim-shake { animation: shakeSoft 0.38s ease-in-out; }
+
+    /* Clean Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--border-main);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 9999px;
+      background: var(--violet-stroke);
+      border: 2px solid var(--bg-card);
+      margin-top: -7px;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-main); border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- Inline Runtime Error Banner (Hidden unless an error occurs) -->
+  <div id="runtimeErrorBanner" class="hidden max-w-6xl mx-auto px-4 pt-4">
+    <div class="sem-rose rounded-xl p-3 text-xs sm:text-sm font-mono font-bold"></div>
+  </div>
+
+  <!-- ==================== STICKY TOP NAVBAR ==================== -->
+  <header class="sticky top-0 z-40 border-b" style="background-color: var(--bg-card); border-color: var(--border-main);">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="sem-violet font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg shrink-0">WEEK 2 · DAY 7</span>
+        <span class="ink-main font-extrabold text-sm sm:text-base truncate">Segmentation &amp; Paging vs. Segmentation</span>
+      </div>
+
+      <!-- Desktop Jump Links -->
+      <nav aria-label="Module Navigation" class="hidden lg:flex items-center gap-1">
+        <a href="#mod-1" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">1. Book Analogy</a>
+        <a href="#mod-2" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">2. Inside Spotify</a>
+        <a href="#mod-3" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">3. SegFault Lab</a>
+        <a href="#mod-4" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">4. Paging vs Seg</a>
+        <a href="#mod-5" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">5. Quiz</a>
+      </nav>
+
+      <!-- Warm Paper / Charcoal Dark Toggle -->
+      <button id="themeToggleBtn" type="button" aria-label="Toggle Theme" class="tap-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition shrink-0" style="background-color: var(--bg-subtle); border-color: var(--border-main); color: var(--text-primary);">
+        <span id="themeIcon" aria-hidden="true">🌙</span>
+        <span id="themeLabel">Charcoal Dark</span>
+      </button>
+    </div>
+
+    <!-- Mobile Jump Strip -->
+    <nav aria-label="Mobile Navigation" class="flex lg:hidden items-center gap-1.5 px-4 py-2 overflow-x-auto border-t" style="border-color: var(--border-soft);">
+      <a href="#mod-1" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">1. Book Analogy</a>
+      <a href="#mod-2" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">2. Inside Spotify</a>
+      <a href="#mod-3" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">3. SegFault Lab</a>
+      <a href="#mod-4" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">4. Paging vs Seg</a>
+      <a href="#mod-5" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">5. Quiz</a>
+    </nav>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+
+    <!-- ==================== 1. HERO CARD ==================== -->
+    <section class="ed-card p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <div class="space-y-2 max-w-2xl">
+        <div class="font-mono text-xs font-bold uppercase tracking-wider ink-muted">25CS411 · Operating System &amp; Administration · Beginner Visual Guide</div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold ink-main tracking-tight">Segmentation &amp; Paging vs. Segmentation</h1>
+        <p class="text-sm sm:text-base ink-sub leading-relaxed">
+          Instead of blindly chopping a program into equal pieces like Paging, <strong>Segmentation</strong> splits it into natural, variable-sized chapters—<strong>Code, Data, and Stack</strong>.
+        </p>
+      </div>
+
+      <!-- Compact 3 Golden Rules Box -->
+      <div class="ed-subtle p-4 shrink-0 lg:max-w-md w-full space-y-2.5">
+        <div class="font-mono text-[11px] font-extrabold uppercase tracking-wider ink-muted">3 Golden Rules to Remember</div>
+        <div class="space-y-2 text-xs sm:text-sm">
+          <div class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full sem-violet flex items-center justify-center font-mono text-[10px] font-extrabold shrink-0 mt-0.5">1</span>
+            <span class="ink-sub"><strong class="ink-main">Logical Units:</strong> Variable-sized blocks matching how programmers write code.</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full sem-blue flex items-center justify-center font-mono text-[10px] font-extrabold shrink-0 mt-0.5">2</span>
+            <span class="ink-sub"><strong class="ink-main">Base + Limit:</strong> Every segment has a start address (<strong>Base</strong>) and exact size (<strong>Limit</strong>).</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full sem-rose flex items-center justify-center font-mono text-[10px] font-extrabold shrink-0 mt-0.5">3</span>
+            <span class="ink-sub"><strong class="ink-main">Safety Gate (d &lt; Limit):</strong> Step outside the limit → instant <strong>Segmentation Fault!</strong></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. MODULE 1: WHY SEGMENTATION? (THE TEXTBOOK ANALOGY) ==================== -->
+    <section id="mod-1" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--amber-text);">Module 01 · The 55-Page OS Textbook Analogy</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Why Segmentation? (Chapters vs. Blind Slices)</h2>
+          <p class="text-sm ink-sub mt-0.5">Imagine a <strong>55-page OS Textbook</strong> (Ch 1: 12p, Ch 2: 35p, Ch 3: 8p). Toggle below to see how Paging vs. Segmentation divides it.</p>
+        </div>
+
+        <!-- Interactive Toggle -->
+        <div class="flex flex-wrap gap-2 p-1.5 rounded-xl ed-subtle self-start lg:self-auto shrink-0">
+          <button id="m1BtnPaging" type="button" class="tap-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition ink-sub hover:ink-main">
+            ✂️ Chop with Paging (Strict 10-page chunks)
+          </button>
+          <button id="m1BtnSeg" type="button" class="tap-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition sem-violet">
+            📚 Split with Segmentation (Natural Chapters)
+          </button>
+        </div>
+      </div>
+
+      <!-- Dot-Grid Diagram Stage -->
+      <div class="dot-canvas p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="m1StageHeader" class="font-mono text-xs font-extrabold uppercase" style="color: var(--violet-text);">
+            Segmentation: 3 Natural Chapters (12p + 35p + 8p = 55 Pages)
+          </span>
+          <span id="m1WasteBadge" class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald">
+            0 Wasted Pages · 0 Mid-Sentence Cuts
+          </span>
+        </div>
+
+        <div id="m1BookStage" class="space-y-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Dynamic Plain-English Explanation Box -->
+      <div id="m1ExplainBox" class="sem-violet rounded-xl px-4 py-3.5 text-sm font-bold leading-snug">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== 3. MODULE 2: INSIDE THE SPOTIFY APP (CODE, DATA, STACK + BONUS HEAP) ==================== -->
+    <section id="mod-2" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div>
+        <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--blue-text);">Module 02 · Real App Anatomy</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Inside the Spotify App (Code, Data &amp; Stack)</h2>
+        <p class="text-sm ink-sub mt-0.5">Click any segment in Spotify's memory below to inspect it and try the fun interactive action inside!</p>
+      </div>
+
+      <div class="dot-canvas p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- LEFT: Clickable Spotify Memory Map -->
+        <div class="lg:col-span-5 space-y-2.5">
+          <div class="font-mono text-xs font-extrabold uppercase ink-muted">🎵 Spotify Process Memory (Tap a Segment)</div>
+
+          <button type="button" data-seg="code" class="m2-seg-btn tap-btn w-full rounded-xl p-4 text-left transition cursor-pointer sem-blue">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-extrabold uppercase">Seg 0 · Code Segment</span>
+              <span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded ed-card ink-main">Read-Only 🔒</span>
+            </div>
+            <div class="text-xs sm:text-sm font-bold mt-1">Play, Pause &amp; Search Instructions</div>
+          </button>
+
+          <button type="button" data-seg="data" class="m2-seg-btn tap-btn w-full rounded-xl p-4 text-left transition cursor-pointer ed-card hover:opacity-90">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--emerald-text);">Seg 1 · Data Segment</span>
+              <span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded ed-subtle ink-main">Read / Write ✏️</span>
+            </div>
+            <div class="text-xs sm:text-sm font-bold ink-main mt-1">Logged-in User &amp; Active Playlist</div>
+          </button>
+
+          <button type="button" data-seg="stack" class="m2-seg-btn tap-btn w-full rounded-xl p-4 text-left transition cursor-pointer ed-card hover:opacity-90">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--violet-text);">Seg 2 · Stack Segment</span>
+              <span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded ed-subtle ink-main">Dynamic ↕</span>
+            </div>
+            <div class="text-xs sm:text-sm font-bold ink-main mt-1">Function Calls &amp; Back Navigation</div>
+          </button>
+
+          <!-- Bonus Heap Note -->
+          <div class="ed-subtle p-3 flex items-start gap-2 text-xs">
+            <span class="sem-amber font-mono text-[10px] font-extrabold px-2 py-0.5 rounded shrink-0">BONUS</span>
+            <span class="ink-sub"><strong class="ink-main">Heap Segment:</strong> Extra dynamic memory created at runtime (like <code class="font-mono">malloc()</code> / <code class="font-mono">new</code> for loading album art).</span>
+          </div>
+        </div>
+
+        <!-- RIGHT: Interactive Inspector Panel -->
+        <div id="m2Inspector" class="lg:col-span-7 ed-card p-5 space-y-4 anim-pop">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. MODULE 3: LIVE SEGMENT TABLE, BASE/LIMIT & SEGMENTATION FAULT LAB ==================== -->
+    <section id="mod-3" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--rose-text);">Module 03 · Hardware Translation &amp; Safety Gate</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Live Segment Table &amp; Segmentation Fault Lab</h2>
+          <p class="text-sm ink-sub mt-0.5">Try the class presets or slide <strong>Offset (d)</strong> past the Limit to trigger a real <strong>Segmentation Fault</strong>!</p>
+        </div>
+
+        <span id="m3StatusPill" class="font-mono text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl sem-emerald self-start md:self-auto shrink-0">
+          VALID · PA = 1150
+        </span>
+      </div>
+
+      <!-- Compact Hotel Room Analogy Tip -->
+      <div class="sem-amber rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold leading-snug">
+        🏨 <strong>Hotel Room Analogy:</strong> <strong>Base = 1000</strong> (your starting room) and <strong>Limit = 400</strong> (rooms booked) → you are ONLY allowed inside <strong>Rooms 1000 to 1399</strong>. Try entering room 1400+ and security stops you!
+      </div>
+
+      <!-- Presets + Segment Selector + Offset Slider -->
+      <div class="ed-subtle p-4 space-y-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-mono text-xs font-bold uppercase ink-muted mr-1">Presets:</span>
+          <button type="button" data-s="0" data-d="150" class="m3-preset tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition sem-blue">Case 1: (0, 150) Valid</button>
+          <button type="button" data-s="2" data-d="250" class="m3-preset tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition sem-rose">Case 2: (2, 250) SegFault!</button>
+          <button type="button" data-s="1" data-d="280" class="m3-preset tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition ed-card ink-main hover:opacity-80">Practice: (1, 280) Valid</button>
+          <button type="button" data-s="1" data-d="320" class="m3-preset tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition ed-card ink-main hover:opacity-80">Practice: (1, 320) SegFault!</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-3 border-t" style="border-color: var(--border-soft);">
+          <!-- Segment Selector Buttons -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-xs font-extrabold ink-main mr-1">Segment (s):</span>
+            <button type="button" data-pick-s="0" class="m3-seg-pick tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition sem-blue">Seg 0: Code</button>
+            <button type="button" data-pick-s="1" class="m3-seg-pick tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition ed-card ink-main">Seg 1: Data</button>
+            <button type="button" data-pick-s="2" class="m3-seg-pick tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition ed-card ink-main">Seg 2: Stack</button>
+          </div>
+
+          <!-- Offset Slider (0 to 450) -->
+          <div class="flex items-center gap-2.5">
+            <label for="m3OffSlider" class="font-mono text-xs font-extrabold ink-main shrink-0">Offset (d):</label>
+            <input id="m3OffSlider" type="range" min="0" max="450" step="5" value="150" class="flex-1" />
+            <span id="m3OffReadout" class="font-mono text-sm font-extrabold px-2.5 py-1.5 rounded-lg sem-amber w-14 text-center">150</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-Step Hardware Translation Flow on Dot-Grid Canvas -->
+      <div class="dot-canvas p-4 sm:p-5 space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+          <!-- STEP 1: CPU Logical Address -->
+          <div class="ed-card p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--blue-text);">Step 1 · CPU Logical Addr</span>
+              <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-blue">(s, d)</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 font-mono text-center">
+              <div class="rounded-xl p-3 sem-blue">
+                <div class="text-[10px] font-bold uppercase">Segment (s)</div>
+                <div id="m3DispS" class="text-xl font-extrabold">0</div>
+                <div id="m3DispSName" class="text-[10px] font-bold">Code</div>
+              </div>
+              <div class="rounded-xl p-3 sem-amber">
+                <div class="text-[10px] font-bold uppercase">Offset (d)</div>
+                <div id="m3DispD" class="text-xl font-extrabold">150</div>
+                <div class="text-[10px] font-bold">Bytes in</div>
+              </div>
+            </div>
+            <p class="text-xs ink-sub">Logical Address = <strong id="m3PairText" class="font-mono ink-main">(0, 150)</strong></p>
+          </div>
+
+          <!-- STEP 2: Segment Table -->
+          <div class="ed-card p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--violet-text);">Step 2 · Segment Table</span>
+              <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-violet">Base &amp; Limit</span>
+            </div>
+            <div id="m3SegTable" class="rounded-xl overflow-hidden border font-mono text-xs" style="border-color: var(--border-main);">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- STEP 3: Safety Gate (Is d < Limit?) -->
+          <div id="m3GateCard" class="ed-card p-4 space-y-3 transition">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--amber-text);">Step 3 · Safety Gate</span>
+              <span id="m3GateBadge" class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded sem-emerald">SAFE ✓</span>
+            </div>
+            <div id="m3GateCheck" class="rounded-xl p-3 font-mono text-xs sm:text-sm font-extrabold text-center sem-emerald">
+              Is 150 &lt; 400 ? → YES!
+            </div>
+            <div id="m3GateMath" class="ed-subtle p-3 font-mono text-xs space-y-1">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 4: Visual Physical RAM Map (0 to 4500) -->
+        <div class="ed-card p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--emerald-text);">Step 4 · Physical RAM Map (Addresses 0 to 4500)</span>
+            <span id="m3RamPointerPill" class="font-mono text-xs font-extrabold px-3 py-1 rounded-lg sem-emerald">
+              Pointer → PA 1150 (Inside Seg 0: 1000–1399)
+            </span>
+          </div>
+
+          <!-- Proportional RAM Strip (0 to 4500) -->
+          <div class="space-y-2">
+            <div class="relative w-full h-14 rounded-xl overflow-hidden border flex font-mono text-[10px] font-extrabold" style="border-color: var(--border-main); background-color: var(--bg-subtle);">
+              <!-- 0 - 1000: Free Gap (22.2%) -->
+              <div class="flex items-center justify-center border-r border-dashed ink-muted text-center px-1" style="width: 22.22%; border-color: var(--border-main);">
+                <span class="hidden sm:inline">Free Gap</span>
+              </div>
+              <!-- 1000 - 1400: Seg 0 Code (8.89%) -->
+              <div id="ram-seg-0" class="sem-blue border-0 border-r flex items-center justify-center text-center" style="width: 8.89%; border-color: var(--blue-stroke);" title="Seg 0 Code: 1000-1399">
+                S0
+              </div>
+              <!-- 1400 - 2500: Free Gap (24.44%) -->
+              <div class="flex items-center justify-center border-r border-dashed ink-muted text-center px-1" style="width: 24.44%; border-color: var(--border-main);">
+                <span class="hidden sm:inline">Free Gap (Ext. Frag)</span>
+              </div>
+              <!-- 2500 - 2800: Seg 1 Data (6.67%) -->
+              <div id="ram-seg-1" class="sem-emerald border-0 border-r flex items-center justify-center text-center" style="width: 6.67%; border-color: var(--emerald-stroke);" title="Seg 1 Data: 2500-2799">
+                S1
+              </div>
+              <!-- 2800 - 4000: Free Gap (26.67%) -->
+              <div class="flex items-center justify-center border-r border-dashed ink-muted text-center px-1" style="width: 26.67%; border-color: var(--border-main);">
+                <span class="hidden sm:inline">Free Gap (Ext. Frag)</span>
+              </div>
+              <!-- 4000 - 4200: Seg 2 Stack (4.44%) -->
+              <div id="ram-seg-2" class="sem-violet border-0 border-r flex items-center justify-center text-center" style="width: 4.44%; border-color: var(--violet-stroke);" title="Seg 2 Stack: 4000-4199">
+                S2
+              </div>
+              <!-- 4200 - 4500: Free (6.67%) -->
+              <div class="flex items-center justify-center ink-muted text-center" style="width: 6.67%;">
+                <span class="hidden sm:inline">Free</span>
+              </div>
+
+              <!-- Live Pointer Marker -->
+              <div id="m3RamMarker" class="absolute top-0 bottom-0 w-1 transition-all duration-200" style="left: 25.5%; background-color: var(--emerald-stroke);"></div>
+            </div>
+
+            <!-- Address Scale Labels -->
+            <div class="flex items-center justify-between font-mono text-[10px] ink-muted px-0.5">
+              <span>0</span>
+              <span>1000–1399 (Code)</span>
+              <span>2500–2799 (Data)</span>
+              <span>4000–4199 (Stack)</span>
+              <span>4500</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Plain-English Outcome Banner -->
+      <div id="m3OutcomeBanner" class="sem-emerald rounded-xl px-4 py-3.5 text-sm font-bold leading-snug">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== 5. MODULE 4: PAGING VS. SEGMENTATION (SEE 5-MARK COMPARISON) ==================== -->
+    <section id="mod-4" class="ed-card p-5 sm:p-6 space-y-6 scroll-mt-24">
+      <div>
+        <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--blue-text);">Module 04 · SEE Model Paper Favorite (5 Marks)</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Paging vs. Segmentation — Complete Comparison</h2>
+        <p class="text-sm ink-sub mt-0.5">Memorize these 7 points to score a clean 5/5 in your CIE and SEE theory exams.</p>
+      </div>
+
+      <!-- Responsive 7-Row Comparison Table -->
+      <div class="ed-subtle overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[560px]">
+          <thead>
+            <tr class="font-mono text-[11px] font-extrabold uppercase border-b" style="border-color: var(--border-main);">
+              <th class="px-4 py-3 ink-muted w-1/4">Feature</th>
+              <th class="px-4 py-3 w-[37.5%]" style="color: var(--blue-text);">Paging</th>
+              <th class="px-4 py-3 w-[37.5%]" style="color: var(--violet-text);">Segmentation</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y text-xs sm:text-sm" style="border-color: var(--border-soft);">
+            <tr>
+              <td class="px-4 py-3 font-bold ink-main">1. Block Size</td>
+              <td class="px-4 py-3 ink-sub"><strong>Fixed size</strong> (all Pages &amp; Frames are equal, e.g., 4 KB)</td>
+              <td class="px-4 py-3 ink-sub"><strong>Variable size</strong> (matches each logical unit's size)</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3 font-bold ink-main">2. Who Divides Memory?</td>
+              <td class="px-4 py-3 ink-sub">OS / Hardware automatically</td>
+              <td class="px-4 py-3 ink-sub">Programmer's logical view (Code, Data, Stack)</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3 font-bold ink-main">3. Logical Address Format</td>
+              <td class="px-4 py-3 font-mono text-xs font-bold ink-main">(Page Number p, Offset d)</td>
+              <td class="px-4 py-3 font-mono text-xs font-bold ink-main">(Segment Number s, Offset d)</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3 font-bold ink-main">4. Lookup Table</td>
+              <td class="px-4 py-3 ink-sub"><strong>Page Table</strong> (stores Frame Number)</td>
+              <td class="px-4 py-3 ink-sub"><strong>Segment Table</strong> (stores Base + Limit)</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3 font-bold ink-main">5. Fragmentation</td>
+              <td class="px-4 py-3 ink-sub"><strong>Internal Fragmentation</strong> (last page); zero External</td>
+              <td class="px-4 py-3 ink-sub"><strong>External Fragmentation</strong>; zero Internal</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3 font-bold ink-main">6. Protection &amp; Sharing</td>
+              <td class="px-4 py-3 ink-sub">Harder (one page can mix code &amp; data)</td>
+              <td class="px-4 py-3 ink-sub">Easier (permissions set per logical segment)</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3 font-bold ink-main">7. Book Analogy</td>
+              <td class="px-4 py-3 ink-sub">Tearing a book strictly every 4 pages</td>
+              <td class="px-4 py-3 ink-sub">Dividing a book into Chapters of different lengths</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Compact 2-Tab Fragmentation Visual Check -->
+      <div class="pt-2 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="font-mono text-xs font-extrabold uppercase ink-muted">Visual Check: Why Do Their Fragmentation Types Differ?</div>
+          <div class="flex gap-1.5 p-1 rounded-xl ed-subtle self-start sm:self-auto">
+            <button id="m4FragPagingBtn" type="button" class="tap-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition sem-blue">Paging → Internal Frag</button>
+            <button id="m4FragSegBtn" type="button" class="tap-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition ink-sub hover:ink-main">Segmentation → External Frag</button>
+          </div>
+        </div>
+
+        <div id="m4FragStage" class="dot-canvas p-4 sm:p-5 anim-pop">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. MODULE 5: QUICK SELF-CHECK (3 INTERACTIVE QUESTIONS) ==================== -->
+    <section id="mod-5" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--emerald-text);">Module 05 · Instant Mastery Check</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Quick Self-Check (3 Exam Questions)</h2>
+          <p class="text-sm ink-sub mt-0.5">Test yourself on the exact Day 7 Self-Check questions.</p>
+        </div>
+        <span id="m5ScorePill" class="font-mono text-sm font-extrabold px-4 py-2 rounded-xl sem-blue self-start sm:self-auto shrink-0">
+          0 / 3 Mastered
+        </span>
+      </div>
+
+      <div id="m5QuizGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      function byId(id) { return document.getElementById(id); }
+
+      function showError(msg) {
+        var wrap = byId('runtimeErrorBanner');
+        if (!wrap) return;
+        wrap.classList.remove('hidden');
+        var inner = wrap.querySelector('div');
+        if (inner) inner.textContent = 'Visual Guide Notice: ' + msg;
+      }
+
+      function restartAnim(el, cls) {
+        if (!el) return;
+        el.classList.remove(cls);
+        requestAnimationFrame(function () { el.classList.add(cls); });
+      }
+
+      // =========================================================================
+      // MODULE 1: 55-PAGE TEXTBOOK ANALOGY (PAGING VS SEGMENTATION)
+      // =========================================================================
+      var m1Mode = 'seg';
+
+      function renderM1() {
+        var btnP = byId('m1BtnPaging');
+        var btnS = byId('m1BtnSeg');
+        var header = byId('m1StageHeader');
+        var badge = byId('m1WasteBadge');
+        var stage = byId('m1BookStage');
+        var explain = byId('m1ExplainBox');
+
+        if (m1Mode === 'paging') {
+          btnP.className = 'tap-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition sem-blue';
+          btnS.className = 'tap-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition ink-sub hover:ink-main';
+          header.textContent = 'Paging: 6 Fixed 10-Page Chunks (Blindly Slicing Chapters!)';
+          header.style.color = 'var(--blue-text)';
+          badge.textContent = '5 Wasted Blank Pages · Mid-Chapter Cuts ✂️';
+          badge.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-rose';
+
+          var chunks = [
+            { title: 'Page 0 (10p)', body: 'Ch 1 (Pages 1–10)', cut: '✂️ Ch 1 sliced!' },
+            { title: 'Page 1 (10p)', body: 'Ch 1 (11–12) + Ch 2 (1–8)', cut: '✂️ Mixed & cut!' },
+            { title: 'Page 2 (10p)', body: 'Ch 2 (Pages 9–18)', cut: '✂️ Ch 2 sliced!' },
+            { title: 'Page 3 (10p)', body: 'Ch 2 (Pages 19–28)', cut: '✂️ Ch 2 sliced!' },
+            { title: 'Page 4 (10p)', body: 'Ch 2 (29–35) + Ch 3 (1–3)', cut: '✂️ Mixed & cut!' },
+            { title: 'Page 5 (10p)', body: 'Ch 3 (4–8) + 5 BLANK', cut: '⚠️ 5p Wasted!', waste: true }
+          ];
+
+          stage.innerHTML =
+            '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 anim-pop">' +
+              chunks.map(function (c) {
+                return (
+                  '<div class="rounded-xl p-3.5 space-y-1.5 ' + (c.waste ? 'waste-stripes' : 'sem-blue') + '">' +
+                    '<div class="flex items-center justify-between font-mono text-xs font-extrabold">' +
+                      '<span>' + c.title + '</span>' +
+                      '<span class="text-[10px] px-1.5 py-0.5 rounded ed-card ink-main">' + c.cut + '</span>' +
+                    '</div>' +
+                    '<div class="text-xs font-bold">' + c.body + '</div>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>';
+
+          explain.className = 'sem-blue rounded-xl px-4 py-3.5 text-sm font-bold leading-snug anim-pop';
+          explain.innerHTML = '✂️ <strong>Paging View:</strong> The OS chops the 55-page book strictly every 10 pages—cutting right through the middle of Chapter 1 and Chapter 2, and leaving <strong>5 blank wasted pages</strong> in the last chunk (Internal Fragmentation)!';
+        } else {
+          btnS.className = 'tap-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition sem-violet';
+          btnP.className = 'tap-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition ink-sub hover:ink-main';
+          header.textContent = 'Segmentation: 3 Natural Chapters (12p + 35p + 8p = 55 Pages)';
+          header.style.color = 'var(--violet-text)';
+          badge.textContent = '0 Wasted Pages · 0 Mid-Sentence Cuts ✓';
+          badge.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald';
+
+          stage.innerHTML =
+            '<div class="flex flex-col md:flex-row gap-3 anim-pop">' +
+              '<div class="rounded-xl p-4 sem-blue space-y-1" style="flex: 12;">' +
+                '<div class="font-mono text-xs font-extrabold">Chapter 1 · 12 Pages</div>' +
+                '<div class="text-xs font-semibold">Complete logical topic — intact!</div>' +
+              '</div>' +
+              '<div class="rounded-xl p-4 sem-emerald space-y-1" style="flex: 35;">' +
+                '<div class="font-mono text-xs font-extrabold">Chapter 2 · 35 Pages</div>' +
+                '<div class="text-xs font-semibold">Larger chapter gets a bigger block automatically — zero cuts!</div>' +
+              '</div>' +
+              '<div class="rounded-xl p-4 sem-violet space-y-1" style="flex: 8;">' +
+                '<div class="font-mono text-xs font-extrabold">Ch 3 · 8p</div>' +
+                '<div class="text-xs font-semibold">Exact fit!</div>' +
+              '</div>' +
+            '</div>';
+
+          explain.className = 'sem-violet rounded-xl px-4 py-3.5 text-sm font-bold leading-snug anim-pop';
+          explain.innerHTML = '📚 <strong>Segmentation View:</strong> Each chapter gets the <strong>exact size it needs</strong> (12p, 35p, 8p). Zero sentences are cut in half, and zero blank pages are wasted inside any chapter!';
+        }
+      }
+
+      // =========================================================================
+      // MODULE 2: INSIDE THE SPOTIFY APP (CODE, DATA, STACK INTERACTIVE LAB)
+      // =========================================================================
+      var m2Selected = 'code';
+      var m2CodeBlocked = false;
+      var m2PlaylistIdx = 0;
+      var PLAYLISTS = [
+        { user: 'Aisha_CSE', playlist: 'Lo-Fi Study Beats', volume: '65%' },
+        { user: 'Ravi_4thSem', playlist: 'Kannada Top 20', volume: '80%' },
+        { user: 'Priya_Dev', playlist: 'Coding Focus Mix', volume: '50%' }
+      ];
+      var STACK_STEPS = ['1. Tap Song ("Believer")', '2. Open Lyrics()', '3. View Artist()'];
+      var m2StackDepth = 1; // Starts with 1 call on stack
+
+      function renderM2() {
+        // Highlight left buttons
+        var semMap = { code: 'sem-blue', data: 'sem-emerald', stack: 'sem-violet' };
+        document.querySelectorAll('.m2-seg-btn').forEach(function (btn) {
+          var key = btn.getAttribute('data-seg');
+          var active = key === m2Selected;
+          btn.className = 'm2-seg-btn tap-btn w-full rounded-xl p-4 text-left transition cursor-pointer ' + (active ? semMap[key] + ' anim-pop' : 'ed-card hover:opacity-90');
+        });
+
+        var panel = byId('m2Inspector');
+        if (!panel) return;
+
+        if (m2Selected === 'code') {
+          panel.innerHTML =
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<span class="font-mono text-xs font-extrabold uppercase" style="color: var(--blue-text);">Seg 0 · Code Segment (Text)</span>' +
+              '<span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-blue">Permission: Read-Only / Execute 🔒</span>' +
+            '</div>' +
+            '<p class="text-sm ink-sub leading-relaxed"><strong class="ink-main">Plain-English Role:</strong> Holds Spotify\'s compiled instructions (how Play, Pause, and Search work). Marked <strong>Read-Only</strong> so a bug cannot accidentally overwrite the app\'s own code.</p>' +
+            '<div class="ed-subtle p-4 space-y-3">' +
+              '<div class="font-mono text-xs font-bold ink-main">Try Breaking Read-Only Protection:</div>' +
+              '<button id="m2BugBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold sem-rose hover:opacity-90 transition">🐞 Simulate Bug: Try to Overwrite Code</button>' +
+              (m2CodeBlocked
+                ? '<div class="rounded-xl p-3 sem-emerald text-xs sm:text-sm font-extrabold anim-pop">🛡️ BLOCKED BY OS! Read-Only Protection kept Spotify\'s code 100% safe!</div>'
+                : '<div class="text-xs ink-muted font-mono">Click the button above to test OS protection.</div>') +
+            '</div>';
+        } else if (m2Selected === 'data') {
+          var pl = PLAYLISTS[m2PlaylistIdx];
+          panel.innerHTML =
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<span class="font-mono text-xs font-extrabold uppercase" style="color: var(--emerald-text);">Seg 1 · Data Segment</span>' +
+              '<span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald">Permission: Read &amp; Write ✏️</span>' +
+            '</div>' +
+            '<p class="text-sm ink-sub leading-relaxed"><strong class="ink-main">Plain-English Role:</strong> Stores global &amp; static variables that stay alive while Spotify is open (your logged-in account, active playlist, volume).</p>' +
+            '<div class="ed-subtle p-4 space-y-3">' +
+              '<div class="flex items-center justify-between">' +
+                '<span class="font-mono text-xs font-bold ink-main">Live Global Variables in RAM:</span>' +
+                '<button id="m2SwitchPlBtn" type="button" class="tap-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold sem-emerald hover:opacity-90 transition">🔄 Switch Playlist / Login</button>' +
+              '</div>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-xs anim-pop">' +
+                '<div class="ed-card p-2.5"><div class="text-[10px] ink-muted">currentUser</div><div class="font-extrabold ink-main">' + pl.user + '</div></div>' +
+                '<div class="ed-card p-2.5"><div class="text-[10px] ink-muted">activePlaylist</div><div class="font-extrabold" style="color: var(--emerald-text);">' + pl.playlist + '</div></div>' +
+                '<div class="ed-card p-2.5"><div class="text-[10px] ink-muted">volumeLevel</div><div class="font-extrabold ink-main">' + pl.volume + '</div></div>' +
+              '</div>' +
+            '</div>';
+        } else {
+          var activeFrames = STACK_STEPS.slice(0, m2StackDepth);
+          panel.innerHTML =
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<span class="font-mono text-xs font-extrabold uppercase" style="color: var(--violet-text);">Seg 2 · Stack Segment</span>' +
+              '<span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-violet">Permission: Read &amp; Write (Dynamic ↕)</span>' +
+            '</div>' +
+            '<p class="text-sm ink-sub leading-relaxed"><strong class="ink-main">Plain-English Role:</strong> Stores temporary function calls &amp; return addresses. Watch it grow when you dive deeper into Spotify, and shrink when you tap Back!</p>' +
+            '<div class="ed-subtle p-4 space-y-3">' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<button id="m2PushBtn" type="button" class="tap-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold sem-violet hover:opacity-90 transition">+ Push Call (Go Deeper)</button>' +
+                '<button id="m2PopBtn" type="button" class="tap-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold ed-card ink-main hover:opacity-80 transition">− Pop (Go Back)</button>' +
+                '<span class="font-mono text-xs ink-muted ml-auto">Depth: ' + m2StackDepth + ' / 3</span>' +
+              '</div>' +
+              '<div class="flex flex-col-reverse gap-1.5 min-h-[118px] p-2.5 rounded-xl border border-dashed" style="border-color: var(--border-main);">' +
+                (activeFrames.length
+                  ? activeFrames.map(function (f, i) {
+                      return '<div class="rounded-lg px-3 py-2 font-mono text-xs font-extrabold text-center ' + (i === activeFrames.length - 1 ? 'sem-violet anim-pop' : 'ed-card ink-main') + '">' + f + (i === activeFrames.length - 1 ? ' ← TOP' : '') + '</div>';
+                    }).join('')
+                  : '<div class="text-xs font-mono ink-muted text-center my-auto">Stack Empty (Home Screen)</div>') +
+              '</div>' +
+            '</div>';
+        }
+      }
+
+      // =========================================================================
+      // MODULE 3: LIVE SEGMENT TABLE, BASE/LIMIT & SEGMENTATION FAULT LAB
+      // =========================================================================
+      var SEG_TABLE = [
+        { id: 0, name: 'Code',  base: 1000, limit: 400, sem: 'sem-blue' },
+        { id: 1, name: 'Data',  base: 2500, limit: 300, sem: 'sem-emerald' },
+        { id: 2, name: 'Stack', base: 4000, limit: 200, sem: 'sem-violet' }
+      ];
+
+      var m3S = 0;
+      var m3D = 150;
+
+      function renderM3() {
+        var seg = SEG_TABLE[m3S];
+        var d = m3D;
+        var isValid = d < seg.limit;
+        var pa = seg.base + d;
+
+        byId('m3OffSlider').value = String(d);
+        byId('m3OffReadout').textContent = String(d);
+
+        // Segment pick buttons
+        document.querySelectorAll('.m3-seg-pick').forEach(function (btn) {
+          var id = Number(btn.getAttribute('data-pick-s'));
+          btn.className = 'm3-seg-pick tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition ' + (id === m3S ? SEG_TABLE[id].sem : 'ed-card ink-main hover:opacity-80');
+        });
+
+        // Step 1
+        byId('m3DispS').textContent = String(seg.id);
+        byId('m3DispSName').textContent = seg.name;
+        byId('m3DispD').textContent = String(d);
+        byId('m3PairText').textContent = '(' + seg.id + ', ' + d + ')';
+
+        // Step 2: Segment Table
+        byId('m3SegTable').innerHTML =
+          '<div class="grid grid-cols-3 px-3 py-1.5 font-extrabold border-b" style="background-color: var(--bg-subtle); border-color: var(--border-main);">' +
+            '<span>Seg (s)</span><span>Base</span><span>Limit</span>' +
+          '</div>' +
+          SEG_TABLE.map(function (row) {
+            var act = row.id === seg.id;
+            return (
+              '<div class="grid grid-cols-3 px-3 py-2 border-t ' + (act ? 'sem-violet font-extrabold' : 'ink-sub') + '" style="border-color: var(--border-soft);">' +
+                '<span>' + row.id + ' (' + row.name + ')</span>' +
+                '<span>' + row.base + '</span>' +
+                '<span>' + row.limit + (act ? ' ★' : '') + '</span>' +
+              '</div>'
+            );
+          }).join('');
+
+        // Step 3 & Step 4
+        var statusPill = byId('m3StatusPill');
+        var gateCard = byId('m3GateCard');
+        var gateBadge = byId('m3GateBadge');
+        var gateCheck = byId('m3GateCheck');
+        var gateMath = byId('m3GateMath');
+        var ramPill = byId('m3RamPointerPill');
+        var marker = byId('m3RamMarker');
+        var banner = byId('m3OutcomeBanner');
+
+        var clampedPct = Math.min(99, Math.max(1, (pa / 4500) * 100));
+        marker.style.left = clampedPct.toFixed(1) + '%';
+
+        if (isValid) {
+          statusPill.textContent = 'VALID · PA = ' + pa;
+          statusPill.className = 'font-mono text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl sem-emerald self-start md:self-auto shrink-0';
+
+          gateBadge.textContent = 'SAFE ✓';
+          gateBadge.className = 'font-mono text-[10px] font-extrabold px-2 py-0.5 rounded sem-emerald';
+          gateCheck.textContent = 'Is ' + d + ' < ' + seg.limit + ' ? → YES!';
+          gateCheck.className = 'rounded-xl p-3 font-mono text-xs sm:text-sm font-extrabold text-center sem-emerald';
+          gateMath.innerHTML =
+            '<div class="ink-muted">PA = Base + Offset</div>' +
+            '<div class="ink-main font-extrabold text-sm">PA = ' + seg.base + ' + ' + d + ' = <span style="color: var(--emerald-text);">' + pa + '</span></div>';
+
+          ramPill.textContent = 'Pointer → PA ' + pa + ' (Inside Seg ' + seg.id + ': ' + seg.base + '–' + (seg.base + seg.limit - 1) + ')';
+          ramPill.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-lg sem-emerald';
+          marker.style.backgroundColor = 'var(--emerald-stroke)';
+
+          banner.className = 'sem-emerald rounded-xl px-4 py-3.5 text-sm font-bold leading-snug anim-pop';
+          banner.innerHTML = '✅ <strong>VALID!</strong> Offset (' + d + ') is strictly less than Limit (' + seg.limit + '). Physical Address = Base (' + seg.base + ') + Offset (' + d + ') = <strong>' + pa + '</strong>.';
+        } else {
+          statusPill.textContent = '🚨 SEGMENTATION FAULT!';
+          statusPill.className = 'font-mono text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl sem-rose self-start md:self-auto shrink-0';
+
+          gateBadge.textContent = 'TRAP ✕';
+          gateBadge.className = 'font-mono text-[10px] font-extrabold px-2 py-0.5 rounded sem-rose';
+          gateCheck.textContent = 'Is ' + d + ' < ' + seg.limit + ' ? → NO! (' + d + ' ≥ ' + seg.limit + ')';
+          gateCheck.className = 'rounded-xl p-3 font-mono text-xs sm:text-sm font-extrabold text-center sem-rose';
+          gateMath.innerHTML =
+            '<div class="font-extrabold" style="color: var(--rose-text);">TRAP: SEGMENTATION FAULT!</div>' +
+            '<div class="ink-sub">Blocked outside ' + seg.base + '–' + (seg.base + seg.limit - 1) + '</div>';
+
+          ramPill.textContent = '🚫 BLOCKED OUT OF BOUNDS! (Tried ' + pa + ')';
+          ramPill.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-lg sem-rose';
+          marker.style.backgroundColor = 'var(--rose-stroke)';
+
+          banner.className = 'sem-rose rounded-xl px-4 py-3.5 text-sm font-bold leading-snug anim-pop';
+          banner.innerHTML = '🚨 <strong>TRAP: SEGMENTATION FAULT!</strong> Offset (' + d + ') crossed the Limit (' + seg.limit + ') of Segment ' + seg.id + ' (' + seg.name + '). The CPU immediately blocked the illegal memory access!';
+          restartAnim(gateCard, 'anim-shake');
+        }
+      }
+
+      // =========================================================================
+      // MODULE 4: FRAGMENTATION VISUAL CHECK (2-TAB)
+      // =========================================================================
+      function renderM4Frag(tab) {
+        var btnP = byId('m4FragPagingBtn');
+        var btnS = byId('m4FragSegBtn');
+        var stage = byId('m4FragStage');
+
+        if (tab === 'paging') {
+          btnP.className = 'tap-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition sem-blue';
+          btnS.className = 'tap-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition ink-sub hover:ink-main';
+          stage.innerHTML =
+            '<div class="space-y-3 anim-pop">' +
+              '<div class="font-mono text-xs font-extrabold" style="color: var(--blue-text);">Paging → Small Internal Fragmentation (Only in the Last Page)</div>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 font-mono text-xs font-extrabold">' +
+                '<div class="rounded-xl p-3 sem-blue text-center">Page 0: 4 KB / 4 KB (Full)</div>' +
+                '<div class="rounded-xl p-3 sem-blue text-center">Page 1: 4 KB / 4 KB (Full)</div>' +
+                '<div class="rounded-xl overflow-hidden flex border" style="border-color: var(--border-main);">' +
+                  '<div class="sem-blue border-0 py-3 text-center w-1/2">2 KB</div>' +
+                  '<div class="waste-stripes border-0 py-3 text-center w-1/2">2 KB Waste</div>' +
+                '</div>' +
+              '</div>' +
+              '<p class="text-xs sm:text-sm ink-sub">A 10 KB app needs 3 fixed 4 KB pages (12 KB). The leftover <strong>2 KB inside the last page</strong> is Internal Fragmentation.</p>' +
+            '</div>';
+        } else {
+          btnS.className = 'tap-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition sem-violet';
+          btnP.className = 'tap-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition ink-sub hover:ink-main';
+          stage.innerHTML =
+            '<div class="space-y-3 anim-pop">' +
+              '<div class="font-mono text-xs font-extrabold" style="color: var(--violet-text);">Segmentation → External Fragmentation (Scattered Free Gaps)</div>' +
+              '<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono text-xs font-extrabold text-center">' +
+                '<div class="rounded-xl p-3 sem-blue">Code (400B)</div>' +
+                '<div class="rounded-xl p-3 sem-amber border-dashed">Hole: 150B</div>' +
+                '<div class="rounded-xl p-3 sem-emerald">Data (300B)</div>' +
+                '<div class="rounded-xl p-3 sem-amber border-dashed">Hole: 200B</div>' +
+                '<div class="rounded-xl p-3 sem-violet col-span-2 sm:col-span-1">Stack (200B)</div>' +
+              '</div>' +
+              '<p class="text-xs sm:text-sm ink-sub">Every segment gets its exact size (zero Internal Fragmentation), but closing apps leaves <strong>scattered free holes</strong> between segments (External Fragmentation).</p>' +
+            '</div>';
+        }
+      }
+
+      // =========================================================================
+      // MODULE 5: QUICK SELF-CHECK (3 INTERACTIVE QUESTIONS)
+      // =========================================================================
+      var QUIZ = [
+        {
+          q: '1. Using the Segment Table above (Seg 1: Base 2500, Limit 300), what is the result for Logical Addresses (1, 280) and (1, 320)?',
+          opts: ['2780 and Segmentation Fault', '2780 and 2820', 'Segmentation Fault for both'],
+          ans: 0,
+          why: 'For (1, 280): 280 < 300 is valid → 2500 + 280 = 2780. For (1, 320): 320 ≥ 300 → Segmentation Fault!'
+        },
+        {
+          q: '2. Why does Segmentation eliminate Internal Fragmentation yet bring back External Fragmentation?',
+          opts: [
+            'Segments are always 4 KB in size.',
+            'Each segment gets its exact size, leaving scattered variable-sized free holes when apps close.',
+            'Segmentation does not use RAM.'
+          ],
+          ans: 1,
+          why: 'Exact-size allocation means zero wasted space inside a block, but uneven gaps are left outside when segments unload.'
+        },
+        {
+          q: '3. Why should the Code Segment be marked Read-Only while Data and Stack are Read-Write?',
+          opts: [
+            'To make the CPU run slower.',
+            'Prevents bugs from overwriting program instructions while allowing variables and function calls to update.',
+            'Because Code Segments are stored on the SSD.'
+          ],
+          ans: 1,
+          why: 'Read-Only protects the app\'s instructions from accidental corruption, while Data and Stack must change as the app runs.'
+        }
+      ];
+
+      var m5Solved = new Set();
+
+      function renderQuiz() {
+        byId('m5QuizGrid').innerHTML = QUIZ.map(function (item, qIdx) {
+          return (
+            '<div class="ed-subtle p-4 flex flex-col justify-between gap-3">' +
+              '<div class="text-sm font-extrabold ink-main leading-snug">' + item.q + '</div>' +
+              '<div class="flex flex-col gap-2">' +
+                item.opts.map(function (opt, oIdx) {
+                  return '<button type="button" data-q="' + qIdx + '" data-o="' + oIdx + '" class="m5-opt tap-btn text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-bold ed-card ink-main hover:opacity-80 transition">' + opt + '</button>';
+                }).join('') +
+              '</div>' +
+              '<div id="m5-fb-' + qIdx + '" class="hidden text-xs sm:text-sm p-2.5 rounded-xl font-semibold leading-snug"></div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      // =========================================================================
+      // SAFE INITIALIZATION & EVENT DELEGATION
+      // =========================================================================
+      var initialized = false;
+
+      function init() {
+        if (initialized) return;
+        initialized = true;
+
+        try {
+          // Theme Toggle
+          byId('themeToggleBtn').addEventListener('click', function () {
+            var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+            byId('themeIcon').textContent = isDark ? '🌙' : '☀️';
+            byId('themeLabel').textContent = isDark ? 'Charcoal Dark' : 'Warm Paper';
+          });
+
+          // Module 1
+          byId('m1BtnPaging').addEventListener('click', function () { m1Mode = 'paging'; renderM1(); });
+          byId('m1BtnSeg').addEventListener('click', function () { m1Mode = 'seg'; renderM1(); });
+
+          // Module 2 (Segment clicks + delegated inspector buttons)
+          document.querySelectorAll('.m2-seg-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              m2Selected = btn.getAttribute('data-seg');
+              renderM2();
+            });
+          });
+          byId('m2Inspector').addEventListener('click', function (e) {
+            if (e.target.closest('#m2BugBtn')) {
+              m2CodeBlocked = true;
+              renderM2();
+            } else if (e.target.closest('#m2SwitchPlBtn')) {
+              m2PlaylistIdx = (m2PlaylistIdx + 1) % PLAYLISTS.length;
+              renderM2();
+            } else if (e.target.closest('#m2PushBtn')) {
+              if (m2StackDepth < 3) { m2StackDepth++; renderM2(); }
+            } else if (e.target.closest('#m2PopBtn')) {
+              if (m2StackDepth > 0) { m2StackDepth--; renderM2(); }
+            }
+          });
+
+          // Module 3
+          document.querySelectorAll('.m3-preset').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              m3S = Number(btn.getAttribute('data-s'));
+              m3D = Number(btn.getAttribute('data-d'));
+              renderM3();
+            });
+          });
+          document.querySelectorAll('.m3-seg-pick').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              m3S = Number(btn.getAttribute('data-pick-s'));
+              renderM3();
+            });
+          });
+          byId('m3OffSlider').addEventListener('input', function (e) {
+            m3D = Number(e.target.value);
+            renderM3();
+          });
+
+          // Module 4 Fragmentation Tabs
+          byId('m4FragPagingBtn').addEventListener('click', function () { renderM4Frag('paging'); });
+          byId('m4FragSegBtn').addEventListener('click', function () { renderM4Frag('seg'); });
+
+          // Module 5 Delegated Quiz
+          byId('m5QuizGrid').addEventListener('click', function (e) {
+            var btn = e.target.closest('.m5-opt');
+            if (!btn) return;
+            var q = Number(btn.getAttribute('data-q'));
+            var o = Number(btn.getAttribute('data-o'));
+            var item = QUIZ[q];
+            var fb = byId('m5-fb-' + q);
+            fb.classList.remove('hidden');
+            if (o === item.ans) {
+              m5Solved.add(q);
+              fb.className = 'text-xs sm:text-sm p-2.5 rounded-xl font-semibold leading-snug sem-emerald anim-pop';
+              fb.innerHTML = '<strong>Correct! ✓</strong> ' + item.why;
+            } else {
+              fb.className = 'text-xs sm:text-sm p-2.5 rounded-xl font-semibold leading-snug sem-rose anim-pop';
+              fb.innerHTML = '<strong>Not quite!</strong> ' + item.why;
+            }
+            byId('m5ScorePill').textContent = m5Solved.size + ' / ' + QUIZ.length + ' Mastered';
+          });
+
+          // Initial Renders
+          renderM1();
+          renderM2();
+          renderM3();
+          renderM4Frag('paging');
+          renderQuiz();
+        } catch (err) {
+          showError(err && err.message ? err.message : 'Initialization error.');
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+      if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        setTimeout(init, 0);
+      }
+    })();
+  </script>
+</body>
+</html>

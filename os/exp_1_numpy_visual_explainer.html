@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exp 1: NumPy Master Lab — Visual Explainer (25CS431)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            surface: '#F8FAFC',
+            borderSubtle: '#E2E8F0',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+    .cell-transition {
+      transition: all 180ms ease;
+    }
+    @keyframes pulseAmber {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+    }
+    .animate-typo-fix {
+      animation: pulseAmber 1.1s ease-in-out 2;
+    }
+    /* Hide number input spinners for clean table cells */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="font-sans min-h-screen pb-16">
+
+  <!-- Top Navigation / Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2 text-xs font-medium text-indigo-600 uppercase tracking-wider">
+          <span>25CS431 · Data Analysis &amp; Algorithm Design</span>
+          <span class="text-slate-300">•</span>
+          <span>Week 1 · Day 4</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight mt-0.5">
+          Experiment 1: NumPy Master Lab Visualizer
+        </h1>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 font-mono border border-slate-200">
+          exp1_numpy_master.py
+        </span>
+        <button id="resetAllBtn" class="px-3 py-1.5 rounded-md bg-white hover:bg-slate-50 text-slate-700 font-medium border border-slate-200 transition cursor-pointer">
+          Reset Default Data
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 mt-8 space-y-10">
+
+    <!-- =================================================================== -->
+    <!-- SECTION 1: INTERACTIVE 2D NUMPY ARRAY VISUALIZER                    -->
+    <!-- =================================================================== -->
+    <section class="bg-white rounded-xl border border-slate-200 p-5 sm:p-7">
+      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 pb-5 border-b border-slate-100">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Section 1</span>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">
+            Interactive 2D NumPy Array (<code class="font-mono text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded text-base">sales</code>)
+          </h2>
+          <p class="text-sm text-slate-500 mt-1">
+            Click any operation below to see how NumPy selects, filters, or sums the 3×3 store sales grid. You can also <strong>click any number</strong> in the grid to edit it live.
+          </p>
+        </div>
+
+        <!-- Typo Fix Toggle -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="typoToggleBtn" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition cursor-pointer flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="typoToggleLabel">Show Before Typo Fix (50 → 60)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Operation Tabs -->
+      <div class="mt-5">
+        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2.5">Choose a NumPy Operation</div>
+        <div id="opButtons" class="flex flex-wrap gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Grid + Live Code/Output Panel -->
+      <div class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left: 3x3 Array Visual Grid -->
+        <div class="lg:col-span-7 bg-slate-50 rounded-xl border border-slate-200 p-4 sm:p-6 overflow-x-auto">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-xs font-mono font-semibold text-slate-500">sales (3 Days × 3 Branches · Rs. Thousands)</span>
+            <span id="gridHint" class="text-xs text-slate-400">Click any cell to edit</span>
+          </div>
+
+          <!-- 3x3 Table Structure -->
+          <div class="inline-block min-w-full">
+            <div class="grid grid-cols-[110px_repeat(3,minmax(84px,1fr))_92px] gap-2.5 items-center">
+              <!-- Top-Left Empty Corner -->
+              <div></div>
+              <!-- Column Headers -->
+              <div class="text-center">
+                <div class="text-xs font-mono font-semibold text-emerald-700">Col 0</div>
+                <div class="text-[11px] text-slate-500">Branch 1</div>
+              </div>
+              <div class="text-center">
+                <div class="text-xs font-mono font-semibold text-emerald-700">Col 1</div>
+                <div class="text-[11px] text-slate-500">Branch 2</div>
+              </div>
+              <div class="text-center">
+                <div class="text-xs font-mono font-semibold text-emerald-700">Col 2</div>
+                <div class="text-[11px] text-slate-500">Branch 3</div>
+              </div>
+              <!-- Right Header (for axis=1) -->
+              <div id="rowTotalHeader" class="text-center text-[11px] font-mono font-semibold text-indigo-600 opacity-0 transition-opacity">
+                axis=1 →
+              </div>
+
+              <!-- Grid Rows injected here by JS -->
+              <div id="gridRowsContainer" class="contents"></div>
+
+              <!-- Bottom Row (for axis=0 column totals) -->
+              <div id="colTotalLabel" class="text-right pr-2 text-[11px] font-mono font-semibold text-emerald-700 opacity-0 transition-opacity">
+                axis=0 ↓
+              </div>
+              <div id="colTotal0" class="opacity-0 transition-opacity text-center"></div>
+              <div id="colTotal1" class="opacity-0 transition-opacity text-center"></div>
+              <div id="colTotal2" class="opacity-0 transition-opacity text-center"></div>
+              <div></div>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div id="gridLegend" class="mt-4 pt-3 border-t border-slate-200/80 flex flex-wrap gap-4 text-xs text-slate-500">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500 inline-block"></span>Row / Selected</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>Column / True</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span>Modified Cell [1, 2]</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-400 inline-block"></span>False (Filtered Out)</span>
+          </div>
+        </div>
+
+        <!-- Right: Code & Output Inspector -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <!-- Explanation Card -->
+          <div class="rounded-xl border border-slate-200 bg-white p-4">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">What This Does</div>
+            <h3 id="opTitle" class="text-base font-bold text-slate-900 mt-1">Array Attributes</h3>
+            <p id="opDesc" class="text-sm text-slate-600 mt-1 leading-relaxed">
+              Checks the dimensions, shape (rows, columns), and total element count of the 2D array.
+            </p>
+          </div>
+
+          <!-- Python Line Card -->
+          <div class="rounded-xl border border-slate-200 bg-slate-900 p-4 text-slate-100">
+            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-2">
+              <span>PYTHON CODE</span>
+              <span class="text-indigo-400">NumPy</span>
+            </div>
+            <pre id="opCode" class="font-mono text-sm text-emerald-300 overflow-x-auto whitespace-pre-wrap"></pre>
+          </div>
+
+          <!-- Output Card -->
+          <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4">
+            <div class="text-[11px] font-mono font-semibold text-indigo-600 uppercase mb-1.5">Exact Output</div>
+            <div id="opOutput" class="font-mono text-base sm:text-lg font-bold text-slate-900 break-words"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 2: VISUAL STEP-BY-STEP STATISTICS EXPLAINER                 -->
+    <!-- =================================================================== -->
+    <section class="bg-white rounded-xl border border-slate-200 p-5 sm:p-7">
+      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 pb-5 border-b border-slate-100">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Section 2</span>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">
+            How Python Calculates Mean, Median, Variance &amp; Std
+          </h2>
+          <p class="text-sm text-slate-500 mt-1">
+            Step-by-step math behind the 9 values currently in your <code class="font-mono text-slate-700">sales</code> array. All numbers update live when you edit the grid above.
+          </p>
+        </div>
+
+        <!-- Cricket Batter Consistency Demo Button -->
+        <button id="cricketToggleBtn" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition cursor-pointer shrink-0">
+          🏏 Cricket Batter Consistency Demo
+        </button>
+      </div>
+
+      <!-- Collapsible Cricket Batter Consistency Demo -->
+      <div id="cricketPanel" class="hidden mt-5 rounded-xl border border-indigo-200 bg-indigo-50/40 p-5">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Why One "Average" Can Lie — IPL Batter Comparison</h3>
+            <p class="text-xs text-slate-600 mt-0.5">Both batters have the exact same <strong>Mean (50.0)</strong>, but their <strong>Standard Deviation</strong> reveals who is actually consistent.</p>
+          </div>
+          <button id="closeCricketBtn" class="text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer">Close ✕</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+          <!-- Batter A -->
+          <div class="bg-white rounded-lg border border-emerald-200 p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-900">Batter A (Consistent)</span>
+              <span class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Low Std</span>
+            </div>
+            <div class="flex gap-2 mt-3 font-mono text-sm">
+              <span class="px-2.5 py-1 rounded bg-slate-100 border border-slate-200">48</span>
+              <span class="px-2.5 py-1 rounded bg-slate-100 border border-slate-200">50</span>
+              <span class="px-2.5 py-1 rounded bg-slate-100 border border-slate-200">52</span>
+            </div>
+            <!-- Number line 0 to 100 -->
+            <div class="mt-4">
+              <div class="relative h-2 bg-slate-100 rounded-full">
+                <div class="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white" style="left: 48%"></div>
+                <div class="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-emerald-600 border-2 border-white" style="left: 50%"></div>
+                <div class="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white" style="left: 52%"></div>
+              </div>
+              <div class="flex justify-between text-[10px] font-mono text-slate-400 mt-1">
+                <span>0</span><span>50 (Mean)</span><span>100</span>
+              </div>
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-100 flex justify-between text-xs font-mono">
+              <span>Mean: <strong class="text-slate-900">50.0</strong></span>
+              <span>Std: <strong class="text-emerald-600">1.63</strong></span>
+            </div>
+          </div>
+
+          <!-- Batter B -->
+          <div class="bg-white rounded-lg border border-rose-200 p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-900">Batter B (Unpredictable)</span>
+              <span class="text-xs font-mono px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">High Std</span>
+            </div>
+            <div class="flex gap-2 mt-3 font-mono text-sm">
+              <span class="px-2.5 py-1 rounded bg-slate-100 border border-slate-200">0</span>
+              <span class="px-2.5 py-1 rounded bg-slate-100 border border-slate-200">50</span>
+              <span class="px-2.5 py-1 rounded bg-slate-100 border border-slate-200">100</span>
+            </div>
+            <!-- Number line 0 to 100 -->
+            <div class="mt-4">
+              <div class="relative h-2 bg-slate-100 rounded-full">
+                <div class="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-rose-500 border-2 border-white" style="left: 0%"></div>
+                <div class="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-rose-500 border-2 border-white" style="left: 50%"></div>
+                <div class="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-rose-500 border-2 border-white" style="left: calc(100% - 12px)"></div>
+              </div>
+              <div class="flex justify-between text-[10px] font-mono text-slate-400 mt-1">
+                <span>0</span><span>50 (Mean)</span><span>100</span>
+              </div>
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-100 flex justify-between text-xs font-mono">
+              <span>Mean: <strong class="text-slate-900">50.0</strong></span>
+              <span>Std: <strong class="text-rose-600">40.82</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Metric Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+        <div class="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+          <div class="text-xs font-mono text-slate-500">np.mean(sales)</div>
+          <div id="statMeanBadge" class="text-xl font-bold font-mono text-indigo-600 mt-1">30.0</div>
+        </div>
+        <div class="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+          <div class="text-xs font-mono text-slate-500">np.median(sales)</div>
+          <div id="statMedianBadge" class="text-xl font-bold font-mono text-emerald-600 mt-1">30.0</div>
+        </div>
+        <div class="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+          <div class="text-xs font-mono text-slate-500">np.var(sales)</div>
+          <div id="statVarBadge" class="text-xl font-bold font-mono text-amber-600 mt-1">177.78</div>
+        </div>
+        <div class="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+          <div class="text-xs font-mono text-slate-500">np.std(sales)</div>
+          <div id="statStdBadge" class="text-xl font-bold font-mono text-slate-900 mt-1">13.33</div>
+        </div>
+      </div>
+
+      <!-- Stat Tabs -->
+      <div class="flex border-b border-slate-200 mt-6 gap-6 text-sm font-medium">
+        <button data-stat-tab="mean" class="stat-tab pb-2.5 border-b-2 border-indigo-600 text-indigo-600 cursor-pointer">
+          1. Mean (Average)
+        </button>
+        <button data-stat-tab="median" class="stat-tab pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer">
+          2. Median (Middle Value)
+        </button>
+        <button data-stat-tab="spread" class="stat-tab pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer">
+          3. Variance &amp; Std (Spread)
+        </button>
+      </div>
+
+      <!-- Tab 1: Mean -->
+      <div id="tab-mean" class="stat-panel mt-5">
+        <p class="text-sm text-slate-600 mb-4">
+          <strong>Mean</strong> adds all 9 numbers in the array together and divides by the total count (<code class="font-mono">9</code>).
+        </p>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 font-mono text-sm sm:text-base overflow-x-auto">
+          <div class="flex flex-col items-center gap-2 min-w-[320px]">
+            <div id="meanNumerator" class="text-slate-800 text-center leading-relaxed"></div>
+            <div class="w-full max-w-xl h-px bg-slate-400"></div>
+            <div class="text-slate-600">9</div>
+          </div>
+          <div class="mt-5 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-center gap-3 text-base sm:text-lg">
+            <span>=</span>
+            <span id="meanFraction" class="px-2.5 py-1 rounded bg-white border border-slate-200 text-slate-700">270 / 9</span>
+            <span>=</span>
+            <span id="meanFinalResult" class="px-3 py-1 rounded bg-indigo-600 text-white font-bold">30.0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Median -->
+      <div id="tab-median" class="stat-panel hidden mt-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <p class="text-sm text-slate-600">
+            <strong>Median</strong> sorts all 9 numbers from smallest to largest, crosses off the outer 4 on each side, and picks the <strong>exact 5th (middle) tile</strong>.
+          </p>
+          <button id="outlierToggleBtn" class="px-3.5 py-2 rounded-lg text-xs font-semibold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition cursor-pointer shrink-0">
+            ⚡ Outlier Test (Change 60 → 600)
+          </button>
+        </div>
+
+        <!-- Sorted Number Tiles -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 overflow-x-auto">
+          <div class="text-xs font-mono text-slate-400 mb-3">Sorted Ascending (9 elements):</div>
+          <div id="medianTiles" class="flex items-center gap-2 min-w-max">
+            <!-- Populated by JS -->
+          </div>
+          <div id="outlierCallout" class="hidden mt-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-800">
+            <strong>Look at that!</strong> Changing <code class="font-mono">60 → 600</code> made the <strong>Mean</strong> jump from <code class="font-mono">30.0</code> to <strong class="font-mono" id="outlierMeanVal">90.0</strong>, while the <strong>Median</strong> stayed rock-solid at <strong class="font-mono" id="outlierMedianVal">30.0</strong>!
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Variance & Std -->
+      <div id="tab-spread" class="stat-panel hidden mt-5">
+        <p class="text-sm text-slate-600 mb-4">
+          To measure how spread out the data is, NumPy finds each number's distance from the Mean (<span class="font-mono font-semibold text-indigo-600" id="spreadMeanRef">30.0</span>), squares it so negatives don't cancel out, averages those squares (<strong>Variance</strong>), and takes the square root (<strong>Std</strong>).
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- Step-by-step Table -->
+          <div class="lg:col-span-8 overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse font-mono text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <th class="py-2.5 px-3.5 font-semibold">#</th>
+                  <th class="py-2.5 px-3.5 font-semibold">Value (x)</th>
+                  <th class="py-2.5 px-3.5 font-semibold">Distance (x − μ)</th>
+                  <th class="py-2.5 px-3.5 font-semibold">Squared (x − μ)²</th>
+                </tr>
+              </thead>
+              <tbody id="varianceTableBody" class="divide-y divide-slate-100 bg-white">
+                <!-- Populated by JS -->
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-50 border-t border-slate-200 font-bold text-slate-900">
+                  <td colspan="3" class="py-2.5 px-3.5 text-right">Total Squared Distance:</td>
+                  <td id="varianceSumSq" class="py-2.5 px-3.5 text-amber-700">1600.00</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- Final Formula Box -->
+          <div class="lg:col-span-4 space-y-3">
+            <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+              <div class="text-xs font-semibold uppercase tracking-wider text-amber-800">Step 1: Variance (np.var)</div>
+              <div class="font-mono text-xs text-slate-600 mt-1.5">Total Squared Distance ÷ 9</div>
+              <div id="varFormulaText" class="font-mono text-sm text-slate-800 mt-1">1600 / 9 = <strong>177.78</strong></div>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-900 text-white p-4">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Step 2: Std Dev (np.std)</div>
+              <div class="font-mono text-xs text-slate-300 mt-1.5">√(Variance)</div>
+              <div id="stdFormulaText" class="font-mono text-base text-emerald-300 font-bold mt-1">√177.78 = 13.33</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 3: COMPLETE PYTHON PROGRAM & EXACT OUTPUT                   -->
+    <!-- =================================================================== -->
+    <section class="bg-white rounded-xl border border-slate-200 p-5 sm:p-7">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 border-b border-slate-100">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Section 3</span>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">
+            Complete Lab Program &amp; Expected VS Code Output
+          </h2>
+          <p class="text-sm text-slate-500 mt-1">
+            Copy this exact program into VS Code and compare your terminal output line by line.
+          </p>
+        </div>
+        <button id="copyCodeBtn" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer shrink-0">
+          Copy Python Code
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-5">
+        <!-- Python Code Block -->
+        <div class="lg:col-span-7 rounded-xl border border-slate-200 bg-slate-900 overflow-hidden flex flex-col">
+          <div class="px-4 py-2.5 bg-slate-800/80 border-b border-slate-700 flex items-center justify-between text-xs font-mono text-slate-300">
+            <span>exp1_numpy_master.py</span>
+            <span class="text-slate-400">Python 3 · NumPy</span>
+          </div>
+          <pre id="fullPythonCode" class="p-4 text-xs sm:text-[13px] font-mono text-slate-100 overflow-x-auto leading-relaxed">import numpy as np
+
+# 1. Create 1D ranges &amp; random arrays (Syllabus Checklist)
+days = np.arange(1, 4)                     # [1, 2, 3]
+targets = np.linspace(10, 50, 3)           # [10., 30., 50.]
+np.random.seed(42)
+rand_ints = np.random.randint(10, 50, 3)   # 3 random integers
+rand_floats = np.random.rand(3)            # 3 random floats (0 to 1)
+
+# 2. Main 2D Dataset: Store Sales in Rs. Thousands (3 Days x 3 Branches)
+sales = np.array([
+    [10, 20, 30],   # Day 1
+    [20, 40, 50],   # Day 2 (50 is a typo; we will fix it below)
+    [30, 30, 30]    # Day 3
+])
+
+# 3. Inspect array attributes
+print("Shape:", sales.shape, "| Size:", sales.size, "| Dim:", sales.ndim)
+
+# 4. Slicing &amp; Modifying elements
+print("Day 1 Sales (Row 0):", sales[0, :])
+print("Branch 2 Sales (Col 1):", sales[:, 1])
+sales[1, 2] = 60                           # Fix typo: 50 -&gt; 60
+print("\nUpdated Sales Table:\n", sales)
+
+# 5. Boolean Indexing: Filter high sales (&gt; 30)
+print("High Sales (&gt; 30):", sales[sales &gt; 30])
+
+# 6. Statistical Measures (Overall + Branch/Day Totals)
+print("\n--- Sales Statistics ---")
+print("Total Sales (sum):", np.sum(sales))
+print("Branch Totals (axis=0):", np.sum(sales, axis=0))
+print("Day Totals    (axis=1):", np.sum(sales, axis=1))
+print("Average (mean):", np.mean(sales))
+print("Middle  (median):", np.median(sales))
+print("Spread  (std):", round(np.std(sales), 2))
+print("Variance (var):", round(np.var(sales), 2))</pre>
+        </div>
+
+        <!-- Exact Expected Output Block -->
+        <div class="lg:col-span-5 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex flex-col">
+          <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between text-xs font-mono text-slate-600">
+            <span>Expected Terminal Output</span>
+            <span class="text-emerald-600 font-semibold">✓ Verified</span>
+          </div>
+          <pre class="p-4 text-xs sm:text-[13px] font-mono text-slate-800 overflow-x-auto leading-relaxed">Shape: (3, 3) | Size: 9 | Dim: 2
+Day 1 Sales (Row 0): [10 20 30]
+Branch 2 Sales (Col 1): [20 40 30]
+
+Updated Sales Table:
+ [[10 20 30]
+ [20 40 60]
+ [30 30 30]]
+High Sales (&gt; 30): [40 60]
+
+--- Sales Statistics ---
+Total Sales (sum): 270
+Branch Totals (axis=0): [ 60  90 120]
+Day Totals    (axis=1): [ 60 120  90]
+Average (mean): 30.0
+Middle  (median): 30.0
+Spread  (std): 13.33
+Variance (var): 177.78</pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification (replaces alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+    Copied Python code to clipboard!
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- INTERACTIVE JAVASCRIPT LOGIC                                        -->
+  <!-- =================================================================== -->
+  <script>
+    // Default updated 3x3 dataset
+    const DEFAULT_SALES = [
+      [10, 20, 30],
+      [20, 40, 60],
+      [30, 30, 30]
+    ];
+
+    let sales = DEFAULT_SALES.map(row => [...row]);
+    let activeOp = 'attributes';
+    let showingBeforeTypo = false;
+    let outlierActive = false;
+    let highlightTypoCell = false;
+
+    const OPERATIONS = [
+      {
+        id: 'attributes',
+        label: '1. Attributes',
+        title: 'Array Attributes (.shape, .size, .ndim)',
+        desc: 'Inspects the structure of the 2D table: 3 rows × 3 columns, 9 total numbers, and 2 dimensions.',
+        code: 'print("Shape:", sales.shape, "| Size:", sales.size, "| Dim:", sales.ndim)'
+      },
+      {
+        id: 'rowSlice',
+        label: '2. Row Slice [0, :]',
+        title: 'Row Slice — Day 1 Sales',
+        desc: 'Reads as "Row 0, ALL columns". Grabs the entire first horizontal row of the table.',
+        code: 'print("Day 1 Sales (Row 0):", sales[0, :])'
+      },
+      {
+        id: 'colSlice',
+        label: '3. Col Slice [:, 1]',
+        title: 'Column Slice — Branch 2 Sales',
+        desc: 'Reads as "ALL rows, Column 1". Grabs every day\'s sales for Branch 2 vertically.',
+        code: 'print("Branch 2 Sales (Col 1):", sales[:, 1])'
+      },
+      {
+        id: 'boolFilter',
+        label: '4. Boolean Filter (> 30)',
+        title: 'Boolean Indexing — High Sales (> 30)',
+        desc: 'Tests every cell against "> 30" (True/False) and returns only the True values as a flat 1D array.',
+        code: 'print("High Sales (> 30):", sales[sales > 30])'
+      },
+      {
+        id: 'sumAll',
+        label: '5. Overall Sum',
+        title: 'Overall Total — np.sum(sales)',
+        desc: 'Adds every single number across all 3 days and all 3 branches into one grand total.',
+        code: 'print("Total Sales (sum):", np.sum(sales))'
+      },
+      {
+        id: 'axis0',
+        label: '6. Col Totals (axis=0)',
+        title: 'Branch Totals — axis=0 (Go DOWN)',
+        desc: 'Collapses rows by going DOWN each column, giving 1 total per Branch.',
+        code: 'print("Branch Totals (axis=0):", np.sum(sales, axis=0))'
+      },
+      {
+        id: 'axis1',
+        label: '7. Row Totals (axis=1)',
+        title: 'Day Totals — axis=1 (Go ACROSS)',
+        desc: 'Collapses columns by going ACROSS each row, giving 1 total per Day.',
+        code: 'print("Day Totals (axis=1):", np.sum(sales, axis=1))'
+      }
+    ];
+
+    // Helper: Format number cleanly
+    function fmt(num) {
+      return Number.isInteger(num) ? num.toString() : Number(num.toFixed(2)).toString();
+    }
+
+    // Helper: Compute flat array & stats
+    function getStats() {
+      const flat = sales.flat();
+      const n = flat.length;
+      const sum = flat.reduce((a, b) => a + b, 0);
+      const mean = sum / n;
+      const sorted = [...flat].sort((a, b) => a - b);
+      const median = sorted[Math.floor(n / 2)];
+      const sqDiffs = flat.map(x => Math.pow(x - mean, 2));
+      const sumSq = sqDiffs.reduce((a, b) => a + b, 0);
+      const variance = sumSq / n;
+      const std = Math.sqrt(variance);
+      return { flat, n, sum, mean, sorted, median, sqDiffs, sumSq, variance, std };
+    }
+
+    // Render Operation Buttons
+    function renderOpButtons() {
+      const container = document.getElementById('opButtons');
+      container.innerHTML = '';
+      OPERATIONS.forEach(op => {
+        const isActive = op.id === activeOp;
+        const btn = document.createElement('button');
+        btn.textContent = op.label;
+        btn.className = isActive
+          ? 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white border border-indigo-600 transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition cursor-pointer';
+        btn.addEventListener('click', () => {
+          activeOp = op.id;
+          renderAll();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    // Render 3x3 Grid & Axis Totals
+    function renderGrid() {
+      const container = document.getElementById('gridRowsContainer');
+      container.innerHTML = '';
+
+      const rowNames = ['Day 1', 'Day 2', 'Day 3'];
+      const rowTotals = sales.map(r => r.reduce((a, b) => a + b, 0));
+      const colTotals = [0, 1, 2].map(c => sales[0][c] + sales[1][c] + sales[2][c]);
+
+      // Toggle axis headers visibility
+      document.getElementById('rowTotalHeader').style.opacity = activeOp === 'axis1' ? '1' : '0';
+      document.getElementById('colTotalLabel').style.opacity = activeOp === 'axis0' ? '1' : '0';
+
+      for (let r = 0; r < 3; r++) {
+        // Row Header
+        const rowHeader = document.createElement('div');
+        rowHeader.className = 'text-right pr-2';
+        rowHeader.innerHTML = `
+          <div class="text-xs font-mono font-semibold text-indigo-700">Row ${r}</div>
+          <div class="text-[11px] text-slate-500">${rowNames[r]}</div>
+        `;
+        container.appendChild(rowHeader);
+
+        // 3 Cells
+        for (let c = 0; c < 3; c++) {
+          const val = sales[r][c];
+          const cellWrap = document.createElement('div');
+          let bgClass = 'bg-white border-slate-200 text-slate-900';
+          let badgeHtml = '';
+
+          if (activeOp === 'rowSlice' && r === 0) {
+            bgClass = 'bg-indigo-50 border-indigo-500 text-indigo-900 ring-1 ring-indigo-500/20';
+          } else if (activeOp === 'colSlice' && c === 1) {
+            bgClass = 'bg-emerald-50 border-emerald-500 text-emerald-900 ring-1 ring-emerald-500/20';
+          } else if (activeOp === 'boolFilter') {
+            if (val > 30) {
+              bgClass = 'bg-emerald-50 border-emerald-500 text-emerald-900';
+              badgeHtml = `<span class="absolute -top-2 -right-2 px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-emerald-600 text-white">True</span>`;
+            } else {
+              bgClass = 'bg-slate-100 border-slate-200 text-slate-400 opacity-65';
+              badgeHtml = `<span class="absolute -top-2 -right-2 px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-rose-500 text-white">False</span>`;
+            }
+          } else if (activeOp === 'sumAll') {
+            bgClass = 'bg-indigo-50/70 border-indigo-400 text-indigo-900';
+          } else if (activeOp === 'axis0') {
+            bgClass = 'bg-emerald-50/50 border-emerald-300 text-slate-900';
+          } else if (activeOp === 'axis1') {
+            bgClass = 'bg-indigo-50/50 border-indigo-300 text-slate-900';
+          }
+
+          // Highlight modified typo cell [1, 2] if toggled
+          let animClass = '';
+          if (r === 1 && c === 2 && highlightTypoCell) {
+            bgClass = 'bg-amber-50 border-amber-500 text-amber-900 ring-2 ring-amber-400/40';
+            animClass = 'animate-typo-fix';
+          }
+
+          cellWrap.className = `relative rounded-lg border p-2.5 text-center cell-transition ${bgClass} ${animClass}`;
+          cellWrap.innerHTML = `
+            ${badgeHtml}
+            <div class="text-[10px] font-mono text-slate-400 mb-0.5">[${r}, ${c}]</div>
+            <input
+              type="number"
+              value="${val}"
+              data-r="${r}"
+              data-c="${c}"
+              aria-label="Row ${r} Col ${c}"
+              class="cell-input w-full text-center font-mono text-base sm:text-lg font-bold bg-transparent focus:outline-none focus:ring-2 focus:ring-indigo-400 rounded"
+            />
+          `;
+          container.appendChild(cellWrap);
+        }
+
+        // Right Row Total Cell (for axis=1)
+        const rowTotalEl = document.createElement('div');
+        rowTotalEl.className = `flex items-center justify-center gap-1.5 font-mono text-sm font-bold text-indigo-700 transition-opacity ${activeOp === 'axis1' ? 'opacity-100' : 'opacity-0'}`;
+        rowTotalEl.innerHTML = `<span class="text-indigo-400">→</span><span class="px-2.5 py-1 rounded-md bg-indigo-100 border border-indigo-200">${fmt(rowTotals[r])}</span>`;
+        container.appendChild(rowTotalEl);
+      }
+
+      // Bottom Column Totals (for axis=0)
+      for (let c = 0; c < 3; c++) {
+        const colEl = document.getElementById(`colTotal${c}`);
+        colEl.style.opacity = activeOp === 'axis0' ? '1' : '0';
+        colEl.innerHTML = `
+          <div class="flex flex-col items-center gap-0.5 font-mono text-sm font-bold text-emerald-700">
+            <span class="text-emerald-500 text-xs">↓</span>
+            <span class="px-2.5 py-1 rounded-md bg-emerald-100 border border-emerald-200">${fmt(colTotals[c])}</span>
+          </div>
+        `;
+      }
+
+      // Attach live edit listeners
+      document.querySelectorAll('.cell-input').forEach(input => {
+        input.addEventListener('change', (e) => {
+          const r = parseInt(e.target.dataset.r, 10);
+          const c = parseInt(e.target.dataset.c, 10);
+          const parsed = parseFloat(e.target.value);
+          sales[r][c] = isNaN(parsed) ? 0 : parsed;
+          highlightTypoCell = false;
+          renderAll();
+        });
+      });
+    }
+
+    // Render Right-Hand Code & Output Inspector
+    function renderInspector() {
+      const op = OPERATIONS.find(o => o.id === activeOp);
+      document.getElementById('opTitle').textContent = op.title;
+      document.getElementById('opDesc').textContent = op.desc;
+      document.getElementById('opCode').textContent = op.code;
+
+      const flat = sales.flat();
+      let outputStr = '';
+      if (activeOp === 'attributes') {
+        outputStr = 'Shape: (3, 3) | Size: 9 | Dim: 2';
+      } else if (activeOp === 'rowSlice') {
+        outputStr = `[${sales[0].map(fmt).join(' ')}]`;
+      } else if (activeOp === 'colSlice') {
+        outputStr = `[${[sales[0][1], sales[1][1], sales[2][1]].map(fmt).join(' ')}]`;
+      } else if (activeOp === 'boolFilter') {
+        const filtered = flat.filter(v => v > 30);
+        outputStr = `[${filtered.map(fmt).join(' ')}]`;
+      } else if (activeOp === 'sumAll') {
+        const total = flat.reduce((a, b) => a + b, 0);
+        outputStr = fmt(total);
+      } else if (activeOp === 'axis0') {
+        const cols = [0, 1, 2].map(c => sales[0][c] + sales[1][c] + sales[2][c]);
+        outputStr = `[${cols.map(fmt).join(' ')}]`;
+      } else if (activeOp === 'axis1') {
+        const rows = sales.map(r => r.reduce((a, b) => a + b, 0));
+        outputStr = `[${rows.map(fmt).join(' ')}]`;
+      }
+      document.getElementById('opOutput').textContent = outputStr;
+    }
+
+    // Render Section 2: Statistics Explainer
+    function renderStats() {
+      const { flat, n, sum, mean, sorted, median, sqDiffs, sumSq, variance, std } = getStats();
+
+      // Summary Badges
+      document.getElementById('statMeanBadge').textContent = mean.toFixed(1);
+      document.getElementById('statMedianBadge').textContent = median.toFixed(1);
+      document.getElementById('statVarBadge').textContent = variance.toFixed(2);
+      document.getElementById('statStdBadge').textContent = std.toFixed(2);
+
+      // Tab 1: Mean
+      document.getElementById('meanNumerator').textContent = `(${flat.map(fmt).join(' + ')})`;
+      document.getElementById('meanFraction').textContent = `${fmt(sum)} / ${n}`;
+      document.getElementById('meanFinalResult').textContent = mean.toFixed(1);
+
+      // Tab 2: Median Tiles
+      const tilesContainer = document.getElementById('medianTiles');
+      tilesContainer.innerHTML = '';
+      sorted.forEach((val, idx) => {
+        const isMiddle = idx === 4;
+        const tile = document.createElement('div');
+        if (isMiddle) {
+          tile.className = 'flex flex-col items-center';
+          tile.innerHTML = `
+            <span class="text-[10px] font-mono font-bold text-emerald-700 mb-1">MIDDLE (#5)</span>
+            <div class="w-14 h-12 rounded-lg bg-emerald-600 text-white font-mono text-base font-bold flex items-center justify-center ring-4 ring-emerald-100">
+              ${fmt(val)}
+            </div>
+          `;
+        } else {
+          tile.className = 'flex flex-col items-center opacity-55';
+          tile.innerHTML = `
+            <span class="text-[10px] font-mono text-slate-400 mb-1">#${idx + 1}</span>
+            <div class="w-12 h-11 rounded-lg bg-white border border-slate-200 text-slate-500 font-mono text-sm flex items-center justify-center line-through decoration-slate-300">
+              ${fmt(val)}
+            </div>
+          `;
+        }
+        tilesContainer.appendChild(tile);
+      });
+
+      // Outlier callout
+      const outlierCallout = document.getElementById('outlierCallout');
+      if (outlierActive) {
+        outlierCallout.classList.remove('hidden');
+        document.getElementById('outlierMeanVal').textContent = mean.toFixed(1);
+        document.getElementById('outlierMedianVal').textContent = median.toFixed(1);
+      } else {
+        outlierCallout.classList.add('hidden');
+      }
+
+      // Tab 3: Variance & Std Table
+      document.getElementById('spreadMeanRef').textContent = mean.toFixed(1);
+      const tbody = document.getElementById('varianceTableBody');
+      tbody.innerHTML = '';
+      flat.forEach((x, idx) => {
+        const diff = x - mean;
+        const sq = sqDiffs[idx];
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2 px-3.5 text-slate-400">${idx + 1}</td>
+          <td class="py-2 px-3.5 font-semibold text-slate-800">${fmt(x)}</td>
+          <td class="py-2 px-3.5 text-slate-600">${fmt(x)} − ${mean.toFixed(1)} = <span class="${diff < 0 ? 'text-rose-600' : 'text-emerald-600'}">${diff.toFixed(1)}</span></td>
+          <td class="py-2 px-3.5 font-semibold text-slate-900">${sq.toFixed(2)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      document.getElementById('varianceSumSq').textContent = sumSq.toFixed(2);
+      document.getElementById('varFormulaText').innerHTML = `${sumSq.toFixed(2)} / ${n} = <strong>${variance.toFixed(2)}</strong>`;
+      document.getElementById('stdFormulaText').textContent = `√${variance.toFixed(2)} = ${std.toFixed(2)}`;
+    }
+
+    function renderAll() {
+      renderOpButtons();
+      renderGrid();
+      renderInspector();
+      renderStats();
+    }
+
+    // Event: Typo Fix Toggle (50 <-> 60 at [1, 2])
+    document.getElementById('typoToggleBtn').addEventListener('click', () => {
+      showingBeforeTypo = !showingBeforeTypo;
+      outlierActive = false;
+      sales[1][2] = showingBeforeTypo ? 50 : 60;
+      highlightTypoCell = true;
+      document.getElementById('typoToggleLabel').textContent = showingBeforeTypo
+        ? 'Apply Typo Fix: sales[1, 2] = 60'
+        : 'Show Before Typo Fix (50 → 60)';
+      document.getElementById('outlierToggleBtn').textContent = '⚡ Outlier Test (Change 60 → 600)';
+      renderAll();
+    });
+
+    // Event: Outlier Test Toggle (60 <-> 600 at [1, 2])
+    document.getElementById('outlierToggleBtn').addEventListener('click', () => {
+      outlierActive = !outlierActive;
+      showingBeforeTypo = false;
+      sales[1][2] = outlierActive ? 600 : 60;
+      highlightTypoCell = true;
+      document.getElementById('outlierToggleBtn').textContent = outlierActive
+        ? '↺ Undo Outlier (Change 600 → 60)'
+        : '⚡ Outlier Test (Change 60 → 600)';
+      document.getElementById('typoToggleLabel').textContent = 'Show Before Typo Fix (50 → 60)';
+      renderAll();
+    });
+
+    // Event: Reset All Data
+    document.getElementById('resetAllBtn').addEventListener('click', () => {
+      sales = DEFAULT_SALES.map(row => [...row]);
+      showingBeforeTypo = false;
+      outlierActive = false;
+      highlightTypoCell = false;
+      activeOp = 'attributes';
+      document.getElementById('typoToggleLabel').textContent = 'Show Before Typo Fix (50 → 60)';
+      document.getElementById('outlierToggleBtn').textContent = '⚡ Outlier Test (Change 60 → 600)';
+      renderAll();
+    });
+
+    // Event: Stat Tabs
+    document.querySelectorAll('.stat-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.statTab;
+        document.querySelectorAll('.stat-tab').forEach(t => {
+          t.classList.remove('border-indigo-600', 'text-indigo-600');
+          t.classList.add('border-transparent', 'text-slate-500');
+        });
+        tab.classList.add('border-indigo-600', 'text-indigo-600');
+        tab.classList.remove('border-transparent', 'text-slate-500');
+
+        document.querySelectorAll('.stat-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${target}`).classList.remove('hidden');
+      });
+    });
+
+    // Event: Cricket Batter Demo Toggle
+    document.getElementById('cricketToggleBtn').addEventListener('click', () => {
+      document.getElementById('cricketPanel').classList.toggle('hidden');
+    });
+    document.getElementById('closeCricketBtn').addEventListener('click', () => {
+      document.getElementById('cricketPanel').classList.add('hidden');
+    });
+
+    // Event: Copy Code (using execCommand for iframe compatibility)
+    document.getElementById('copyCodeBtn').addEventListener('click', () => {
+      const codeText = document.getElementById('fullPythonCode').textContent;
+      const textarea = document.createElement('textarea');
+      textarea.value = codeText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        const toast = document.getElementById('toast');
+        toast.style.opacity = '1';
+        setTimeout(() => { toast.style.opacity = '0'; }, 2200);
+      } catch (err) {
+        console.error('Copy failed', err);
+      }
+      document.body.removeChild(textarea);
+    });
+
+    // Initial render
+    window.onload = function () {
+      renderAll();
+    };
+  </script>
+</body>
+</html>

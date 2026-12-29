@@ -14,6 +14,13 @@
     "description": "Interactive hardware controller (with/without Kernel + conflict test), Dual Mode & System Call gate with Mode Bit flip, and Monolithic vs. Microkernel crash test."
   },
   {
+    "title": "Day 3: The Linux Boot Process, systemd & Boot Logs",
+    "subject": "OS",
+    "topic": "25CS41I • Boot Sequence, systemd & Recovery",
+    "path": "os/Linux_Boot_Process_Visual_Day3.html",
+    "description": "Interactive live machine view of the Linux boot process, hands-on systemctl, boot logs and emergency recovery explorer, plus a 3-minute classroom quiz."
+  },
+  {
     "title": "Day 5: Memory Organization & Contiguous Allocation",
     "subject": "OS",
     "topic": "25CS411 • Hierarchy, Fit Strategies & Fragmentation",
@@ -28,11 +35,39 @@
     "description": "Compare contiguous allocation vs. paging on scattered RAM, trace the Page Table mapping, and step through live Logical-to-Physical address translation."
   },
   {
+    "title": "Day 6: Paging, Page Tables & Last-Page Fragmentation",
+    "subject": "OS",
+    "topic": "25CS411 • Offset Demo, Translator & Internal Waste",
+    "path": "os/day_6_paging_page_tables_address_translation_25cs411.html",
+    "description": "Interactive Hotel Reception Page Table and Offset (d) demo, step-by-step address translator, and the last-page internal fragmentation visualizer."
+  },
+  {
+    "title": "Day 7: Segmentation & Paging vs. Segmentation",
+    "subject": "OS",
+    "topic": "25CS411 • Segments, Segfaults & Comparison",
+    "path": "os/day_7_segmentation_paging_vs_segmentation_25cs411.html",
+    "description": "Why programs split into logical segments (Code, Data, Stack), live Segment Table & Segmentation Fault lab, Paging vs. Segmentation comparison, and self-check."
+  },
+  {
+    "title": "Exp 1: NumPy Master Lab Visualizer",
+    "subject": "OS",
+    "topic": "25CS431 • 2D Arrays, Stats & Lab Output",
+    "path": "os/exp_1_numpy_visual_explainer.html",
+    "description": "Interactive 2D NumPy array explorer (sales), step-by-step mean, median, variance and standard deviation breakdown, plus full lab program and expected output."
+  },
+  {
     "title": "Kubernetes Ingress — Interactive Flow Visualizer",
     "subject": "K8s",
     "topic": "K6 • Networking & Traffic Routing",
     "path": "k8s/kubernetes_ingress_interactive_visualizer.html",
     "description": "Simulate HTTP requests and watch how DNS, LoadBalancer, Ingress Controller, rewrite-target rules, Services, and Pods route traffic inside a cluster."
+  },
+  {
+    "title": "Kubernetes K7: ConfigMaps & Secrets Visualizer",
+    "subject": "K8s",
+    "topic": "K7 • Configuration, Base64 & Security Layers",
+    "path": "k8s/kubernetes_k7_configmaps_secrets_visualizer.html",
+    "description": "Interactive ConfigMaps & Secrets flow, live Base64 playground showing encoding vs. encryption, and the 4 real Kubernetes security layers."
   },
   {
     "title": "Stage 1 (J1): JavaScript & Node.js System Architecture",
