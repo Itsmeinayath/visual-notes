@@ -21,6 +21,13 @@
     "description": "Interactive live machine view of the Linux boot process, hands-on systemctl, boot logs and emergency recovery explorer, plus a 3-minute classroom quiz."
   },
   {
+    "title": "Day 4: Virtualization, Hypervisors & Server Use Cases",
+    "subject": "OS",
+    "topic": "25CS41I • Host/Guest, Type 1/2 & Containers",
+    "path": "os/Linux_Virtualization_Hypervisors_Visual_Day4.html",
+    "description": "Apartment-building Host vs. Guest sandbox (isolation, contention, host failure), Type 1 vs. Type 2 speed race, Snapshot rollback terminal, VMs vs. Docker, lab checklist, and wrap-up quiz."
+  },
+  {
     "title": "Day 5: Memory Organization & Contiguous Allocation",
     "subject": "OS",
     "topic": "25CS411 • Hierarchy, Fit Strategies & Fragmentation",

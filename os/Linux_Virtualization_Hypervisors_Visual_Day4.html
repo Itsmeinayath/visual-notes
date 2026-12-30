@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 4 — Virtualization, Hypervisors &amp; Server Use Cases (25CS41I)</title>
+  <meta name="description" content="Interactive visual lab for Virtualization, Host vs. Guest VMs, Type 1 vs. Type 2 Hypervisors, Snapshots, Containers (Docker/Podman), and CIE-1 exam revision." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       WARM PAPER (DEFAULT) & CHARCOAL DARK EDITORIAL TOKENS
+       Matches Day 3, Day 5 & Day 6 ByteByteGo aesthetic across the OS track.
+       ========================================================================= */
+    :root,
+    [data-theme="light"] {
+      --bg-page: #F5F4F0;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F9F8F5;
+      --bg-canvas: #FFFFFF;
+      --dot-color: #D6D3CD;
+      --border-main: #D6D3CD;
+      --border-soft: #E7E5E0;
+      --shadow-card: 0 2px 10px rgba(24, 24, 27, 0.04);
+
+      --text-primary: #18181B;
+      --text-secondary: #52525B;
+      --text-muted: #71717A;
+
+      --blue-fill: #EFF6FF;
+      --blue-stroke: #2563EB;
+      --blue-text: #1D4ED8;
+
+      --emerald-fill: #ECFDF5;
+      --emerald-stroke: #059669;
+      --emerald-text: #047857;
+
+      --amber-fill: #FFFBEB;
+      --amber-stroke: #D97706;
+      --amber-text: #B45309;
+
+      --violet-fill: #F5F3FF;
+      --violet-stroke: #7C3AED;
+      --violet-text: #6D28D9;
+
+      --rose-fill: #FFF1F2;
+      --rose-stroke: #E11D48;
+      --rose-text: #BE123C;
+
+      --teal-fill: #F0FDFA;
+      --teal-stroke: #0D9488;
+      --teal-text: #0F766E;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #111113;
+      --bg-card: #18181B;
+      --bg-subtle: #1F1F23;
+      --bg-canvas: #141417;
+      --dot-color: #27272A;
+      --border-main: #27272A;
+      --border-soft: #2E2E32;
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+
+      --text-primary: #F4F4F5;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+
+      --blue-fill: rgba(37, 99, 235, 0.14);
+      --blue-stroke: #3B82F6;
+      --blue-text: #93C5FD;
+
+      --emerald-fill: rgba(5, 150, 105, 0.14);
+      --emerald-stroke: #10B981;
+      --emerald-text: #6EE7B7;
+
+      --amber-fill: rgba(217, 119, 6, 0.14);
+      --amber-stroke: #F59E0B;
+      --amber-text: #FCD34D;
+
+      --violet-fill: rgba(124, 58, 237, 0.15);
+      --violet-stroke: #8B5CF6;
+      --violet-text: #C4B5FD;
+
+      --rose-fill: rgba(225, 29, 72, 0.14);
+      --rose-stroke: #F43F5E;
+      --rose-text: #FDA4AF;
+
+      --teal-fill: rgba(13, 148, 136, 0.16);
+      --teal-stroke: #14B8A6;
+      --teal-text: #5EEAD4;
+    }
+
+    html,
+    body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-secondary);
+      font-size: 14px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .ed-card {
+      background-color: var(--bg-card);
+      border: 1.5px solid var(--border-main);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .ed-subtle {
+      background-color: var(--bg-subtle);
+      border: 1.5px solid var(--border-main);
+      border-radius: 12px;
+    }
+
+    .dot-canvas {
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--dot-color) 1.15px, transparent 1.15px);
+      background-size: 18px 18px;
+      border: 1.5px solid var(--border-main);
+      border-radius: 14px;
+    }
+
+    .ink-main { color: var(--text-primary); }
+    .ink-sub { color: var(--text-secondary); }
+    .ink-muted { color: var(--text-muted); }
+
+    .sem-blue { background-color: var(--blue-fill); border: 1.5px solid var(--blue-stroke); color: var(--blue-text); }
+    .sem-emerald { background-color: var(--emerald-fill); border: 1.5px solid var(--emerald-stroke); color: var(--emerald-text); }
+    .sem-amber { background-color: var(--amber-fill); border: 1.5px solid var(--amber-stroke); color: var(--amber-text); }
+    .sem-violet { background-color: var(--violet-fill); border: 1.5px solid var(--violet-stroke); color: var(--violet-text); }
+    .sem-rose { background-color: var(--rose-fill); border: 1.5px solid var(--rose-stroke); color: var(--rose-text); }
+    .sem-teal { background-color: var(--teal-fill); border: 1.5px solid var(--teal-stroke); color: var(--teal-text); }
+
+    .hw-bar {
+      background-color: #18181B;
+      border: 1.5px solid #3F3F46;
+      color: #F4F4F5;
+    }
+
+    .tap-btn { min-height: 42px; }
+
+    /* Tactile Animations */
+    @keyframes popIn {
+      0% { transform: scale(0.96) translateY(-4px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .anim-pop { animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes shakeHard {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .anim-shake { animation: shakeHard 0.4s ease-in-out; }
+
+    .layer-pulse {
+      outline: 3px solid var(--blue-stroke);
+      outline-offset: 2px;
+      transform: scale(1.02);
+    }
+
+    .stack-layer {
+      transition: transform 0.16s ease, outline-color 0.16s ease, border-color 0.16s ease;
+      cursor: pointer;
+    }
+    .stack-layer:hover { transform: translateY(-2px); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .anim-pop, .anim-shake { animation: none !important; }
+      .stack-layer { transition: none !important; }
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-main); border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-200 selection:text-slate-900">
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="sticky top-0 z-40 border-b" style="background-color: var(--bg-card); border-color: var(--border-main);">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="sem-blue font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg shrink-0">25CS41I · DAY 4</span>
+        <span class="ink-main font-extrabold text-sm sm:text-base truncate">Virtualization &amp; Hypervisors</span>
+      </div>
+
+      <!-- Desktop Jump Links -->
+      <nav aria-label="Module Navigation" class="hidden md:flex items-center gap-1">
+        <a href="#mod-1" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">1. Host &amp; VMs</a>
+        <a href="#mod-2" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">2. Hypervisors</a>
+        <a href="#mod-3" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">3. Admin Lab</a>
+        <a href="#mod-4" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">4. Quiz</a>
+      </nav>
+
+      <!-- Warm Paper / Charcoal Dark Toggle -->
+      <button id="themeBtn" type="button" aria-label="Toggle Dark and Light Mode" class="tap-btn inline-flex items-center justify-center gap-2 min-w-[42px] px-3 py-2 rounded-xl text-xs font-bold border transition shrink-0" style="background-color: var(--bg-subtle); border-color: var(--border-main); color: var(--text-primary);">
+        <span id="themeIcon" aria-hidden="true">🌙</span>
+        <span id="themeLabel" class="hidden sm:inline">Charcoal Dark</span>
+      </button>
+    </div>
+
+    <!-- Mobile Jump Strip -->
+    <nav aria-label="Mobile Navigation" class="flex md:hidden items-center gap-2 px-4 py-2 overflow-x-auto border-t" style="border-color: var(--border-soft);">
+      <a href="#mod-1" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">1. Host &amp; VMs</a>
+      <a href="#mod-2" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">2. Hypervisors</a>
+      <a href="#mod-3" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">3. Admin Lab</a>
+      <a href="#mod-4" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">4. Quiz</a>
+    </nav>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-7 min-w-0">
+
+    <!-- Back Navigation Link -->
+    <div class="flex items-center justify-between gap-2 -mb-3">
+      <a href="../index.html" class="tap-btn inline-flex items-center gap-1.5 px-3 py-1.5 -ml-2 rounded-xl text-sm font-semibold ink-sub hover:ink-main transition">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"></path>
+        </svg>
+        All Visualizers
+      </a>
+      <span class="font-mono text-xs ink-muted shrink-0">os / day-4</span>
+    </div>
+
+    <!-- ==================== HERO ==================== -->
+    <section class="ed-card p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <div class="space-y-2 max-w-2xl">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="sem-blue font-mono text-xs font-extrabold px-2.5 py-1 rounded-md">WEEK 1 · DAY 4</span>
+          <span class="sem-violet font-mono text-xs font-extrabold px-2.5 py-1 rounded-md">INTERACTIVE VISUAL LAB</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold ink-main tracking-tight">
+          Virtualization, Hypervisors &amp; Server Use Cases
+        </h1>
+        <p class="text-sm sm:text-base ink-sub leading-relaxed">
+          See how <strong>one physical server</strong> safely pretends to be many computers — test VM isolation, race Type 1 vs. Type 2 hypervisors, break &amp; roll back snapshots, and compare VMs with Docker containers.
+        </p>
+      </div>
+
+      <!-- Semantic Layer Legend -->
+      <div class="ed-subtle p-3.5 shrink-0 w-full lg:w-auto">
+        <div class="font-mono text-[11px] font-extrabold uppercase tracking-wider ink-muted mb-2">Architecture Layer Legend</div>
+        <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs font-bold ink-main">
+          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm sem-blue shrink-0"></span><span>Host / Type 1</span></div>
+          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm sem-teal shrink-0"></span><span>Guest VMs</span></div>
+          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm sem-amber shrink-0"></span><span>Type 2 / Warn</span></div>
+          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm sem-violet shrink-0"></span><span>Host OS / Lab</span></div>
+          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm sem-emerald shrink-0"></span><span>Healthy / Docker</span></div>
+          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm sem-rose shrink-0"></span><span>Crash / Risk</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 1: HOST VS GUEST SANDBOX ==================== -->
+    <section id="mod-1" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="space-y-1.5">
+        <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--blue-text);">Module 01 · Server Consolidation</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main">What Is Virtualization? (Host vs. Guest Sandbox)</h2>
+        <p class="text-sm sm:text-base ink-sub leading-relaxed">
+          Virtualization lets <strong>one physical server (Host)</strong> run multiple separate operating systems (<strong>Guests / VMs</strong>) at the exact same time — safely isolated from each other.
+        </p>
+      </div>
+
+      <!-- Apartment Building Analogy Banner -->
+      <div class="rounded-xl p-3.5 sm:p-4 sem-amber flex items-start gap-3 text-sm leading-relaxed">
+        <span class="text-2xl leading-none shrink-0" aria-hidden="true">🏠</span>
+        <div>
+          <strong>Apartment Building Analogy:</strong> Instead of buying 3 separate plots and building 3 houses (3 servers), build <strong>1 apartment building (Host)</strong> split into <strong>3 locked flats (VMs)</strong>. Each flat has its own door, kitchen, and lock (isolation) while sharing one roof and foundation!
+        </div>
+      </div>
+
+      <!-- Before vs After Switcher -->
+      <div class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 p-1.5 rounded-xl ed-subtle w-full lg:w-fit">
+        <button id="modeAfter" type="button" class="tap-btn px-4 py-2 rounded-lg text-sm font-extrabold transition sem-blue">
+          ✅ With Virtualization (1 Host → VMs)
+        </button>
+        <button id="modeBefore" type="button" class="tap-btn px-4 py-2 rounded-lg text-sm font-extrabold transition ink-sub hover:ink-main">
+          ❌ Before (3 Separate Servers)
+        </button>
+      </div>
+
+      <!-- BEFORE VIEW -->
+      <div id="beforeView" class="hidden dot-canvas p-4 sm:p-5 space-y-4 anim-pop">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="ed-card p-4 text-center space-y-2 border-dashed">
+            <div class="text-2xl" aria-hidden="true">🖥️</div>
+            <div class="font-extrabold text-sm ink-main">Physical Server 1</div>
+            <div class="text-xs font-mono ink-muted">Ubuntu • Nginx Web</div>
+            <div class="w-full h-3 rounded-full overflow-hidden border" style="background-color: var(--bg-subtle); border-color: var(--border-main);">
+              <div class="h-full rounded-full" style="width: 18%; background-color: var(--amber-stroke);"></div>
+            </div>
+            <div class="text-xs font-extrabold" style="color: var(--amber-text);">18% Used · 82% Wasted!</div>
+          </div>
+          <div class="ed-card p-4 text-center space-y-2 border-dashed">
+            <div class="text-2xl" aria-hidden="true">🖥️</div>
+            <div class="font-extrabold text-sm ink-main">Physical Server 2</div>
+            <div class="text-xs font-mono ink-muted">Rocky • MySQL DB</div>
+            <div class="w-full h-3 rounded-full overflow-hidden border" style="background-color: var(--bg-subtle); border-color: var(--border-main);">
+              <div class="h-full rounded-full" style="width: 22%; background-color: var(--amber-stroke);"></div>
+            </div>
+            <div class="text-xs font-extrabold" style="color: var(--amber-text);">22% Used · 78% Wasted!</div>
+          </div>
+          <div class="ed-card p-4 text-center space-y-2 border-dashed">
+            <div class="text-2xl" aria-hidden="true">🖥️</div>
+            <div class="font-extrabold text-sm ink-main">Physical Server 3</div>
+            <div class="text-xs font-mono ink-muted">Dev Test Box</div>
+            <div class="w-full h-3 rounded-full overflow-hidden border" style="background-color: var(--bg-subtle); border-color: var(--border-main);">
+              <div class="h-full rounded-full" style="width: 10%; background-color: var(--amber-stroke);"></div>
+            </div>
+            <div class="text-xs font-extrabold" style="color: var(--amber-text);">10% Used · 90% Wasted!</div>
+          </div>
+        </div>
+        <div class="rounded-xl p-3.5 sem-rose text-sm font-semibold">
+          💸 <strong>The Problem:</strong> 3× electricity bills, 3× cooling fans, 3× hardware cost — and over <strong>80% of CPU &amp; RAM sits totally idle!</strong>
+        </div>
+      </div>
+
+      <!-- AFTER VIEW: INTERACTIVE SANDBOX -->
+      <div id="afterView" class="dot-canvas p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- Physical Host Box -->
+        <div id="hostBox" class="lg:col-span-7 rounded-2xl p-4 sem-blue space-y-4 transition-all">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono text-xs sm:text-sm font-extrabold">🖥️ PHYSICAL HOST (64 GB RAM · 16 CPUs)</span>
+            <span id="hostStateBadge" class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-full ed-card" style="color: var(--emerald-text);">● ONLINE</span>
+          </div>
+
+          <!-- Usage Meter -->
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold ink-main">
+              <span>Host CPU &amp; RAM Usage</span>
+              <span id="hostUsageText" class="font-mono">60% (Healthy)</span>
+            </div>
+            <div class="w-full h-3.5 rounded-full overflow-hidden border" style="background-color: var(--bg-card); border-color: var(--border-main);">
+              <div id="hostMeter" class="h-full rounded-full transition-all duration-300" style="width: 60%; background-color: var(--emerald-stroke);"></div>
+            </div>
+          </div>
+
+          <!-- VM Grid -->
+          <div id="vmGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- Sandbox Controls -->
+        <div class="lg:col-span-5 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="text-xs font-mono font-extrabold uppercase tracking-wider ink-muted">🎮 Try Breaking It (Live Experiments)</div>
+            <button id="btnCrashVm2" type="button" class="tap-btn w-full px-4 py-2.5 rounded-xl text-sm font-extrabold text-white bg-rose-600 hover:bg-rose-700 transition text-left active:scale-[0.98]">
+              🦠 Crash VM 2 (Test Isolation)
+            </button>
+            <button id="btnOverload" type="button" class="tap-btn w-full px-4 py-2.5 rounded-xl text-sm font-extrabold text-white bg-amber-600 hover:bg-amber-700 transition text-left active:scale-[0.98]">
+              📈 Add Extra VM (Test Contention)
+            </button>
+            <button id="btnKillHost" type="button" class="tap-btn w-full px-4 py-2.5 rounded-xl text-sm font-extrabold text-white bg-slate-900 hover:bg-slate-800 transition text-left active:scale-[0.98]">
+              ⚡ Cut Host Power (Single Point of Failure)
+            </button>
+            <button id="btnResetSim" type="button" class="tap-btn w-full px-4 py-2.5 rounded-xl text-sm font-extrabold sem-emerald hover:opacity-90 transition text-left active:scale-[0.98]">
+              ↺ Reset Healthy Host (3 VMs)
+            </button>
+          </div>
+
+          <div id="simLog" class="ed-card p-3.5 text-sm leading-snug ink-main">
+            <strong>✅ Server Consolidation Active:</strong> 1 physical host runs all 3 isolated VMs (Ubuntu Web, Rocky DB, Test Sandbox) at 60% efficiency!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 2: TYPE 1 VS TYPE 2 HYPERVISORS ==================== -->
+    <section id="mod-2" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--violet-text);">Module 02 · The Virtual Machine Manager</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Hypervisors: Type 1 vs. Type 2</h2>
+          <p class="text-sm ink-sub mt-0.5">A <strong>Hypervisor (VMM)</strong> slices up CPU, RAM, disk &amp; network safely. <strong>Tap any layer</strong> to inspect it!</p>
+        </div>
+        <button id="speedTestBtn" type="button" class="tap-btn px-4 py-2.5 rounded-xl text-sm font-extrabold text-white bg-blue-600 hover:bg-blue-700 transition shrink-0 active:scale-[0.98]">
+          ⚡ Race CPU Request Speed
+        </button>
+      </div>
+
+      <!-- Visual Speed Race Progress Bars -->
+      <div id="speedRacePanel" class="ed-subtle p-3.5 space-y-2.5">
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-mono font-bold">
+            <span style="color: var(--blue-text);">Type 1 (Bare-Metal · 2 hops)</span>
+            <span id="t1Latency" class="ink-muted">Click Race button</span>
+          </div>
+          <div class="w-full h-3 rounded-full overflow-hidden border" style="background-color: var(--bg-card); border-color: var(--border-main);">
+            <div id="t1RaceBar" class="h-full rounded-full transition-all duration-700 ease-out" style="width: 0%; background-color: var(--blue-stroke);"></div>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-mono font-bold">
+            <span style="color: var(--amber-text);">Type 2 (Hosted · 3 hops via Host OS)</span>
+            <span id="t2Latency" class="ink-muted">Click Race button</span>
+          </div>
+          <div class="w-full h-3 rounded-full overflow-hidden border" style="background-color: var(--bg-card); border-color: var(--border-main);">
+            <div id="t2RaceBar" class="h-full rounded-full transition-all duration-1000 ease-out" style="width: 0%; background-color: var(--amber-stroke);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2-Column Architecture Stacks -->
+      <div class="dot-canvas p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Type 1 Stack -->
+        <div class="ed-card p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
+            <span class="font-mono text-xs sm:text-sm font-extrabold" style="color: var(--blue-text);">TYPE 1 · BARE-METAL</span>
+            <span class="sem-blue font-mono text-[11px] font-bold px-2 py-0.5 rounded-md">Fast · Direct</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <div id="t1-vm" class="stack-layer rounded-xl p-2 text-center sem-teal text-xs font-extrabold" data-layer="vm">VM 1<div class="font-mono text-[11px] font-semibold opacity-80">Guest</div></div>
+            <div class="stack-layer rounded-xl p-2 text-center sem-teal text-xs font-extrabold" data-layer="vm">VM 2<div class="font-mono text-[11px] font-semibold opacity-80">Guest</div></div>
+            <div class="stack-layer rounded-xl p-2 text-center sem-teal text-xs font-extrabold" data-layer="vm">VM 3<div class="font-mono text-[11px] font-semibold opacity-80">Guest</div></div>
+          </div>
+          <div id="t1-hyp" class="stack-layer rounded-xl p-3 text-center sem-blue" data-layer="hyp1">
+            <div class="text-sm font-extrabold">Hypervisor (Type 1 / VMM)</div>
+            <div class="font-mono text-[11px] font-semibold mt-0.5">ESXi · Hyper-V · Xen · Linux KVM</div>
+          </div>
+          <div id="t1-hw" class="stack-layer rounded-xl p-3 text-center hw-bar" data-layer="hw1">
+            <div class="text-sm font-extrabold">PHYSICAL SERVER HARDWARE</div>
+            <div class="font-mono text-[11px] text-zinc-400 mt-0.5">CPU · RAM · SSDs · Network</div>
+          </div>
+        </div>
+
+        <!-- Type 2 Stack -->
+        <div class="ed-card p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
+            <span class="font-mono text-xs sm:text-sm font-extrabold" style="color: var(--amber-text);">TYPE 2 · HOSTED</span>
+            <span class="sem-amber font-mono text-[11px] font-bold px-2 py-0.5 rounded-md">Extra Hop</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <div id="t2-vm" class="stack-layer rounded-xl p-2 text-center sem-teal text-xs font-extrabold" data-layer="vm">VM 1<div class="font-mono text-[11px] font-semibold opacity-80">Guest</div></div>
+            <div class="stack-layer rounded-xl p-2 text-center sem-teal text-xs font-extrabold" data-layer="vm">VM 2<div class="font-mono text-[11px] font-semibold opacity-80">Guest</div></div>
+            <div class="stack-layer rounded-xl p-2 text-center sem-teal text-xs font-extrabold" data-layer="vm">VM 3<div class="font-mono text-[11px] font-semibold opacity-80">Guest</div></div>
+          </div>
+          <div id="t2-hyp" class="stack-layer rounded-xl p-2.5 text-center sem-amber" data-layer="hyp2">
+            <div class="text-sm font-extrabold">Hypervisor (App)</div>
+            <div class="font-mono text-[11px] font-semibold mt-0.5">VirtualBox · VMware Workstation</div>
+          </div>
+          <div id="t2-os" class="stack-layer rounded-xl p-2.5 text-center sem-violet" data-layer="hostos">
+            <div class="text-sm font-extrabold">Host OS (Windows / Linux / macOS)</div>
+          </div>
+          <div id="t2-hw" class="stack-layer rounded-xl p-2.5 text-center hw-bar" data-layer="hw2">
+            <div class="text-sm font-extrabold">LAPTOP / DESKTOP HARDWARE</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Layer Inspector Callout -->
+      <div id="layerInspector" class="rounded-xl p-4 sem-blue text-sm leading-relaxed">
+        👆 <strong>Tap any colored layer above</strong> (or hit <strong>⚡ Race CPU Request Speed</strong>) to see why Type 1 talks directly to hardware while Type 2 goes through a Host OS middleman.
+      </div>
+
+      <!-- Responsive Comparison Table -->
+      <div class="ed-subtle overflow-hidden">
+        <div class="grid grid-cols-3 gap-2 px-3 sm:px-4 py-2.5 font-mono text-[11px] font-extrabold uppercase border-b" style="border-color: var(--border-main);">
+          <span class="ink-muted">Feature</span>
+          <span style="color: var(--blue-text);">Type 1 (Bare-Metal)</span>
+          <span style="color: var(--amber-text);">Type 2 (Hosted)</span>
+        </div>
+        <div class="divide-y text-xs sm:text-sm" style="border-color: var(--border-soft);">
+          <div class="grid grid-cols-3 gap-2 px-3 sm:px-4 py-2.5">
+            <div class="font-bold ink-main min-w-0 break-words">Host OS?</div>
+            <div class="ink-sub min-w-0 break-words"><strong>No</strong> — directly on hardware</div>
+            <div class="ink-sub min-w-0 break-words"><strong>Yes</strong> — runs on Win/Linux/Mac</div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 px-3 sm:px-4 py-2.5">
+            <div class="font-bold ink-main min-w-0 break-words">Speed</div>
+            <div class="ink-sub min-w-0 break-words"><strong>High</strong> (direct access)</div>
+            <div class="ink-sub min-w-0 break-words"><strong>Moderate</strong> (extra OS hop)</div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 px-3 sm:px-4 py-2.5">
+            <div class="font-bold ink-main min-w-0 break-words">Best For</div>
+            <div class="ink-sub min-w-0 break-words">Cloud (AWS, Azure, GCP)</div>
+            <div class="ink-sub min-w-0 break-words">Student labs &amp; testing</div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 px-3 sm:px-4 py-2.5">
+            <div class="font-bold ink-main min-w-0 break-words">Examples</div>
+            <div class="ink-sub min-w-0 break-words">ESXi, Hyper-V, Xen, <strong>KVM</strong></div>
+            <div class="ink-sub min-w-0 break-words"><strong>VirtualBox</strong>, Workstation</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 3: REAL-WORLD ADMIN EXPLORER ==================== -->
+    <section id="mod-3" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div>
+        <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--emerald-text);">Module 03 · Hands-On Explorer</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Snapshots, Containers, Exam Notes &amp; Lab</h2>
+      </div>
+
+      <!-- Tabs -->
+      <div id="explorerTabs" class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+        <button type="button" data-tab="snap" class="tab-btn tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition sem-violet">
+          📸 Snapshots
+        </button>
+        <button type="button" data-tab="docker" class="tab-btn tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ed-subtle ink-main">
+          🐳 VMs vs Docker
+        </button>
+        <button type="button" data-tab="proscons" class="tab-btn tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ed-subtle ink-main">
+          ⚖️ Pros &amp; Cons
+        </button>
+        <button type="button" data-tab="lab" class="tab-btn tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ed-subtle ink-main">
+          💻 Lab Checklist
+        </button>
+      </div>
+
+      <!-- Tab 1: Snapshot Simulator -->
+      <div id="tab-snap" class="tab-panel space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm ink-sub"><strong>Real Scenario:</strong> Save a <strong>Snapshot</strong> before a risky upgrade, break VM 3, then roll back in 2 seconds!</p>
+          <span id="snapStatePill" class="sem-emerald font-mono text-xs font-extrabold px-3 py-1 rounded-lg">● VM 3: HEALTHY</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2">
+          <button id="snapTake" type="button" class="tap-btn px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-blue-600 hover:bg-blue-700 transition">
+            📸 1. Take Snapshot
+          </button>
+          <button id="snapBreak" type="button" class="tap-btn px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-rose-600 hover:bg-rose-700 transition">
+            💥 2. Risky Upgrade (Break!)
+          </button>
+          <button id="snapRestore" type="button" class="tap-btn px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 transition">
+            ⏪ 3. Roll Back!
+          </button>
+          <button id="snapReset" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-sm font-bold ed-subtle ink-sub hover:ink-main transition">
+            Clear
+          </button>
+        </div>
+
+        <div class="rounded-xl overflow-hidden border border-zinc-700 bg-[#0F172A] text-slate-200 font-mono text-xs sm:text-[13px]">
+          <div class="bg-[#1E293B] px-3.5 py-2 flex items-center justify-between text-xs text-slate-400 border-b border-slate-700">
+            <span>admin@kvm-host — VM 3 Snapshot Manager</span>
+            <span class="text-emerald-400">virsh</span>
+          </div>
+          <div id="snapTerm" class="p-4 min-h-[150px] max-h-[240px] overflow-y-auto whitespace-pre-wrap leading-relaxed"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: VMs vs Containers -->
+      <div id="tab-docker" class="tab-panel hidden space-y-4">
+        <p class="text-sm ink-sub">A lighter, modern alternative is <strong>Containerization</strong> (<strong>Docker</strong> / <strong>Podman</strong>) — compare the stack side-by-side:</p>
+        <div class="dot-canvas p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="ed-card p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-extrabold text-base" style="color: var(--blue-text);">Virtual Machines (VMs)</span>
+              <span class="sem-blue font-mono text-[11px] font-bold px-2 py-0.5 rounded-md">Heavier · Full OS</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="rounded-xl p-2.5 text-center sem-teal text-xs font-extrabold">App A<div class="font-mono text-[11px] mt-0.5">+ Full Guest OS</div></div>
+              <div class="rounded-xl p-2.5 text-center sem-teal text-xs font-extrabold">App B<div class="font-mono text-[11px] mt-0.5">+ Full Guest OS</div></div>
+            </div>
+            <div class="rounded-xl p-2.5 text-center sem-blue text-xs sm:text-sm font-extrabold">Hypervisor</div>
+            <div class="rounded-xl p-2.5 text-center hw-bar text-xs sm:text-sm font-extrabold">Physical Hardware</div>
+            <p class="text-xs sm:text-sm ink-sub pt-1">• Boots in <strong>minutes</strong>, uses GBs of RAM.<br />• Can run <strong>different OSes</strong> (Windows + Linux together).</p>
+          </div>
+
+          <div class="ed-card p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-extrabold text-base" style="color: var(--teal-text);">Containers (Docker / Podman)</span>
+              <span class="sem-emerald font-mono text-[11px] font-bold px-2 py-0.5 rounded-md">Ultra-Light · Fast</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="rounded-xl p-2.5 text-center sem-emerald text-xs font-extrabold">App A + Libs<div class="font-mono text-[11px] mt-0.5">No Guest OS!</div></div>
+              <div class="rounded-xl p-2.5 text-center sem-emerald text-xs font-extrabold">App B + Libs<div class="font-mono text-[11px] mt-0.5">No Guest OS!</div></div>
+            </div>
+            <div class="rounded-xl p-2.5 text-center sem-teal text-xs sm:text-sm font-extrabold">Container Engine (Docker / Podman)</div>
+            <div class="rounded-xl p-2.5 text-center sem-violet text-xs sm:text-sm font-extrabold">Shared Host Linux Kernel</div>
+            <div class="rounded-xl p-2.5 text-center hw-bar text-xs sm:text-sm font-extrabold">Physical Hardware</div>
+            <p class="text-xs sm:text-sm ink-sub pt-1">• Boots in <strong>seconds</strong>, uses MBs of RAM.<br />• Shares the host Linux kernel (lighter &amp; super portable).</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Benefits vs Challenges -->
+      <div id="tab-proscons" class="tab-panel hidden space-y-3">
+        <div class="ed-subtle p-3.5 text-sm">
+          <strong>CIE-1 Model Paper Q2b (5–10 Marks):</strong> <em>Explain the importance of virtualization and discuss its advantages and challenges.</em>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-xl p-4 sem-emerald space-y-2">
+            <div class="font-extrabold text-base">✅ 6 Key Benefits</div>
+            <ul class="space-y-1.5 text-sm list-disc pl-5 leading-relaxed">
+              <li><strong>Server Consolidation:</strong> Fewer physical boxes saves power, cooling &amp; space.</li>
+              <li><strong>Strong Isolation:</strong> Crash or virus in one VM never spreads to others.</li>
+              <li><strong>Snapshots &amp; Quick Recovery:</strong> Roll back failed upgrades in seconds.</li>
+              <li><strong>Fast Provisioning:</strong> Clone a VM in minutes instead of buying hardware.</li>
+              <li><strong>Safe Testing &amp; Training:</strong> Practice recovery labs safely.</li>
+              <li><strong>Cloud Foundation:</strong> Powers AWS EC2, Azure VMs &amp; Google Cloud.</li>
+            </ul>
+          </div>
+          <div class="rounded-xl p-4 sem-rose space-y-2">
+            <div class="font-extrabold text-base">⚠️ 3 Exam Challenges</div>
+            <ul class="space-y-2 text-sm list-disc pl-5 leading-relaxed">
+              <li><strong>Performance Overhead:</strong> Sharing CPU/RAM through a hypervisor adds slight overhead vs. bare metal.</li>
+              <li><strong>Resource Contention:</strong> Too many VMs fighting for the same CPU/RAM slows everyone down.</li>
+              <li><strong>Single Point of Failure:</strong> If the physical host dies, all VMs on it go down together (unless clustered).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: VirtualBox Lab Checklist -->
+      <div id="tab-lab" class="tab-panel hidden space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm ink-sub">Tap each step as you finish your <strong>Oracle VirtualBox (Type 2)</strong> Ubuntu Server lab:</p>
+          <span id="labProgressPill" class="sem-blue font-mono text-xs font-extrabold px-3 py-1 rounded-lg">0 / 4 Done</span>
+        </div>
+        <div id="labChecklist" class="space-y-2.5">
+          <button type="button" class="lab-step tap-btn w-full text-left ed-subtle p-3.5 flex items-start gap-3 text-sm font-semibold ink-main transition">
+            <span class="lab-box text-lg leading-none shrink-0" aria-hidden="true">⬜</span>
+            <span><strong>Step 1:</strong> Install Oracle VirtualBox (Type 2 Hypervisor) on your PC.</span>
+          </button>
+          <button type="button" class="lab-step tap-btn w-full text-left ed-subtle p-3.5 flex items-start gap-3 text-sm font-semibold ink-main transition">
+            <span class="lab-box text-lg leading-none shrink-0" aria-hidden="true">⬜</span>
+            <span><strong>Step 2:</strong> Create a new VM → give it <strong>2 CPUs</strong>, <strong>2–4 GB RAM</strong>, and a <strong>25 GB Virtual Disk</strong>.</span>
+          </button>
+          <button type="button" class="lab-step tap-btn w-full text-left ed-subtle p-3.5 flex items-start gap-3 text-sm font-semibold ink-main transition">
+            <span class="lab-box text-lg leading-none shrink-0" aria-hidden="true">⬜</span>
+            <span><strong>Step 3:</strong> Attach the <strong>Ubuntu Server ISO</strong> file to the virtual optical drive.</span>
+          </button>
+          <button type="button" class="lab-step tap-btn w-full text-left ed-subtle p-3.5 flex items-start gap-3 text-sm font-semibold ink-main transition">
+            <span class="lab-box text-lg leading-none shrink-0" aria-hidden="true">⬜</span>
+            <span><strong>Step 4:</strong> Boot, install Linux cleanly, and practice Bash safely without touching Windows!</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 4: QUICK QUIZ ==================== -->
+    <section id="mod-4" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--emerald-text);">Module 04 · Classroom Check</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">3-Minute Wrap-Up Quiz</h2>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="quizScore" class="sem-blue font-mono text-sm font-extrabold px-3.5 py-2 rounded-xl">Score: 0 / 5</span>
+          <button id="quizResetBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs font-bold ed-subtle ink-main hover:opacity-80 transition">Reset</button>
+        </div>
+      </div>
+
+      <div id="quizContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-6xl mx-auto px-4 sm:px-6 pb-8 pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono ink-muted">
+    <span>25CS41I • Linux Administration — Day 4 Visual Lab</span>
+    <a href="../index.html" class="hover:underline font-bold ink-sub">← Back to Visual Notes Hub</a>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Theme toggle (Warm Paper <-> Charcoal Dark)
+      var htmlEl = document.documentElement;
+      document.getElementById('themeBtn').addEventListener('click', function () {
+        var isDark = htmlEl.getAttribute('data-theme') === 'dark';
+        htmlEl.setAttribute('data-theme', isDark ? 'light' : 'dark');
+        document.getElementById('themeIcon').textContent = isDark ? '🌙' : '☀️';
+        document.getElementById('themeLabel').textContent = isDark ? 'Charcoal Dark' : 'Warm Paper';
+      });
+
+      // Before vs After toggle
+      var modeAfter = document.getElementById('modeAfter');
+      var modeBefore = document.getElementById('modeBefore');
+      var afterView = document.getElementById('afterView');
+      var beforeView = document.getElementById('beforeView');
+
+      modeAfter.addEventListener('click', function () {
+        modeAfter.className = 'tap-btn px-4 py-2 rounded-lg text-sm font-extrabold transition sem-blue';
+        modeBefore.className = 'tap-btn px-4 py-2 rounded-lg text-sm font-extrabold transition ink-sub hover:ink-main';
+        afterView.classList.remove('hidden');
+        beforeView.classList.add('hidden');
+      });
+
+      modeBefore.addEventListener('click', function () {
+        modeBefore.className = 'tap-btn px-4 py-2 rounded-lg text-sm font-extrabold transition sem-rose';
+        modeAfter.className = 'tap-btn px-4 py-2 rounded-lg text-sm font-extrabold transition ink-sub hover:ink-main';
+        beforeView.classList.remove('hidden');
+        afterView.classList.add('hidden');
+      });
+
+      // Host / Guest Sandbox
+      var simState = { hostAlive: true, vm2Crashed: false, extraVms: 0 };
+
+      function renderSim() {
+        var hostBox = document.getElementById('hostBox');
+        var badge = document.getElementById('hostStateBadge');
+        var grid = document.getElementById('vmGrid');
+        var meter = document.getElementById('hostMeter');
+        var usageTxt = document.getElementById('hostUsageText');
+
+        if (simState.hostAlive) {
+          hostBox.className = 'lg:col-span-7 rounded-2xl p-4 sem-blue space-y-4 transition-all';
+          badge.textContent = '● ONLINE';
+          badge.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-full ed-card';
+          badge.style.color = 'var(--emerald-text)';
+        } else {
+          hostBox.className = 'lg:col-span-7 rounded-2xl p-4 sem-rose space-y-4 transition-all anim-shake';
+          badge.textContent = '✖ POWER LOST';
+          badge.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-full ed-card';
+          badge.style.color = 'var(--rose-text)';
+        }
+
+        var vms = [
+          { name: 'VM 1 (Guest)', os: 'Ubuntu • Nginx Web', id: 1 },
+          { name: 'VM 2 (Guest)', os: 'Rocky • MySQL DB', id: 2 },
+          { name: 'VM 3 (Guest)', os: 'Ubuntu • Test Sandbox', id: 3 }
+        ];
+        for (var i = 1; i <= simState.extraVms; i++) {
+          vms.push({ name: 'VM ' + (3 + i) + ' (Extra)', os: 'Heavy Analytics App', id: 3 + i });
+        }
+
+        var usage = simState.hostAlive ? Math.min(99, 60 + simState.extraVms * 18) : 0;
+        var overloaded = simState.hostAlive && usage >= 92;
+
+        meter.style.width = usage + '%';
+        meter.style.backgroundColor = !simState.hostAlive
+          ? 'var(--rose-stroke)'
+          : (overloaded ? 'var(--amber-stroke)' : 'var(--emerald-stroke)');
+        usageTxt.textContent = !simState.hostAlive
+          ? '0% — Host Offline'
+          : (overloaded ? usage + '% — Contention! (Slow)' : usage + '% (Healthy)');
+
+        grid.innerHTML = vms.map(function (v) {
+          var cls = 'rounded-xl p-3 space-y-1.5 transition ed-card';
+          var statusCls = 'sem-emerald';
+          var statusText = '● RUNNING';
+          var icon = '🟢';
+
+          if (!simState.hostAlive) {
+            cls = 'rounded-xl p-3 space-y-1.5 transition sem-rose';
+            statusCls = 'ed-card';
+            statusText = '✖ DOWN (Host Died)';
+            icon = '🔴';
+          } else if (v.id === 2 && simState.vm2Crashed) {
+            cls = 'rounded-xl p-3 space-y-1.5 transition sem-rose anim-shake';
+            statusCls = 'ed-card';
+            statusText = '💥 CRASHED (Isolated!)';
+            icon = '🔴';
+          } else if (overloaded) {
+            cls = 'rounded-xl p-3 space-y-1.5 transition sem-amber';
+            statusCls = 'ed-card';
+            statusText = '⚠️ LAGGING (RAM Full)';
+            icon = '🟠';
+          }
+
+          return '<div class="' + cls + '">' +
+            '<div class="flex items-center justify-between gap-2 text-sm font-extrabold ink-main"><span>' + v.name + '</span><span>' + icon + '</span></div>' +
+            '<div class="text-xs font-mono ink-muted">' + v.os + '</div>' +
+            '<span class="inline-block font-mono text-[11px] font-extrabold px-2 py-0.5 rounded-md ' + statusCls + '">' + statusText + '</span>' +
+          '</div>';
+        }).join('');
+      }
+
+      document.getElementById('btnCrashVm2').addEventListener('click', function () {
+        simState.hostAlive = true;
+        simState.vm2Crashed = true;
+        renderSim();
+        document.getElementById('simLog').innerHTML = '<strong>🛡️ Strong Isolation in Action!</strong> VM 2 crashed from a bug/virus, but <strong>VM 1</strong> and <strong>VM 3</strong> keep running cleanly — just like a fire behind a locked apartment door!';
+      });
+
+      document.getElementById('btnOverload').addEventListener('click', function () {
+        simState.hostAlive = true;
+        if (simState.extraVms < 3) simState.extraVms++;
+        renderSim();
+        document.getElementById('simLog').innerHTML = simState.extraVms >= 2
+          ? '<strong>⚠️ Resource Contention!</strong> Too many VMs (' + (3 + simState.extraVms) + ') are fighting for the same CPU & RAM, slowing every VM down!'
+          : '<strong>⚡ Fast Provisioning!</strong> Added VM 4 in seconds. Click again to push RAM past 90% and see contention.';
+      });
+
+      document.getElementById('btnKillHost').addEventListener('click', function () {
+        simState.hostAlive = false;
+        renderSim();
+        document.getElementById('simLog').innerHTML = '<strong>⚡ Single Point of Failure!</strong> Because every VM shares one physical Host, cutting Host power drops <strong>all VMs together</strong> (unless clustered).';
+      });
+
+      document.getElementById('btnResetSim').addEventListener('click', function () {
+        simState = { hostAlive: true, vm2Crashed: false, extraVms: 0 };
+        renderSim();
+        document.getElementById('simLog').innerHTML = '<strong>✅ Server Consolidation Active:</strong> 1 physical host runs all 3 isolated VMs (Ubuntu Web, Rocky DB, Test Sandbox) at 60% efficiency!';
+      });
+
+      // Hypervisor Layer Inspector
+      var layerInfo = {
+        vm: '<strong>Guest VM (Guest OS + Apps):</strong> Each VM thinks it owns a full separate computer with its own virtual CPU, RAM, disk, and OS (like Ubuntu or Rocky Linux).',
+        hyp1: '<strong>Type 1 (Bare-Metal Hypervisor):</strong> Installed directly on physical server hardware — NO Host OS underneath! Ultra-fast & secure. Powers AWS, Azure, and GCP (ESXi, Hyper-V, Xen, Linux KVM).',
+        hyp2: '<strong>Type 2 (Hosted Hypervisor):</strong> Runs like a normal app on top of Windows/Linux/macOS (VirtualBox, VMware Workstation). Easy for student labs, slightly slower than Type 1.',
+        hostos: '<strong>Host OS (Type 2 Only):</strong> Your everyday Windows, Linux, or macOS underneath VirtualBox. Every VM hardware request must detour through this extra layer.',
+        hw1: '<strong>Physical Server Hardware:</strong> Enterprise server with many CPU cores, large RAM, and fast SSDs managed directly by the Type 1 Hypervisor.',
+        hw2: '<strong>Laptop / Desktop Hardware:</strong> Your classroom PC or laptop managed by the Host OS.'
+      };
+
+      document.querySelectorAll('.stack-layer').forEach(function (el) {
+        el.addEventListener('click', function () {
+          var key = el.dataset.layer;
+          if (layerInfo[key]) {
+            document.getElementById('layerInspector').innerHTML = layerInfo[key];
+          }
+        });
+      });
+
+      // Speed Race Animation
+      var speedTimers = [];
+      document.getElementById('speedTestBtn').addEventListener('click', function () {
+        speedTimers.forEach(function (t) { clearTimeout(t); });
+        speedTimers = [];
+
+        var t1Bar = document.getElementById('t1RaceBar');
+        var t2Bar = document.getElementById('t2RaceBar');
+        t1Bar.style.width = '0%';
+        t2Bar.style.width = '0%';
+
+        function pulse(id, delay) {
+          speedTimers.push(setTimeout(function () {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('layer-pulse');
+            speedTimers.push(setTimeout(function () { el.classList.remove('layer-pulse'); }, 350));
+          }, delay));
+        }
+
+        document.getElementById('t1Latency').textContent = 'Running…';
+        document.getElementById('t2Latency').textContent = 'Running…';
+
+        requestAnimationFrame(function () {
+          t1Bar.style.width = '100%';
+          t2Bar.style.width = '100%';
+        });
+
+        pulse('t1-vm', 40);
+        pulse('t1-hyp', 280);
+        pulse('t1-hw', 520);
+        speedTimers.push(setTimeout(function () {
+          document.getElementById('t1Latency').textContent = '⚡ 0.6ms (Direct!)';
+        }, 700));
+
+        pulse('t2-vm', 40);
+        pulse('t2-hyp', 340);
+        pulse('t2-os', 660);
+        pulse('t2-hw', 980);
+        speedTimers.push(setTimeout(function () {
+          document.getElementById('t2Latency').textContent = '🐢 1.3ms (Extra Host OS hop)';
+        }, 1150));
+
+        document.getElementById('layerInspector').innerHTML = '<strong>⚡ Why Cloud Providers Pick Type 1:</strong> Type 1 jumps straight from Hypervisor → Hardware (2 hops). Type 2 detours through the <strong>Host OS</strong> middleman every single time (3 hops)!';
+      });
+
+      // Explorer Tabs
+      document.querySelectorAll('#explorerTabs .tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('#explorerTabs .tab-btn').forEach(function (b) {
+            b.className = 'tab-btn tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ed-subtle ink-main';
+          });
+          document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.add('hidden'); });
+          btn.className = 'tab-btn tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition sem-violet';
+          document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+        });
+      });
+
+      // Snapshot Simulator
+      var hasSnapshot = false;
+      var snapTerm = document.getElementById('snapTerm');
+      var snapStatePill = document.getElementById('snapStatePill');
+
+      function initSnap() {
+        hasSnapshot = false;
+        snapStatePill.textContent = '● VM 3: HEALTHY';
+        snapStatePill.className = 'sem-emerald font-mono text-xs font-extrabold px-3 py-1 rounded-lg';
+        snapTerm.innerHTML = '<span style="color:#38bdf8;">[VM 3 — Test Sandbox]</span> Status: <span style="color:#4ade80;">HEALTHY</span> (Ubuntu 24.04 • Nginx running)\n<span style="color:#94a3b8;">Tip: Click "1. Take Snapshot" BEFORE running risky upgrades!</span>';
+      }
+
+      document.getElementById('snapTake').addEventListener('click', function () {
+        hasSnapshot = true;
+        snapStatePill.textContent = '📸 SNAPSHOT SAVED';
+        snapStatePill.className = 'sem-blue font-mono text-xs font-extrabold px-3 py-1 rounded-lg';
+        snapTerm.innerHTML += '\n\n<span style="color:#38bdf8;">$ virsh snapshot-create-as vm3 pre-upgrade-snap</span>\n<span style="color:#4ade80;">[OK] Snapshot saved! Exact disk & RAM state frozen.</span>';
+        snapTerm.scrollTop = snapTerm.scrollHeight;
+      });
+
+      document.getElementById('snapBreak').addEventListener('click', function () {
+        snapStatePill.textContent = '💥 VM 3: CRASHED';
+        snapStatePill.className = 'sem-rose font-mono text-xs font-extrabold px-3 py-1 rounded-lg';
+        snapTerm.innerHTML += '\n\n<span style="color:#fbbf24;">$ sudo apt upgrade &amp;&amp; rm -rf /etc/nginx/*</span>\n<span style="color:#f87171;">[CRITICAL ERROR] Nginx configs wiped! VM 3 is DOWN!</span>';
+        snapTerm.scrollTop = snapTerm.scrollHeight;
+      });
+
+      document.getElementById('snapRestore').addEventListener('click', function () {
+        if (!hasSnapshot) {
+          snapTerm.innerHTML += '\n\n<span style="color:#f87171;">[FAILED] No snapshot found! Take a snapshot first next time!</span>';
+        } else {
+          snapStatePill.textContent = '✅ RESTORED IN 2.1s';
+          snapStatePill.className = 'sem-emerald font-mono text-xs font-extrabold px-3 py-1 rounded-lg';
+          snapTerm.innerHTML += '\n\n<span style="color:#38bdf8;">$ virsh snapshot-revert vm3 pre-upgrade-snap</span>\n<span style="color:#4ade80;">[RESTORED in 2.1s] VM 3 is back to 100% healthy state!</span>';
+        }
+        snapTerm.scrollTop = snapTerm.scrollHeight;
+      });
+
+      document.getElementById('snapReset').addEventListener('click', initSnap);
+
+      // Interactive Lab Checklist (toggles ⬜ <-> ✅)
+      var labSteps = document.querySelectorAll('#labChecklist .lab-step');
+      function updateLabProgress() {
+        var doneCount = document.querySelectorAll('#labChecklist .lab-step[data-done="true"]').length;
+        var pill = document.getElementById('labProgressPill');
+        pill.textContent = doneCount + ' / ' + labSteps.length + ' Done';
+        pill.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-lg ' +
+          (doneCount === labSteps.length ? 'sem-emerald' : 'sem-blue');
+      }
+      labSteps.forEach(function (step) {
+        step.addEventListener('click', function () {
+          var isDone = step.getAttribute('data-done') === 'true';
+          step.setAttribute('data-done', String(!isDone));
+          step.querySelector('.lab-box').textContent = !isDone ? '✅' : '⬜';
+          step.className = 'lab-step tap-btn w-full text-left p-3.5 flex items-start gap-3 text-sm font-semibold transition rounded-xl ' +
+            (!isDone ? 'sem-emerald line-through opacity-90' : 'ed-subtle ink-main');
+          updateLabProgress();
+        });
+      });
+
+      // Wrap-Up Quiz (fixed &amp; entity bug in plain text!)
+      var quizData = [
+        {
+          q: '1. Install VirtualBox on Windows 11 to run Ubuntu. What is the Host, Guest, and Type?',
+          opts: ['Host: Windows 11 · Guest: Ubuntu · Type 2', 'Host: Ubuntu · Guest: Windows 11 · Type 1', 'Host: VirtualBox · Guest: Windows 11 · Type 1'],
+          ans: 0,
+          fb: 'Windows 11 is the Host, Ubuntu is the Guest VM, and VirtualBox is a Type 2 (Hosted) Hypervisor.'
+        },
+        {
+          q: '2. Why do AWS EC2 and Azure use Type 1 instead of Type 2?',
+          opts: ['Type 1 runs inside Windows', 'Type 1 runs directly on hardware — faster & more secure', 'Type 1 is only for laptops'],
+          ans: 1,
+          fb: 'Bare-metal direct hardware access removes the Host OS layer for top speed and security.'
+        },
+        {
+          q: '3. Which of these is a Type 1 (Bare-Metal) Hypervisor?',
+          opts: ['Oracle VirtualBox', 'VMware Workstation', 'Linux KVM / VMware ESXi'],
+          ans: 2,
+          fb: 'ESXi, Hyper-V, Xen, and Linux KVM are Type 1; VirtualBox and Workstation are Type 2.'
+        },
+        {
+          q: '4. Why take a Snapshot before upgrading a Linux server?',
+          opts: ['It doubles hard disk size', 'Saves exact VM state so you can roll back in seconds', 'Converts a VM into hardware'],
+          ans: 1,
+          fb: 'Snapshots give instant recovery if an upgrade fails or breaks configs.'
+        },
+        {
+          q: '5. Key difference between a VM and a Container (Docker)?',
+          opts: ['Containers carry a full Guest OS', 'VMs carry a full Guest OS; Containers share the host Linux kernel', 'No difference at all'],
+          ans: 1,
+          fb: 'Sharing the host Linux kernel makes containers lighter and boot in seconds!'
+        }
+      ];
+
+      var solved = new Set();
+      function renderQuiz() {
+        var qc = document.getElementById('quizContainer');
+        qc.innerHTML = '';
+        solved.clear();
+        document.getElementById('quizScore').textContent = 'Score: 0 / ' + quizData.length;
+
+        quizData.forEach(function (item, qi) {
+          var card = document.createElement('div');
+          card.className = 'ed-subtle p-4 flex flex-col justify-between gap-3';
+          card.innerHTML =
+            '<div class="text-sm font-extrabold ink-main leading-snug">' + item.q + '</div>' +
+            '<div class="flex flex-col gap-2">' +
+              item.opts.map(function (o, oi) {
+                return '<button type="button" data-q="' + qi + '" data-o="' + oi + '" class="q-opt tap-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold ed-card ink-main hover:opacity-85 transition">' + o + '</button>';
+              }).join('') +
+            '</div>' +
+            '<div id="qfb-' + qi + '" class="hidden text-xs sm:text-sm p-3 rounded-xl font-semibold leading-snug"></div>';
+          qc.appendChild(card);
+        });
+
+        qc.querySelectorAll('.q-opt').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var qi = Number(btn.dataset.q);
+            var oi = Number(btn.dataset.o);
+            var item = quizData[qi];
+            var fb = document.getElementById('qfb-' + qi);
+            fb.classList.remove('hidden');
+
+            if (oi === item.ans) {
+              solved.add(qi);
+              btn.className = 'q-opt tap-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-extrabold sem-emerald transition';
+              fb.className = 'text-xs sm:text-sm p-3 rounded-xl font-semibold leading-snug sem-emerald anim-pop';
+              fb.textContent = '✅ Spot on! ' + item.fb;
+            } else {
+              btn.className = 'q-opt tap-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-extrabold sem-rose transition';
+              fb.className = 'text-xs sm:text-sm p-3 rounded-xl font-semibold leading-snug sem-rose anim-pop';
+              fb.textContent = 'Not quite — ' + item.fb;
+            }
+            document.getElementById('quizScore').textContent = 'Score: ' + solved.size + ' / ' + quizData.length;
+          });
+        });
+      }
+
+      document.getElementById('quizResetBtn').addEventListener('click', renderQuiz);
+
+      // Init
+      renderSim();
+      initSnap();
+      renderQuiz();
+    })();
+  </script>
+</body>
+</html>
