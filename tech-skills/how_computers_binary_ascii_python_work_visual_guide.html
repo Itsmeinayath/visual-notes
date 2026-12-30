@@ -3,24 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>How Computers Really Work — A Zero-Jargon Visual Guide for Beginners</title>
-  <meta name="description" content="A friendly, colorful visual guide for absolute beginners who have never learned coding yet: why binary exists, what ASCII is, why coding languages exist, Compiler vs. Interpreter, and how Python works." />
+  <title>First Day With Computers — Simple Visual Guide</title>
+  <meta name="description" content="A warm, joyful, zero-jargon visual guide for students seeing computers and coding for the very first time: ON/OFF binary, ASCII secret code, coding languages, Compiler vs. Interpreter, and how Python works." />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    /* =========================================================================
-       WARM PAPER (DEFAULT) & CHARCOAL DARK EDITORIAL TOKENS
-       ByteByteGo clarity + joyful classroom colors, zero neon slop.
-       ========================================================================= */
     :root,
     [data-theme="light"] {
-      --bg-page: #F5F4F0;
+      --bg-page: #F6F5F0;
       --bg-card: #FFFFFF;
-      --bg-subtle: #F9F8F5;
+      --bg-subtle: #FAF9F5;
       --bg-canvas: #FFFFFF;
-      --bg-code: #18181B;
       --dot-color: #D6D3CD;
       --border-main: #CBD5E1;
       --border-soft: #E2E8F0;
@@ -29,9 +24,7 @@
       --text-primary: #0F172A;
       --text-secondary: #334155;
       --text-muted: #64748B;
-      --text-code: #F4F4F5;
 
-      /* Semantic Layer Tints (Light) */
       --blue-fill: #EFF6FF;
       --blue-stroke: #2563EB;
       --blue-text: #1D4ED8;
@@ -56,10 +49,9 @@
     [data-theme="dark"] {
       --bg-page: #111113;
       --bg-card: #18181B;
-      --bg-subtle: #1F1F23;
-      --bg-canvas: #141417;
-      --bg-code: #0B0B0D;
-      --dot-color: #27272A;
+      --bg-subtle: #202024;
+      --bg-canvas: #151518;
+      --dot-color: #2C2C32;
       --border-main: #2E2E35;
       --border-soft: #26262C;
       --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
@@ -67,9 +59,7 @@
       --text-primary: #F4F4F5;
       --text-secondary: #D4D4D8;
       --text-muted: #A1A1AA;
-      --text-code: #F4F4F5;
 
-      /* Semantic Layer Tints (Dark) */
       --blue-fill: rgba(37, 99, 235, 0.16);
       --blue-stroke: #3B82F6;
       --blue-text: #93C5FD;
@@ -103,7 +93,8 @@
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: var(--bg-page);
       color: var(--text-secondary);
-      font-size: 14px;
+      font-size: 15px;
+      line-height: 1.55;
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
@@ -114,21 +105,14 @@
     .ed-card {
       background-color: var(--bg-card);
       border: 1.5px solid var(--border-main);
-      border-radius: 16px;
+      border-radius: 18px;
       box-shadow: var(--shadow-card);
     }
 
     .ed-subtle {
       background-color: var(--bg-subtle);
       border: 1.5px solid var(--border-soft);
-      border-radius: 12px;
-    }
-
-    .ed-code {
-      background-color: var(--bg-code);
-      border: 1.5px solid var(--border-main);
-      color: var(--text-code);
-      border-radius: 12px;
+      border-radius: 14px;
     }
 
     .dot-canvas {
@@ -136,7 +120,7 @@
       background-image: radial-gradient(var(--dot-color) 1.15px, transparent 1.15px);
       background-size: 18px 18px;
       border: 1.5px solid var(--border-main);
-      border-radius: 14px;
+      border-radius: 16px;
     }
 
     .ink-main { color: var(--text-primary); }
@@ -149,77 +133,34 @@
     .sem-violet { background-color: var(--violet-fill); border: 1.5px solid var(--violet-stroke); color: var(--violet-text); }
     .sem-rose { background-color: var(--rose-fill); border: 1.5px solid var(--rose-stroke); color: var(--rose-text); }
 
-    .tap-btn { min-height: 42px; }
+    .tap-btn { min-height: 44px; }
 
-    /* Tactile Animations */
+    /* Friendly animations */
     @keyframes popIn {
-      0% { transform: translateY(-4px) scale(0.96); opacity: 0; }
-      100% { transform: translateY(0) scale(1); opacity: 1; }
+      0% { transform: scale(0.95) translateY(-4px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
     }
     .anim-pop { animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
     @keyframes shakeSoft {
       0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-5px); }
-      40% { transform: translateX(5px); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
       60% { transform: translateX(-4px); }
       80% { transform: translateX(4px); }
     }
-    .anim-shake { animation: shakeSoft 0.38s ease-in-out; }
+    .anim-shake { animation: shakeSoft 0.4s ease-in-out; }
 
-    @keyframes blinkBit {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.12); }
-    }
-    .anim-flip { animation: blinkBit 0.35s ease; }
-
-    /* Touch-friendly range slider */
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      background: transparent;
-      cursor: pointer;
-      height: 38px;
-    }
-    input[type="range"]::-webkit-slider-runnable-track {
-      height: 8px;
-      border-radius: 9999px;
-      background: var(--border-main);
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      height: 24px;
-      width: 24px;
-      border-radius: 9999px;
-      background: var(--blue-stroke);
-      border: 2.5px solid var(--bg-card);
-      margin-top: -8px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
-    }
-    input[type="range"]::-moz-range-track {
-      height: 8px;
-      border-radius: 9999px;
-      background: var(--border-main);
-    }
-    input[type="range"]::-moz-range-thumb {
-      height: 24px;
-      width: 24px;
-      border-radius: 9999px;
-      background: var(--blue-stroke);
-      border: 2.5px solid var(--bg-card);
-    }
-
-    details.cheat-box summary {
+    details.peek-box summary {
       cursor: pointer;
       list-style: none;
     }
-    details.cheat-box summary::-webkit-details-marker { display: none; }
-    details.cheat-box[open] .cheat-chev { transform: rotate(90deg); }
-    .cheat-chev { display: inline-block; transition: transform 0.2s ease; }
+    details.peek-box summary::-webkit-details-marker { display: none; }
+    details.peek-box[open] .peek-chev { transform: rotate(90deg); }
+    .peek-chev { display: inline-block; transition: transform 0.2s ease; }
 
     @media (prefers-reduced-motion: reduce) {
-      .anim-pop, .anim-shake, .anim-flip { animation: none !important; }
+      .anim-pop, .anim-shake { animation: none !important; }
     }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -227,1420 +168,1026 @@
     ::-webkit-scrollbar-thumb { background: var(--border-main); border-radius: 9999px; }
   </style>
 </head>
-<body class="antialiased selection:bg-blue-200 selection:text-slate-900">
+<body class="antialiased selection:bg-amber-200 selection:text-slate-900">
 
-  <!-- ==================== STICKY TOP HEADER ==================== -->
+  <!-- ==================== SIMPLE STICKY TOP BAR ==================== -->
   <header class="sticky top-0 z-40 border-b" style="background-color: var(--bg-card); border-color: var(--border-main);">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
-        <span class="sem-emerald font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg shrink-0">START HERE</span>
-        <span class="ink-main font-extrabold text-sm sm:text-base truncate">How Computers Really Work</span>
+        <span class="sem-emerald font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg shrink-0">DAY 1</span>
+        <span class="ink-main font-extrabold text-sm sm:text-base truncate">First Day With Computers</span>
       </div>
-
-      <!-- Desktop Jump Links -->
-      <nav aria-label="Chapter Navigation" class="hidden lg:flex items-center gap-1">
-        <a href="#ch-1" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">1. Binary</a>
-        <a href="#ch-2" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">2. ASCII</a>
-        <a href="#ch-3" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">3. Languages</a>
-        <a href="#ch-4" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">4. Compiler vs Interp.</a>
-        <a href="#ch-5" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">5. Python</a>
-        <a href="#ch-6" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">6. Quiz</a>
-      </nav>
-
-      <!-- Theme Toggle -->
-      <button id="themeToggleBtn" type="button" aria-label="Toggle Dark and Light Mode" class="tap-btn inline-flex items-center justify-center gap-2 min-w-[42px] px-3 py-2 rounded-xl text-xs font-bold border transition shrink-0" style="background-color: var(--bg-subtle); border-color: var(--border-main); color: var(--text-primary);">
+      <button id="themeToggleBtn" type="button" aria-label="Switch Light and Dark Mode" class="tap-btn inline-flex items-center justify-center gap-2 min-w-[44px] px-3 py-2 rounded-xl text-xs font-bold border transition shrink-0" style="background-color: var(--bg-subtle); border-color: var(--border-main); color: var(--text-primary);">
         <span id="themeIcon" aria-hidden="true">🌙</span>
-        <span id="themeLabel" class="hidden sm:inline">Dark Mode</span>
+        <span id="themeLabel" class="hidden sm:inline">Dark</span>
       </button>
     </div>
 
-    <!-- Mobile Jump Strip -->
-    <nav aria-label="Mobile Navigation" class="flex lg:hidden items-center gap-2 px-4 py-2 overflow-x-auto border-t" style="border-color: var(--border-soft);">
-      <a href="#ch-1" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold sem-blue">1. Binary</a>
-      <a href="#ch-2" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold sem-amber">2. ASCII</a>
-      <a href="#ch-3" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold sem-emerald">3. Languages</a>
-      <a href="#ch-4" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold sem-violet">4. Compiler vs Interp.</a>
-      <a href="#ch-5" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold sem-emerald">5. Python</a>
-      <a href="#ch-6" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold sem-rose">6. Quiz</a>
+    <!-- Easy Tap-to-Jump Strip -->
+    <nav aria-label="Ideas Navigation" class="flex items-center gap-2 px-4 py-2 overflow-x-auto border-t max-w-4xl mx-auto" style="border-color: var(--border-soft);">
+      <a href="#idea-1" class="whitespace-nowrap min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-extrabold sem-blue">1. Lights (0 &amp; 1)</a>
+      <a href="#idea-2" class="whitespace-nowrap min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-extrabold sem-amber">2. Secret Letters</a>
+      <a href="#idea-3" class="whitespace-nowrap min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-extrabold sem-emerald">3. Why Languages?</a>
+      <a href="#idea-4" class="whitespace-nowrap min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-extrabold sem-violet">4. Two Translators</a>
+      <a href="#idea-5" class="whitespace-nowrap min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-extrabold sem-emerald">5. Python Story</a>
+      <a href="#idea-6" class="whitespace-nowrap min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-extrabold sem-rose">6. Fun Check</a>
     </nav>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-8 min-w-0">
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8 min-w-0">
 
-    <!-- Back Navigation Link -->
-    <div class="flex items-center justify-between gap-2 -mb-3">
+    <!-- Back Link -->
+    <div class="flex items-center justify-between gap-2 -mb-4">
       <a href="../index.html" class="tap-btn inline-flex items-center gap-1.5 px-3 py-1.5 -ml-2 rounded-xl text-sm font-semibold ink-sub hover:ink-main transition">
         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m15 18-6-6 6-6"></path>
         </svg>
         All Visualizers
       </a>
-      <span class="font-mono text-xs ink-muted shrink-0">First-Year Foundations</span>
+      <span class="text-xs font-bold ink-muted">Take it slow · Tap &amp; play!</span>
     </div>
 
-    <!-- ==================== HERO ==================== -->
+    <!-- ==================== WELCOME HERO ==================== -->
     <section class="ed-card p-5 sm:p-7 space-y-5">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div class="space-y-2.5 max-w-2xl">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="sem-blue font-mono text-xs font-extrabold px-2.5 py-1 rounded-md">DAY 1 · NEVER CODED BEFORE? PERFECT!</span>
-            <span class="ed-subtle font-mono text-xs font-bold px-2.5 py-1 rounded-md ink-sub">ZERO-JARGON VISUAL GUIDE</span>
-          </div>
-          <h1 class="text-2xl sm:text-4xl font-extrabold ink-main tracking-tight leading-tight">
-            Wait… How Does a Phone or Laptop Actually Work?
-          </h1>
-          <p class="text-sm sm:text-base ink-sub leading-relaxed">
-            You don't need to know <strong>any coding at all</strong> to read this! Inside every phone and laptop there are <strong>no tiny humans</strong> and <strong>no English words</strong> — just billions of microscopic light switches. Play with every experiment below and you'll finally see the whole magic trick!
-          </p>
-        </div>
-
-        <!-- Semantic Color Legend -->
-        <div class="ed-subtle p-4 shrink-0 w-full lg:w-auto">
-          <div class="font-mono text-[11px] font-extrabold uppercase tracking-wider ink-muted mb-2.5">Color Guide (What Each Color Means)</div>
-          <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs font-bold ink-main">
-            <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-sm sem-blue shrink-0"></span><span>Electricity &amp; Binary</span></div>
-            <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-sm sem-amber shrink-0"></span><span>ASCII &amp; Letters</span></div>
-            <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-sm sem-emerald shrink-0"></span><span>Coding &amp; Python</span></div>
-            <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-sm sem-violet shrink-0"></span><span>Translators</span></div>
-            <div class="flex items-center gap-2 col-span-2"><span class="w-3.5 h-3.5 rounded-sm sem-rose shrink-0"></span><span>Noise, Bugs &amp; Traps</span></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tiny 4-Word Cheat Box for Total Beginners -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">
-        <div class="ed-subtle p-3">
-          <div class="text-xs font-extrabold" style="color: var(--blue-text);">🧠 CPU = The Brain</div>
-          <div class="text-xs ink-sub mt-0.5">The chip that thinks &amp; calculates.</div>
-        </div>
-        <div class="ed-subtle p-3">
-          <div class="text-xs font-extrabold" style="color: var(--amber-text);">📝 Code = A Recipe</div>
-          <div class="text-xs ink-sub mt-0.5">Step-by-step instructions we give it.</div>
-        </div>
-        <div class="ed-subtle p-3">
-          <div class="text-xs font-extrabold" style="color: var(--rose-text);">🐞 Bug = A Mistake</div>
-          <div class="text-xs ink-sub mt-0.5">A silly typo or impossible step.</div>
-        </div>
-        <div class="ed-subtle p-3">
-          <div class="text-xs font-extrabold" style="color: var(--emerald-text);">💡 Bit = 1 Switch</div>
-          <div class="text-xs ink-sub mt-0.5">Just OFF (0) or ON (1).</div>
-        </div>
-      </div>
-
-      <!-- Visual Story Roadmap -->
-      <div class="pt-4 border-t grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" style="border-color: var(--border-soft);">
-        <a href="#ch-1" class="tap-btn rounded-xl p-2.5 sem-blue flex flex-col justify-center text-center transition hover:opacity-90">
-          <span class="font-mono text-[11px] font-extrabold opacity-80">STEP 1</span>
-          <span class="text-xs font-extrabold">Why Binary?</span>
-        </a>
-        <a href="#ch-2" class="tap-btn rounded-xl p-2.5 sem-amber flex flex-col justify-center text-center transition hover:opacity-90">
-          <span class="font-mono text-[11px] font-extrabold opacity-80">STEP 2</span>
-          <span class="text-xs font-extrabold">ASCII Magic</span>
-        </a>
-        <a href="#ch-3" class="tap-btn rounded-xl p-2.5 sem-emerald flex flex-col justify-center text-center transition hover:opacity-90">
-          <span class="font-mono text-[11px] font-extrabold opacity-80">STEP 3</span>
-          <span class="text-xs font-extrabold">Why Languages?</span>
-        </a>
-        <a href="#ch-4" class="tap-btn rounded-xl p-2.5 sem-violet flex flex-col justify-center text-center transition hover:opacity-90">
-          <span class="font-mono text-[11px] font-extrabold opacity-80">STEP 4</span>
-          <span class="text-xs font-extrabold">Compiler vs Interp.</span>
-        </a>
-        <a href="#ch-5" class="tap-btn rounded-xl p-2.5 sem-emerald flex flex-col justify-center text-center transition hover:opacity-90">
-          <span class="font-mono text-[11px] font-extrabold opacity-80">STEP 5</span>
-          <span class="text-xs font-extrabold">How Python Runs</span>
-        </a>
-        <a href="#ch-6" class="tap-btn rounded-xl p-2.5 sem-rose flex flex-col justify-center text-center transition hover:opacity-90">
-          <span class="font-mono text-[11px] font-extrabold opacity-80">STEP 6</span>
-          <span class="text-xs font-extrabold">Brain Check!</span>
-        </a>
-      </div>
-    </section>
-
-    <!-- ==================== CHAPTER 1: WHY BINARY (0 & 1) EXISTS ==================== -->
-    <section id="ch-1" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
-      <div class="space-y-1">
-        <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--blue-text);">Chapter 01 · The Real Question</span>
-        <h2 class="text-xl sm:text-2xl font-extrabold ink-main">Why Do Computers Only Use 0 &amp; 1 (and NOT 0 to 9)?</h2>
-        <p class="text-sm sm:text-base ink-sub leading-relaxed">
-          Humans have 10 fingers, so we love counting <code class="font-mono font-bold ink-main">0,1,2…9</code>. Inside a computer wire, there are <strong>no fingers — only electricity</strong>! Drag the <strong>Heat / Noise</strong> slider below in both modes and watch what goes wrong with 10 voltage levels.
+      <div class="space-y-2.5">
+        <span class="inline-block sem-amber font-mono text-xs font-extrabold px-3 py-1 rounded-lg">
+          NEVER USED A COMPUTER FOR CODING? YOU BELONG HERE!
+        </span>
+        <h1 class="text-2xl sm:text-4xl font-extrabold ink-main tracking-tight leading-tight">
+          No magic. No fear.<br />Just simple light switches!
+        </h1>
+        <p class="text-base ink-sub max-w-2xl leading-relaxed">
+          Even the engineers who made WhatsApp, YouTube, and Instagram started on <strong>Day 1 knowing nothing</strong>. There are no scary words here — just tap the colorful buttons and watch one tiny idea click at a time.
         </p>
       </div>
 
-      <!-- Controls -->
-      <div class="ed-subtle p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start lg:items-center">
-        <!-- Encoding Switcher -->
-        <div class="lg:col-span-5 space-y-1.5">
-          <div class="font-mono text-xs font-bold uppercase ink-muted">1. Pick Voltage Design</div>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="b1ModeBinary" type="button" class="tap-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold sem-emerald transition">
-              Binary (0 &amp; 1)
-            </button>
-            <button id="b1ModeDecimal" type="button" class="tap-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold ed-card ink-sub transition">
-              Decimal (0 to 9)
-            </button>
-          </div>
-        </div>
-
-        <!-- Noise Slider -->
-        <div class="lg:col-span-4 space-y-1">
-          <div class="flex items-center justify-between">
-            <label for="b1Noise" class="font-mono text-xs font-bold uppercase ink-muted">2. Wire Heat / Noise</label>
-            <span id="b1NoiseLabel" class="font-mono text-sm font-extrabold px-2 py-0.5 rounded sem-amber">30%</span>
-          </div>
-          <input id="b1Noise" type="range" min="0" max="100" value="30" class="w-full" />
-          <div class="flex justify-between text-xs font-mono ink-muted">
-            <span>Cool (0%)</span>
-            <span>Warm (50%)</span>
-            <span>Hot! (100%)</span>
-          </div>
-        </div>
-
-        <!-- Signal Value Selector -->
-        <div class="lg:col-span-3 space-y-1.5">
-          <div class="font-mono text-xs font-bold uppercase ink-muted">3. Send Value</div>
-          <div id="b1SignalBtns" class="grid grid-cols-2 gap-2"></div>
-        </div>
-      </div>
-
-      <!-- Live Simulator Canvas (Stacks vertically on mobile, side-by-side on md+) -->
-      <div class="dot-canvas p-4 sm:p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <span id="b1ModeCaption" class="font-mono text-xs sm:text-sm font-bold ink-main">
-            2 huge safe zones: Low (0V–2V) = 0, High (3V–5V) = 1
-          </span>
-          <span id="b1StatusPill" class="font-mono text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-lg sem-emerald w-fit shrink-0">
-            SAFE! Sent 1 → Read 1
-          </span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
-          <!-- Light Switch / Transistor Card -->
-          <div id="b1SwitchCard" class="md:col-span-4 rounded-xl p-4 sem-emerald flex flex-col items-center justify-center text-center gap-2 transition">
-            <div id="b1BulbCircle" class="w-20 h-20 rounded-full ed-card flex items-center justify-center border-2 transition" style="border-color: var(--emerald-stroke);">
-              <span id="b1BigDigit" class="font-mono text-4xl font-extrabold" style="color: var(--emerald-text);">1</span>
+      <!-- 3-Picture "What IS Inside a Phone/Laptop?" -->
+      <div class="space-y-2 pt-2">
+        <div class="text-xs font-extrabold uppercase tracking-wider ink-muted">What is actually inside a phone or laptop? (Just 3 things!)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="rounded-2xl p-4 sem-amber flex items-center sm:flex-col sm:text-center gap-3">
+            <span class="text-4xl leading-none shrink-0" aria-hidden="true">⚡</span>
+            <div>
+              <div class="text-base font-extrabold">1. Electricity</div>
+              <div class="text-sm font-medium opacity-90">Power from your charger or battery.</div>
             </div>
-            <div id="b1SwitchState" class="font-mono text-sm font-extrabold">SWITCH ON (Electricity!)</div>
-            <div id="b1VoltReadout" class="font-mono text-xs font-bold px-2.5 py-1 rounded-md ed-card ink-main">Live: 4.50V</div>
-            <p id="b1AnalogyText" class="text-xs font-semibold leading-snug pt-1">
-              Like a bedroom light switch: clearly ON or clearly OFF!
-            </p>
           </div>
-
-          <!-- Fluid Live Waveform Oscilloscope SVG -->
-          <div class="md:col-span-8 ed-card p-3 flex flex-col justify-center">
-            <svg id="b1WaveSvg" viewBox="0 0 560 210" class="w-full h-auto select-none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Live voltage waveform showing binary versus decimal noise tolerance">
-              <text x="4" y="22" fill="#64748B" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">5.0V</text>
-              <text x="4" y="104" fill="#64748B" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">2.5V</text>
-              <text x="4" y="186" fill="#64748B" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">0.0V</text>
-              <g id="b1Bands"></g>
-              <line id="b1TargetLine" x1="46" y1="30" x2="548" y2="30" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.7" />
-              <path id="b1WavePath" d="" fill="none" stroke="#059669" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-              <circle id="b1TipDot" cx="548" cy="30" r="6" fill="#059669" stroke="#FFFFFF" stroke-width="2" />
-              <text x="46" y="204" fill="#64748B" font-size="11" font-weight="600" font-family="JetBrains Mono, monospace">TIME INSIDE CPU WIRE →</text>
-            </svg>
+          <div class="rounded-2xl p-4 sem-blue flex items-center sm:flex-col sm:text-center gap-3">
+            <span class="text-4xl leading-none shrink-0" aria-hidden="true">💡</span>
+            <div>
+              <div class="text-base font-extrabold">2. Tiny Switches</div>
+              <div class="text-sm font-medium opacity-90">Billions of super-tiny ON / OFF buttons!</div>
+            </div>
           </div>
-        </div>
-      </div>
-
-      <!-- Fun Mind-Blown Strip -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div class="rounded-xl p-4 sem-blue space-y-1">
-          <div class="font-mono text-xs font-extrabold uppercase">Tiny Light Switches</div>
-          <p class="text-sm font-medium leading-relaxed">Inside your phone sits a tiny chip holding <strong>billions of microscopic light switches</strong> — way smaller than a single grain of dust!</p>
-        </div>
-        <div class="rounded-xl p-4 sem-emerald space-y-1">
-          <div class="font-mono text-xs font-extrabold uppercase">Insane Speed</div>
-          <p class="text-sm font-medium leading-relaxed">They flip ON (<code class="font-mono font-bold">1</code>) and OFF (<code class="font-mono font-bold">0</code>) <strong>billions of times in 1 second</strong> — like flipping your room switch for 100 years in a blink!</p>
-        </div>
-        <div class="rounded-xl p-4 sem-amber space-y-1">
-          <div class="font-mono text-xs font-extrabold uppercase">The Simple Truth</div>
-          <p class="text-sm font-medium leading-relaxed">Computers use <code class="font-mono font-bold">0</code> &amp; <code class="font-bold">1</code> because <strong>electricity gets shaky</strong>. Just "LOW" and "HIGH" never get mixed up!</p>
+          <div class="rounded-2xl p-4 sem-emerald flex items-center sm:flex-col sm:text-center gap-3">
+            <span class="text-4xl leading-none shrink-0" aria-hidden="true">📱</span>
+            <div>
+              <div class="text-base font-extrabold">3. A Screen</div>
+              <div class="text-sm font-medium opacity-90">Lights up words, photos &amp; videos for you!</div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== CHAPTER 2: ASCII & UNICODE MAGIC ==================== -->
-    <section id="ch-2" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
-      <div class="space-y-1">
-        <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--amber-text);">Chapter 02 · Numbers Wearing Letter Costumes</span>
-        <h2 class="text-xl sm:text-2xl font-extrabold ink-main">What Is ASCII? (How 0s &amp; 1s Become Your Name!)</h2>
-        <p class="text-sm sm:text-base ink-sub leading-relaxed">
-          Computers can't actually "see" the letter <strong>A</strong>. So humans made a <strong>secret code book called ASCII</strong>! It's like writing <em>"1 = A, 2 = B"</em> in a notebook — except computers chose <code class="font-mono font-bold ink-main">'A' = 65</code>, <code class="font-mono font-bold ink-main">'B' = 66</code>, and saved every number using <strong>8 light switches</strong> (we call a group of 8 switches <strong>1 Byte</strong>!).
+    <!-- ==================== IDEA 1: WHY ONLY 0 & 1? (NOISY ROOM GAME) ==================== -->
+    <section id="idea-1" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-32">
+      <div class="space-y-1.5">
+        <span class="sem-blue inline-block font-mono text-xs font-extrabold px-2.5 py-1 rounded-md">IDEA 1 OF 6</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main">Why only 0 and 1? (Why not 0 to 9?)</h2>
+        <p class="text-base ink-sub">
+          Imagine sending a secret signal to your friend across a <strong>loud, noisy field</strong>!
+          Tap <strong>"Loud Tractor Noise!"</strong> below and compare two ideas:
         </p>
       </div>
 
-      <!-- Type Your Name Live Decoder -->
+      <!-- Simple 2-Choice Mode + 3 Big Noise Buttons -->
       <div class="ed-subtle p-4 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
-          <div class="space-y-1.5 w-full md:max-w-sm">
-            <label for="a2NameInput" class="font-mono text-xs font-bold uppercase ink-muted">Type Your Name or Any Word (Try an Emoji Too!)</label>
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold uppercase ink-muted">Step A: Pick how to send your message</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button id="i1ModeBinary" type="button" class="tap-btn p-3 rounded-xl text-sm font-extrabold sem-emerald text-left transition">
+              💡 Smart Way: Just 2 Choices (OFF = 0, ON = 1)
+            </button>
+            <button id="i1ModeDecimal" type="button" class="tap-btn p-3 rounded-xl text-sm font-extrabold ed-card ink-sub text-left transition">
+              🎛️ Confusing Way: 10 Dimmer Levels (0 to 9)
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold uppercase ink-muted">Step B: Add disturbance!</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button type="button" data-noise="0" class="i1-noise-btn tap-btn px-3 py-2 rounded-xl text-sm font-extrabold ed-card ink-main transition">
+              😌 Quiet Room
+            </button>
+            <button type="button" data-noise="1" class="i1-noise-btn tap-btn px-3 py-2 rounded-xl text-sm font-extrabold sem-amber transition">
+              💬 Busy Bus Stop
+            </button>
+            <button type="button" data-noise="2" class="i1-noise-btn tap-btn px-3 py-2 rounded-xl text-sm font-extrabold ed-card ink-main transition">
+              🚜 Loud Tractor Noise!
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold uppercase ink-muted">Step C: What are YOU trying to send?</div>
+          <div id="i1SendBtns" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Visual Result: BIG Friend's Screen (No scary math graph!) -->
+      <div class="dot-canvas p-5 text-center space-y-4">
+        <div id="i1BigStage" class="rounded-2xl p-6 sem-emerald flex flex-col items-center gap-2 transition">
+          <div id="i1Emoji" class="text-6xl leading-none" aria-hidden="true">💡</div>
+          <div id="i1ResultTitle" class="text-xl sm:text-2xl font-extrabold">Sent: ON (1) → Friend sees: ON (1)</div>
+          <div id="i1ResultSub" class="text-sm sm:text-base font-semibold max-w-md">
+            Crystal clear! Even with noise, a bright bulb NEVER looks like a dark room.
+          </div>
+        </div>
+
+        <!-- Visual strip showing 2 wide boxes vs 10 tiny boxes -->
+        <div id="i1VisualStrip" class="space-y-1.5"></div>
+      </div>
+
+      <div class="rounded-xl p-4 sem-blue text-sm sm:text-base font-semibold">
+        <strong>That's why Binary exists!</strong> Inside wires, electricity shakes when the phone gets warm. Just <strong>2 big choices</strong> — <code class="font-mono font-bold">0</code> (OFF) and <code class="font-mono font-bold">1</code> (ON) — never get confused!
+      </div>
+    </section>
+
+    <!-- ==================== IDEA 2: HOW SWITCHES BECOME YOUR NAME (ASCII) ==================== -->
+    <section id="idea-2" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-32">
+      <div class="space-y-1.5">
+        <span class="sem-amber inline-block font-mono text-xs font-extrabold px-2.5 py-1 rounded-md">IDEA 2 OF 6</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main">If computers only know 0 &amp; 1, how do they know your name?</h2>
+        <p class="text-base ink-sub">
+          Easy! Remember making a <strong>secret code</strong> with friends in school? Humans made one giant code book for ALL computers in the world called <strong>ASCII</strong>: every letter gets a number!
+        </p>
+      </div>
+
+      <!-- STEP A: Play With Just 4 Bulbs First! (Super Easy Binary Math) -->
+      <div class="dot-canvas p-4 sm:p-5 space-y-4">
+        <div class="space-y-1">
+          <div class="text-sm font-extrabold" style="color: var(--emerald-text);">Try this first! Just 4 Light Bulbs make numbers 0 to 15!</div>
+          <p class="text-sm ink-sub">Each bulb is worth <strong>double</strong> the bulb on its right (<code class="font-mono font-bold ink-main">8, 4, 2, 1</code>). Tap the bulbs to turn them ON!</p>
+        </div>
+
+        <div id="i2FourBulbs" class="grid grid-cols-4 gap-2 sm:gap-3"></div>
+
+        <div class="ed-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-center sm:text-left">
+          <div>
+            <div class="text-xs font-extrabold uppercase ink-muted">Bulbs turned ON added together:</div>
+            <div id="i2FourMath" class="font-mono text-base sm:text-lg font-extrabold ink-main">4 + 1 = 5</div>
+          </div>
+          <div class="flex items-center justify-center gap-3">
+            <div class="px-3.5 py-2 rounded-xl sem-blue font-mono text-sm font-extrabold" id="i2FourBits">0101</div>
+            <div class="px-4 py-2 rounded-xl sem-amber font-mono text-xl font-extrabold" id="i2FourNum">= 5</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP B: Type Your Name! (ASCII Code Book) -->
+      <div class="ed-subtle p-4 sm:p-5 space-y-4">
+        <div class="space-y-2">
+          <label for="i2NameInput" class="block text-sm font-extrabold ink-main">Now type your own name! (See its secret computer number!)</label>
+          <div class="flex flex-col sm:flex-row gap-2">
             <input
-              id="a2NameInput"
+              id="i2NameInput"
               type="text"
-              maxlength="12"
-              value="Hi!"
-              class="w-full min-h-[44px] px-3.5 py-2 rounded-xl ed-card ink-main font-bold text-base sm:text-sm focus:outline-none"
+              maxlength="10"
+              value="Asha"
+              class="flex-1 min-h-[46px] px-4 py-2 rounded-xl ed-card ink-main font-extrabold text-base focus:outline-none"
               style="border-color: var(--amber-stroke);"
             />
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" data-word="Hi!" class="a2-preset tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold ed-card ink-main hover:opacity-85 transition">"Hi!"</button>
-            <button type="button" data-word="CODE" class="a2-preset tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold ed-card ink-main hover:opacity-85 transition">"CODE"</button>
-            <button type="button" data-word="Aa" class="a2-preset tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold sem-amber hover:opacity-85 transition">"Aa" Trick</button>
-            <button type="button" data-word="AI🚀" class="a2-preset tap-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold sem-violet hover:opacity-85 transition">"AI🚀" Unicode</button>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-name="Asha" class="i2-preset tap-btn px-3 py-2 rounded-xl text-xs font-extrabold ed-card ink-main">Asha</button>
+              <button type="button" data-name="Ravi" class="i2-preset tap-btn px-3 py-2 rounded-xl text-xs font-extrabold ed-card ink-main">Ravi</button>
+              <button type="button" data-name="Hi!" class="i2-preset tap-btn px-3 py-2 rounded-xl text-xs font-extrabold ed-card ink-main">Hi!</button>
+              <button type="button" data-name="Hi❤️" class="i2-preset tap-btn px-3 py-2 rounded-xl text-xs font-extrabold sem-violet">Hi❤️</button>
+            </div>
           </div>
         </div>
 
-        <!-- Decoded Letter Tiles -->
-        <div id="a2WordGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5"></div>
-        <div class="text-xs sm:text-sm font-semibold ink-sub">
-          Tap any English letter tile above to load it into the <strong>8-Bit Switchboard</strong> below and flip its switches yourself!
-        </div>
+        <div id="i2NameCards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
       </div>
 
-      <!-- Interactive 8-Bit Switchboard + Upper/Lower Trick -->
-      <div class="dot-canvas p-4 sm:p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div class="font-mono text-xs font-extrabold uppercase" style="color: var(--amber-text);">Interactive 8-Bit Light Switchboard (1 Byte = 8 Bits)</div>
-            <p class="text-sm ink-sub mt-0.5">Add up the numbers on every switch that is <strong style="color: var(--emerald-text);">ON (1)</strong>!</p>
-          </div>
-          <button id="a2CaseTrickBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold sem-violet hover:opacity-90 transition shrink-0">
-            ✨ Flip 'A' ↔ 'a' (Just 1 Switch!)
-          </button>
-        </div>
-
-        <div id="a2SwitchGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-2 sm:gap-2.5"></div>
-
-        <!-- Live Math + Output Bar -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="ed-card p-3.5 space-y-1">
-            <div class="font-mono text-xs font-bold uppercase ink-muted">8 Switches (Inside Computer)</div>
-            <div id="a2BinOut" class="font-mono text-lg font-extrabold" style="color: var(--blue-text);">01000001</div>
-          </div>
-          <div class="ed-card p-3.5 space-y-1">
-            <div class="font-mono text-xs font-bold uppercase ink-muted">Secret Number (ASCII #)</div>
-            <div id="a2DecOut" class="font-mono text-lg font-extrabold" style="color: var(--amber-text);">65</div>
-            <div id="a2MathOut" class="font-mono text-xs ink-muted">64 + 1 = 65</div>
-          </div>
-          <div class="ed-card p-3.5 space-y-1">
-            <div class="font-mono text-xs font-bold uppercase ink-muted">Shown On Screen</div>
-            <div id="a2CharOut" class="font-mono text-2xl font-extrabold" style="color: var(--emerald-text);">'A'</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ASCII vs Unicode Callout -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Friendly ASCII vs World Languages Box -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="rounded-xl p-4 sem-amber space-y-1">
-          <div class="font-mono text-xs font-extrabold uppercase">ASCII (1963 · English Only)</div>
-          <p class="text-sm leading-relaxed">Has <strong>128 symbols</strong> (<code class="font-mono font-bold">0–127</code>): English letters, digits, punctuation. Great for old American keyboards — fits inside 1 Byte!</p>
+          <div class="text-sm font-extrabold">📖 ASCII (Old Code Book)</div>
+          <p class="text-sm">Saves English letters (<code class="font-mono font-bold">A = 65</code>, <code class="font-mono font-bold">a = 97</code>), numbers, and punctuation using <strong>8 tiny switches</strong>.</p>
         </div>
         <div class="rounded-xl p-4 sem-violet space-y-1">
-          <div class="font-mono text-xs font-extrabold uppercase">Unicode / UTF-8 (Modern World)</div>
-          <p class="text-sm leading-relaxed">ASCII couldn't write <strong>Hindi, Kannada, Arabic, Tamil, or 🚀 emojis</strong>! Unicode gives every symbol on Earth a code (<code class="font-mono font-bold">🚀 = 4 bytes in UTF-8</code>).</p>
+          <div class="text-sm font-extrabold">🌍 Unicode (World Code Book)</div>
+          <p class="text-sm">ASCII didn't have <strong>Kannada, Hindi, Tamil, Telugu, Urdu, or ❤️</strong>! So everyone made <strong>Unicode</strong> to fit every language &amp; emoji on Earth!</p>
         </div>
       </div>
+
+      <!-- Optional Peek Deeper (Hidden by default so beginners stay calm!) -->
+      <details class="peek-box ed-subtle overflow-hidden">
+        <summary class="min-h-[48px] px-4 py-3 flex items-center justify-between gap-2 text-sm font-extrabold ink-main">
+          <span>👀 Curious? Peek at the cool 8-switch secret ('A' vs 'a'!)</span>
+          <span class="peek-chev font-mono ink-muted">▸</span>
+        </summary>
+        <div class="px-4 pb-4 pt-3 border-t space-y-3 text-sm" style="border-color: var(--border-soft);">
+          <p>A group of <strong>8 switches</strong> is called <strong>1 Byte</strong>! Capital <code class="font-mono font-bold">'A'</code> is <strong>65</strong> and small <code class="font-mono font-bold">'a'</code> is <strong>97</strong> — notice <strong>65 + 32 = 97</strong> (just ONE switch difference!).</p>
+          <button id="i2PeekFlipBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-sm font-extrabold sem-violet">
+            ✨ Flip Switch 32: 'A' (65) ↔ 'a' (97)
+          </button>
+          <div id="i2PeekOut" class="ed-card p-3 font-mono text-sm font-bold text-center ink-main">
+            'A' = 65 = 0 1 0 0 0 0 0 1
+          </div>
+        </div>
+      </details>
     </section>
 
-    <!-- ==================== CHAPTER 3: WHY CODING LANGUAGES EXIST ==================== -->
-    <section id="ch-3" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
-      <div class="space-y-1">
-        <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--emerald-text);">Chapter 03 · From Pain to Productivity</span>
-        <h2 class="text-xl sm:text-2xl font-extrabold ink-main">Why Do Coding Languages Even Exist?</h2>
-        <p class="text-sm sm:text-base ink-sub leading-relaxed">
-          Imagine texting your friend <em>"Hi!"</em> by typing <code class="font-mono font-bold ink-main">01001000 01101001</code> every single time. Nightmare! So humans invented <strong>coding languages</strong> — friendly, English-like ways to write a recipe for the computer. Click the 3 stages of history below to watch the goal <strong>"Say Hi!"</strong> get easier and easier!
+    <!-- ==================== IDEA 3: WHY DO CODING LANGUAGES EXIST? ==================== -->
+    <section id="idea-3" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-32">
+      <div class="space-y-1.5">
+        <span class="sem-emerald inline-block font-mono text-xs font-extrabold px-2.5 py-1 rounded-md">IDEA 3 OF 6</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main">Why do coding languages even exist?</h2>
+        <p class="text-base ink-sub">
+          Imagine texting your friend <em>"Hi!"</em> by typing <code class="font-mono font-bold ink-main">01001000 01101001</code> every single time. You'd throw your phone away! Tap the 3 cards below to see how humans made it <strong>so much easier</strong>:
         </p>
       </div>
 
-      <!-- 3-Level Selector -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <button type="button" data-lvl="machine" class="c3-lvl-btn tap-btn rounded-xl p-3.5 text-left transition ed-subtle hover:opacity-90">
-          <div class="font-mono text-xs font-extrabold uppercase" style="color: var(--rose-text);">Level 1 · 1940s</div>
-          <div class="text-sm font-extrabold ink-main mt-0.5">Machine Code (0 &amp; 1)</div>
+        <button type="button" data-era="old" class="i3-era-btn tap-btn rounded-xl p-3.5 text-left ed-subtle transition">
+          <div class="text-xs font-extrabold uppercase" style="color: var(--rose-text);">1940s · Hard Way</div>
+          <div class="text-base font-extrabold ink-main">😫 Only 0s &amp; 1s</div>
         </button>
-        <button type="button" data-lvl="assembly" class="c3-lvl-btn tap-btn rounded-xl p-3.5 text-left transition ed-subtle hover:opacity-90">
-          <div class="font-mono text-xs font-extrabold uppercase" style="color: var(--amber-text);">Level 2 · 1950s</div>
-          <div class="text-sm font-extrabold ink-main mt-0.5">Assembly (Short Codes)</div>
+        <button type="button" data-era="mid" class="i3-era-btn tap-btn rounded-xl p-3.5 text-left ed-subtle transition">
+          <div class="text-xs font-extrabold uppercase" style="color: var(--amber-text);">1950s · Medium</div>
+          <div class="text-base font-extrabold ink-main">😅 Short Codes</div>
         </button>
-        <button type="button" data-lvl="high" class="c3-lvl-btn tap-btn rounded-xl p-3.5 text-left transition sem-emerald">
-          <div class="font-mono text-xs font-extrabold uppercase">Level 3 · Today</div>
-          <div class="text-sm font-extrabold ink-main mt-0.5">High-Level (Python!)</div>
+        <button type="button" data-era="now" class="i3-era-btn tap-btn rounded-xl p-3.5 text-left sem-emerald transition">
+          <div class="text-xs font-extrabold uppercase">Today · Easy Way!</div>
+          <div class="text-base font-extrabold ink-main">😊 Python (English!)</div>
         </button>
       </div>
 
-      <!-- Level Detail Card -->
-      <div class="dot-canvas p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-        <div class="lg:col-span-7 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span id="c3Title" class="text-base sm:text-lg font-extrabold ink-main">Level 3: Python (High-Level Language)</span>
-            <span id="c3EraBadge" class="font-mono text-xs font-bold px-2.5 py-1 rounded-md sem-emerald">1 Line!</span>
-          </div>
-          <pre id="c3CodeBox" class="ed-code p-4 font-mono text-xs sm:text-sm leading-relaxed overflow-x-auto"></pre>
-          <p id="c3Desc" class="text-sm ink-sub leading-relaxed"></p>
+      <div id="i3ShowCard" class="dot-canvas p-5 space-y-3 anim-pop">
+        <div class="text-xs font-extrabold uppercase ink-muted">Same goal: Just tell the computer to say "Hi!"</div>
+        <div id="i3BigExample" class="rounded-xl p-4 font-mono text-base sm:text-xl font-extrabold text-center sem-emerald break-words">
+          print("Hi!")
         </div>
-
-        <div class="lg:col-span-5 ed-card p-4 space-y-3.5">
-          <div class="space-y-1.5">
-            <div class="flex justify-between text-xs font-bold">
-              <span class="ink-main">Human Friendliness</span>
-              <span id="c3HumanPct" class="font-mono" style="color: var(--emerald-text);">95%</span>
-            </div>
-            <div class="w-full h-3 rounded-full overflow-hidden" style="background-color: var(--bg-subtle); border: 1px solid var(--border-main);">
-              <div id="c3HumanBar" class="h-full rounded-full transition-all duration-300" style="width: 95%; background-color: var(--emerald-stroke);"></div>
-            </div>
-          </div>
-
-          <div class="space-y-1.5">
-            <div class="flex justify-between text-xs font-bold">
-              <span class="ink-main">Direct CPU Love (Raw Speed)</span>
-              <span id="c3CpuPct" class="font-mono" style="color: var(--blue-text);">45%</span>
-            </div>
-            <div class="w-full h-3 rounded-full overflow-hidden" style="background-color: var(--bg-subtle); border: 1px solid var(--border-main);">
-              <div id="c3CpuBar" class="h-full rounded-full transition-all duration-300" style="width: 45%; background-color: var(--blue-stroke);"></div>
-            </div>
-          </div>
-
-          <div id="c3Verdict" class="rounded-lg p-3 sem-emerald text-xs sm:text-sm font-bold leading-snug"></div>
-        </div>
-      </div>
-
-      <!-- Why Are There So Many Languages? -->
-      <div class="space-y-2.5">
-        <div class="font-mono text-xs font-extrabold uppercase tracking-wider ink-muted">Why So Many Languages? (Like Vehicles — Each Built For One Job!)</div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="rounded-xl p-3.5 sem-emerald space-y-1">
-            <div class="text-sm font-extrabold">🐍 Python</div>
-            <p class="text-xs sm:text-sm leading-relaxed">Easiest to read. King of <strong>AI, Data Science, Automation &amp; Beginners</strong>.</p>
-          </div>
-          <div class="rounded-xl p-3.5 sem-blue space-y-1">
-            <div class="text-sm font-extrabold">⚡ C / C++</div>
-            <p class="text-xs sm:text-sm leading-relaxed">Ultra-fast control over hardware. Used in <strong>Operating Systems &amp; Games</strong>.</p>
-          </div>
-          <div class="rounded-xl p-3.5 sem-amber space-y-1">
-            <div class="text-sm font-extrabold">🌐 JavaScript</div>
-            <p class="text-xs sm:text-sm leading-relaxed">Lives inside <strong>every web browser</strong> — makes pages (like this one!) interactive.</p>
-          </div>
-          <div class="rounded-xl p-3.5 sem-violet space-y-1">
-            <div class="text-sm font-extrabold">☕ Java</div>
-            <p class="text-xs sm:text-sm leading-relaxed">Strict &amp; rock-solid. Runs <strong>banking systems, big companies &amp; Android apps</strong>.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== CHAPTER 4: COMPILER VS INTERPRETER ==================== -->
-    <section id="ch-4" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
-      <div class="space-y-1">
-        <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--violet-text);">Chapter 04 · The Translator Showdown</span>
-        <h2 class="text-xl sm:text-2xl font-extrabold ink-main">Compiler vs. Interpreter — Watch the Bug Race!</h2>
-        <p class="text-sm sm:text-base ink-sub leading-relaxed">
-          Here's the problem: <strong>you</strong> write a recipe in easy English (like Python), but the <strong>computer's brain</strong> only speaks <code class="font-mono font-bold ink-main">0 &amp; 1</code>! So we need a <strong>Translator</strong>. There are two famous styles:
-          a <strong>Compiler</strong> (like a <em>Book Translator</em> who checks &amp; translates every single page before anyone reads it) and an <strong>Interpreter</strong> (like a <em>Live Stage Translator</em> who translates one sentence right as it's spoken).
+        <p id="i3Explain" class="text-base font-semibold ink-main text-center max-w-xl mx-auto">
+          Reads almost like plain English! Anyone can learn this on Day 1.
         </p>
       </div>
 
-      <!-- Race Controls -->
-      <div class="ed-subtle p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2">
-          <button id="c4BugToggle" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold sem-rose transition">
-            🐞 Bug on Line 3: ON
-          </button>
-          <button id="c4RunBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-violet-600 hover:bg-violet-700 transition active:scale-[0.98]">
-            ▶ Run Both Side-by-Side!
-          </button>
-          <button id="c4ResetBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold ed-card ink-sub hover:ink-main transition">
-            Reset
-          </button>
-        </div>
-        <span class="font-mono text-xs font-bold ink-muted">Watch what happens to Steps 1 &amp; 2 when Step 3 makes no sense!</span>
-      </div>
-
-      <!-- Two Parallel Race Lanes -->
-      <div class="dot-canvas p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <!-- LANE A: COMPILER -->
-        <div class="ed-card p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--border-soft);">
+      <!-- Vehicle Analogy for Why Multiple Languages Exist -->
+      <div class="space-y-2.5">
+        <div class="text-sm font-extrabold ink-main">Wait — why are there many languages? (Just like vehicles!)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-xl p-4 sem-emerald flex items-start gap-3">
+            <span class="text-3xl leading-none shrink-0" aria-hidden="true">🚲</span>
             <div>
-              <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--blue-text);">📚 Book Translator · Compiler (C, C++, Go)</span>
-              <h3 class="text-base font-extrabold ink-main">Translates ALL Lines First</h3>
+              <div class="font-extrabold text-base">Python = Easy Bicycle</div>
+              <div class="text-sm">Super easy to ride first! Used in <strong>AI, science &amp; beginners</strong>.</div>
             </div>
-            <span id="c4CompPill" class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg ed-subtle ink-muted">IDLE</span>
           </div>
-
-          <div id="c4CompLines" class="space-y-1.5 font-mono text-xs sm:text-sm"></div>
-
-          <div class="ed-subtle p-3 space-y-1">
-            <div class="font-mono text-[11px] font-bold uppercase ink-muted">Program Output (Screen)</div>
-            <div id="c4CompOut" class="font-mono text-xs sm:text-sm ink-main min-h-[44px] whitespace-pre-line">Waiting to start…</div>
-          </div>
-          <div id="c4CompNote" class="text-xs sm:text-sm font-bold ink-sub leading-snug"></div>
-        </div>
-
-        <!-- LANE B: INTERPRETER -->
-        <div class="ed-card p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--border-soft);">
+          <div class="rounded-xl p-4 sem-blue flex items-start gap-3">
+            <span class="text-3xl leading-none shrink-0" aria-hidden="true">🏎️</span>
             <div>
-              <span class="font-mono text-xs font-extrabold uppercase" style="color: var(--emerald-text);">🎤 Live Translator · Interpreter (Line-by-Line)</span>
-              <h3 class="text-base font-extrabold ink-main">Translates &amp; Runs 1 Line at a Time</h3>
+              <div class="font-extrabold text-base">C / C++ = Racing Car</div>
+              <div class="text-sm">Super fast! Used to build <strong>games &amp; Windows/Android itself</strong>.</div>
             </div>
-            <span id="c4IntPill" class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg ed-subtle ink-muted">IDLE</span>
           </div>
-
-          <div id="c4IntLines" class="space-y-1.5 font-mono text-xs sm:text-sm"></div>
-
-          <div class="ed-subtle p-3 space-y-1">
-            <div class="font-mono text-[11px] font-bold uppercase ink-muted">Program Output (Screen)</div>
-            <div id="c4IntOut" class="font-mono text-xs sm:text-sm ink-main min-h-[44px] whitespace-pre-line">Waiting to start…</div>
+          <div class="rounded-xl p-4 sem-amber flex items-start gap-3">
+            <span class="text-3xl leading-none shrink-0" aria-hidden="true">🛵</span>
+            <div>
+              <div class="font-extrabold text-base">JavaScript = City Scooter</div>
+              <div class="text-sm">Runs inside <strong>every website</strong> (it's powering the buttons you just tapped!).</div>
+            </div>
           </div>
-          <div id="c4IntNote" class="text-xs sm:text-sm font-bold ink-sub leading-snug"></div>
-        </div>
-      </div>
-
-      <!-- Crisp Comparison Table -->
-      <div class="ed-subtle overflow-hidden">
-        <div class="grid grid-cols-3 gap-2 px-3 sm:px-4 py-2.5 font-mono text-[11px] font-extrabold uppercase border-b" style="border-color: var(--border-main);">
-          <span class="ink-muted">Question</span>
-          <span style="color: var(--blue-text);">Compiler</span>
-          <span style="color: var(--emerald-text);">Interpreter</span>
-        </div>
-        <div class="divide-y text-xs sm:text-sm" style="border-color: var(--border-soft);">
-          <div class="grid grid-cols-3 gap-2 px-3 sm:px-4 py-2.5">
-            <div class="font-bold ink-main min-w-0 break-words">Translates</div>
-            <div class="ink-sub min-w-0 break-words">Whole recipe first</div>
-            <div class="ink-sub min-w-0 break-words">One step at a time</div>
-          </div>
-          <div class="grid grid-cols-3 gap-2 px-3 sm:px-4 py-2.5">
-            <div class="font-bold ink-main min-w-0 break-words">Mistake on Step 3</div>
-            <div class="ink-sub min-w-0 break-words">Stops first — <strong>0 steps happen</strong></div>
-            <div class="ink-sub min-w-0 break-words">Steps 1 &amp; 2 happen, stops on 3</div>
-          </div>
-          <div class="grid grid-cols-3 gap-2 px-3 sm:px-4 py-2.5">
-            <div class="font-bold ink-main min-w-0 break-words">Saves a File?</div>
-            <div class="ink-sub min-w-0 break-words">Yes — a ready app (<code class="font-mono font-bold">.exe</code>)</div>
-            <div class="ink-sub min-w-0 break-words">No — runs live each time</div>
-          </div>
-          <div class="grid grid-cols-3 gap-2 px-3 sm:px-4 py-2.5">
-            <div class="font-bold ink-main min-w-0 break-words">Real Examples</div>
-            <div class="ink-sub min-w-0 break-words">C, C++, Go (super fast)</div>
-            <div class="ink-sub min-w-0 break-words">Easy to start &amp; test right away</div>
+          <div class="rounded-xl p-4 sem-violet flex items-start gap-3">
+            <span class="text-3xl leading-none shrink-0" aria-hidden="true">🚌</span>
+            <div>
+              <div class="font-extrabold text-base">Java = Strong Bus</div>
+              <div class="text-sm">Carries huge loads safely! Used in <strong>banks &amp; big companies</strong>.</div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== CHAPTER 5: HOW PYTHON ACTUALLY WORKS ==================== -->
-    <section id="ch-5" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
-      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div class="space-y-1 max-w-2xl">
-          <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--emerald-text);">Chapter 05 · Plot Twist!</span>
-          <h2 class="text-xl sm:text-2xl font-extrabold ink-main">How Python ACTUALLY Runs Your Very First Line</h2>
-          <p class="text-sm sm:text-base ink-sub leading-relaxed">
-            People often say "Python is an interpreter." <strong>Fun secret:</strong> Python actually uses <strong>BOTH helpers as a team</strong>! First it quietly turns your friendly note into simpler <em>short steps</em> (called <strong>Bytecode</strong>), then a helper robot (called the <strong>PVM</strong>) reads those steps one by one and runs them.
+    <!-- ==================== IDEA 4: COMPILER VS INTERPRETER (FLYING ELEPHANTS!) ==================== -->
+    <section id="idea-4" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-32">
+      <div class="space-y-1.5">
+        <span class="sem-violet inline-block font-mono text-xs font-extrabold px-2.5 py-1 rounded-md">IDEA 4 OF 6</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main">Compiler vs. Interpreter (The Tea-Shop Shopping List!)</h2>
+        <p class="text-base ink-sub">
+          You speak <strong>English</strong>, but the computer only speaks <strong>0s &amp; 1s</strong>. So you hire a <strong>Translator</strong>! There are two types — press Play and watch what happens when Step 3 says <strong>"Buy 5 Flying Elephants!"</strong>
+        </p>
+      </div>
+
+      <!-- Simple Controls -->
+      <div class="ed-subtle p-3.5 grid grid-cols-1 sm:flex sm:flex-wrap gap-2.5">
+        <button id="i4BugBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-sm font-extrabold sem-rose transition">
+          🐘 Mistake on Step 3: ON
+        </button>
+        <button id="i4RunBtn" type="button" class="tap-btn px-5 py-2 rounded-xl text-sm font-extrabold text-white bg-violet-600 hover:bg-violet-700 transition">
+          ▶ Start Both Translators!
+        </button>
+        <button id="i4ResetBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-sm font-bold ed-card ink-sub">
+          Reset
+        </button>
+      </div>
+
+      <!-- Two Parallel Friendly Lanes -->
+      <div class="dot-canvas p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- COMPILER -->
+        <div class="ed-card p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2 pb-2 border-b" style="border-color: var(--border-soft);">
+            <div>
+              <div class="text-xs font-extrabold uppercase" style="color: var(--blue-text);">📚 Compiler</div>
+              <div class="text-base font-extrabold ink-main">Checks WHOLE list first</div>
+            </div>
+            <span id="i4CompBadge" class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg ed-subtle ink-muted shrink-0">Ready</span>
+          </div>
+          <div id="i4CompList" class="space-y-2 text-sm font-semibold"></div>
+          <div class="ed-subtle p-3 space-y-1">
+            <div class="text-xs font-extrabold uppercase ink-muted">What actually happened?</div>
+            <div id="i4CompOut" class="text-sm font-bold ink-main min-h-[42px]">Waiting…</div>
+          </div>
+        </div>
+
+        <!-- INTERPRETER -->
+        <div class="ed-card p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2 pb-2 border-b" style="border-color: var(--border-soft);">
+            <div>
+              <div class="text-xs font-extrabold uppercase" style="color: var(--emerald-text);">🎤 Interpreter</div>
+              <div class="text-base font-extrabold ink-main">Does 1 step live at a time</div>
+            </div>
+            <span id="i4IntBadge" class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg ed-subtle ink-muted shrink-0">Ready</span>
+          </div>
+          <div id="i4IntList" class="space-y-2 text-sm font-semibold"></div>
+          <div class="ed-subtle p-3 space-y-1">
+            <div class="text-xs font-extrabold uppercase ink-muted">What actually happened?</div>
+            <div id="i4IntOut" class="text-sm font-bold ink-main min-h-[42px]">Waiting…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- One-Glance Memory Trick -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm sm:text-base">
+        <div class="rounded-xl p-4 sem-blue">
+          <strong>Remember Compiler:</strong> Reads the <strong>whole book</strong> before starting. If Step 3 is crazy, <strong>nothing runs!</strong> Once fixed, runs super fast.
+        </div>
+        <div class="rounded-xl p-4 sem-emerald">
+          <strong>Remember Interpreter:</strong> Reads <strong>1 line at a time</strong>. Steps 1 &amp; 2 already happen before it bumps into Step 3!
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== IDEA 5: HOW PYTHON WORKS (4 EASY STEPS) ==================== -->
+    <section id="idea-5" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-32">
+      <div class="space-y-1.5">
+        <span class="sem-emerald inline-block font-mono text-xs font-extrabold px-2.5 py-1 rounded-md">IDEA 5 OF 6</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main">So… how does Python turn your note into screen output?</h2>
+        <p class="text-base ink-sub">
+          Python is smart — it uses <strong>both helpers as a team</strong>! Tap each step (1 → 2 → 3 → 4) or press <strong>Next Step</strong> to follow the journey of <code class="font-mono font-bold ink-main">print("Hi!")</code>:
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button id="i5PlayBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 transition">
+          ▶ Watch the Journey
+        </button>
+        <button id="i5NextBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-sm font-extrabold ed-card ink-main">
+          Next Step →
+        </button>
+      </div>
+
+      <div class="dot-canvas p-4 sm:p-5 space-y-4">
+        <!-- 4 Big Visual Story Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <button type="button" data-pstep="1" class="i5-step tap-btn text-left rounded-2xl p-4 sem-emerald flex flex-col gap-1.5 transition">
+            <span class="text-3xl leading-none" aria-hidden="true">📝</span>
+            <div class="text-xs font-extrabold uppercase opacity-80">Step 1 · You</div>
+            <div class="text-base font-extrabold">Write a Simple Note</div>
+          </button>
+
+          <button type="button" data-pstep="2" class="i5-step tap-btn text-left rounded-2xl p-4 ed-card flex flex-col gap-1.5 transition">
+            <span class="text-3xl leading-none" aria-hidden="true">📋</span>
+            <div class="text-xs font-extrabold uppercase ink-muted">Step 2 · Compiler Part</div>
+            <div class="text-base font-extrabold ink-main">Shorter Checklist</div>
+          </button>
+
+          <button type="button" data-pstep="3" class="i5-step tap-btn text-left rounded-2xl p-4 ed-card flex flex-col gap-1.5 transition">
+            <span class="text-3xl leading-none" aria-hidden="true">🤖</span>
+            <div class="text-xs font-extrabold uppercase ink-muted">Step 3 · Interpreter Part</div>
+            <div class="text-base font-extrabold ink-main">Python Helper Runs It</div>
+          </button>
+
+          <button type="button" data-pstep="4" class="i5-step tap-btn text-left rounded-2xl p-4 ed-card flex flex-col gap-1.5 transition">
+            <span class="text-3xl leading-none" aria-hidden="true">📱</span>
+            <div class="text-xs font-extrabold uppercase ink-muted">Step 4 · Your Device</div>
+            <div class="text-base font-extrabold ink-main">Screen Says "Hi!"</div>
+          </button>
+        </div>
+
+        <!-- Giant Friendly Spotlight -->
+        <div id="i5Spotlight" class="rounded-2xl p-5 sem-emerald space-y-2 anim-pop">
+          <div id="i5SpotTitle" class="text-lg font-extrabold">Step 1: You write one friendly sentence!</div>
+          <div id="i5SpotVisual" class="ed-card p-3.5 font-mono text-base sm:text-lg font-extrabold ink-main text-center">
+            print("Hi!")
+          </div>
+          <p id="i5SpotDesc" class="text-sm sm:text-base font-semibold leading-relaxed">
+            That's literally it! Just a simple note telling Python: "Show the word Hi! on my screen."
           </p>
         </div>
-
-        <div class="flex flex-wrap gap-2 shrink-0">
-          <button id="p5PlayBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 transition">
-            ▶ Play Journey
-          </button>
-          <button id="p5NextBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-sm font-extrabold ed-card ink-main hover:opacity-85 transition">
-            Next Step →
-          </button>
-          <button id="p5ResetBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-sm font-bold ed-subtle ink-sub hover:ink-main transition">
-            Reset
-          </button>
-        </div>
       </div>
 
-      <!-- Program Switcher -->
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="font-mono text-xs font-bold uppercase ink-muted mr-1">Pick Python Example:</span>
-        <button type="button" data-prog="hello" class="p5-prog-btn tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold sem-emerald transition">hello.py</button>
-        <button type="button" data-prog="math" class="p5-prog-btn tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold ed-card ink-sub transition">add.py (2 + 3)</button>
-      </div>
-
-      <!-- 4-Stage Responsive Pipeline (Vertical on phones, 4-across on lg) -->
-      <div class="dot-canvas p-4 sm:p-5 space-y-4">
-        <div class="grid grid-cols-1 lg:grid-cols-4 gap-3 items-stretch">
-          <button type="button" data-pstage="1" class="p5-stage text-left rounded-xl p-4 ed-card flex flex-col gap-2 transition cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="w-7 h-7 rounded-full sem-emerald flex items-center justify-center font-mono text-xs font-extrabold">1</span>
-              <span class="font-mono text-xs font-bold ink-muted">YOU WRITE</span>
-            </div>
-            <div class="text-sm font-extrabold ink-main">Your Note (<code id="p5FileLabel" class="font-mono">hello.py</code>)</div>
-            <p class="text-xs sm:text-sm ink-sub leading-snug">Simple English-like instructions anyone can read — even on Day 1!</p>
-          </button>
-
-          <button type="button" data-pstage="2" class="p5-stage text-left rounded-xl p-4 ed-card flex flex-col gap-2 transition cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="w-7 h-7 rounded-full sem-violet flex items-center justify-center font-mono text-xs font-extrabold">2</span>
-              <span class="font-mono text-xs font-bold ink-muted">QUICK REWRITE</span>
-            </div>
-            <div class="text-sm font-extrabold ink-main">Simpler Cheat-Sheet (Bytecode)</div>
-            <p class="text-xs sm:text-sm ink-sub leading-snug">Python quietly turns your note into shorter, easier mini-steps behind the scenes.</p>
-          </button>
-
-          <button type="button" data-pstage="3" class="p5-stage text-left rounded-xl p-4 ed-card flex flex-col gap-2 transition cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="w-7 h-7 rounded-full sem-amber flex items-center justify-center font-mono text-xs font-extrabold">3</span>
-              <span class="font-mono text-xs font-bold ink-muted">HELPER ROBOT</span>
-            </div>
-            <div class="text-sm font-extrabold ink-main">Python Runner (PVM)</div>
-            <p class="text-xs sm:text-sm ink-sub leading-snug">A helper program reads one mini-step at a time and asks your computer to do it.</p>
-          </button>
-
-          <button type="button" data-pstage="4" class="p5-stage text-left rounded-xl p-4 ed-card flex flex-col gap-2 transition cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="w-7 h-7 rounded-full sem-blue flex items-center justify-center font-mono text-xs font-extrabold">4</span>
-              <span class="font-mono text-xs font-bold ink-muted">0s &amp; 1s</span>
-            </div>
-            <div class="text-sm font-extrabold ink-main">Brain &amp; Screen</div>
-            <p class="text-xs sm:text-sm ink-sub leading-snug">Microscopic switches flip billions of times → your answer lights up on screen!</p>
-          </button>
-        </div>
-
-        <!-- Live Stage Inspector -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-          <div class="lg:col-span-7 ed-code p-4 space-y-2 min-w-0">
-            <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-zinc-700">
-              <span id="p5CodeTitle" class="font-mono text-xs font-bold text-emerald-400">STAGE 1 · hello.py</span>
-              <span class="font-mono text-[11px] text-zinc-400">What it looks like</span>
-            </div>
-            <pre id="p5CodeContent" class="font-mono text-xs sm:text-sm leading-relaxed overflow-x-auto text-zinc-100"></pre>
-          </div>
-          <div id="p5ExplainCard" class="lg:col-span-5 rounded-xl p-4 sem-emerald flex flex-col justify-center gap-1.5">
-            <div class="font-mono text-xs font-extrabold uppercase">What's Happening Right Now</div>
-            <p id="p5ExplainText" class="text-sm font-bold leading-relaxed"></p>
-          </div>
-        </div>
-      </div>
-
-      <div class="rounded-xl p-4 sem-amber text-sm font-semibold leading-relaxed">
-        <strong>Why is Python a little slower than C?</strong> Think of ordering food: <strong>C</strong> gets translated straight into the chef's exact language once, super fast! <strong>Python</strong> passes your order through a friendly middleman helper (the PVM) every time — slightly slower, but <strong>so much easier for humans to learn &amp; write!</strong>
+      <div class="rounded-xl p-4 sem-amber text-sm sm:text-base font-semibold">
+        <strong>No need to memorize fancy words today!</strong> Just remember: <strong>Note → Checklist → Helper → Screen.</strong>
+        <span class="opacity-85">(Whenever teachers say <em>"Bytecode"</em> they mean the Checklist; when they say <em>"PVM"</em> they mean the Helper!)</span>
       </div>
     </section>
 
-    <!-- ==================== CHAPTER 6: FUN QUIZ & VIVA CHEAT SHEET ==================== -->
-    <section id="ch-6" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <!-- ==================== IDEA 6: 3-QUESTION "YOU GOT THIS!" CHECK ==================== -->
+    <section id="idea-6" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-32">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--rose-text);">Chapter 06 · Level-Up Check</span>
-          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Quick 5-Question Challenge!</h2>
-          <p class="text-sm ink-sub mt-0.5">Test your new superpowers — no grades, just pure "Wait, I actually get this now!" energy.</p>
+          <span class="sem-rose inline-block font-mono text-xs font-extrabold px-2.5 py-1 rounded-md">IDEA 6 OF 6</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-1">3-Question Fun Check! (No grades!)</h2>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <span id="q6Score" class="font-mono text-sm font-extrabold px-3.5 py-2 rounded-xl sem-blue">0 / 5</span>
-          <button id="q6ResetBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs font-bold ed-subtle ink-main hover:opacity-80 transition">Reset</button>
-        </div>
+        <span id="i6Score" class="sem-blue font-mono text-sm font-extrabold px-4 py-2 rounded-xl">0 / 3</span>
       </div>
 
-      <div id="q6Grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="i6Quiz" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
 
-      <div id="q6WinBanner" class="hidden rounded-xl p-4 sem-emerald text-center text-sm sm:text-base font-extrabold anim-pop">
-        🎉 5 / 5! You now understand what sits underneath EVERY app, website, and Python program on Earth!
+      <div id="i6Win" class="hidden rounded-2xl p-5 sem-emerald text-center space-y-1 anim-pop">
+        <div class="text-3xl" aria-hidden="true">🎉</div>
+        <div class="text-lg sm:text-xl font-extrabold">You did it! You really get computers now!</div>
+        <p class="text-sm sm:text-base font-semibold">Give yourself a smile — you just learned what sits underneath EVERY app on Earth!</p>
       </div>
 
-      <!-- Collapsible 30-Second Viva Cheat Sheet -->
-      <details class="cheat-box rounded-xl ed-subtle overflow-hidden">
-        <summary class="min-h-[48px] px-4 py-3.5 flex items-center justify-between gap-3 font-extrabold text-sm sm:text-base ink-main hover:opacity-90 transition">
-          <span>📋 30-Second Viva &amp; Exam Cheat Sheet (All 5 Big Answers)</span>
-          <span class="cheat-chev font-mono text-sm ink-muted shrink-0">▸</span>
+      <!-- Optional Teacher / Exam Pocket Summary -->
+      <details class="peek-box ed-subtle overflow-hidden">
+        <summary class="min-h-[48px] px-4 py-3 flex items-center justify-between gap-2 text-sm font-extrabold ink-main">
+          <span>📋 1-Minute Pocket Summary (For Exams Later)</span>
+          <span class="peek-chev font-mono ink-muted">▸</span>
         </summary>
-        <div class="px-4 pb-4 pt-2 border-t space-y-2.5 text-sm leading-relaxed" style="border-color: var(--border-soft);">
-          <p><strong style="color: var(--blue-text);">1. Why Binary (0 &amp; 1)?</strong> Wires carry electricity that gets hot &amp; shaky. Just 2 big zones (OFF and ON) stop mistakes.</p>
-          <p><strong style="color: var(--amber-text);">2. What is ASCII?</strong> A secret code book giving every letter a number (like <code class="font-mono font-bold">'A' = 65</code>, <code class="font-mono font-bold">'a' = 97</code>) stored as 8 switches. Unicode adds all world languages &amp; emojis.</p>
-          <p><strong style="color: var(--emerald-text);">3. Why Coding Languages?</strong> Typing raw <code class="font-mono font-bold">010101</code> is painfully hard. Languages let us write easy recipes that get translated automatically.</p>
-          <p><strong style="color: var(--violet-text);">4. Compiler vs. Interpreter?</strong> Compiler checks &amp; translates the whole recipe first (0 steps run if there's a mistake; saves a fast app). Interpreter does 1 step live at a time (earlier steps run before it stops on a mistake).</p>
-          <p><strong style="color: var(--emerald-text);">5. How Python Works?</strong> Python quietly rewrites your note into a simpler cheat-sheet (<strong>Bytecode</strong>), then its helper robot (<strong>PVM</strong>) reads &amp; runs those steps one by one.</p>
+        <div class="px-4 pb-4 pt-3 border-t space-y-2 text-sm sm:text-base leading-relaxed" style="border-color: var(--border-soft);">
+          <p><strong style="color: var(--blue-text);">• Binary (0 &amp; 1):</strong> Just OFF and ON switches — never confused by noisy electricity.</p>
+          <p><strong style="color: var(--amber-text);">• ASCII / Unicode:</strong> Code books turning letters (<code class="font-mono font-bold">A=65</code>) and emojis/local scripts into numbers and switches.</p>
+          <p><strong style="color: var(--emerald-text);">• Coding Languages:</strong> Easy human words so we don't have to type endless <code class="font-mono font-bold">010101</code>.</p>
+          <p><strong style="color: var(--violet-text);">• Compiler vs. Interpreter:</strong> Compiler checks everything first (nothing runs if broken). Interpreter runs 1 step at a time (earlier steps run before stopping).</p>
+          <p><strong style="color: var(--emerald-text);">• Python:</strong> Turns your note into a short checklist (<em>Bytecode</em>), then a helper (<em>PVM</em>) runs it step by step.</p>
         </div>
       </details>
     </section>
 
   </main>
 
-  <footer class="max-w-6xl mx-auto px-4 sm:px-6 pb-8 pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono ink-muted">
-    <span>Built for first-year curious minds · Works offline &amp; in Notion /embed</span>
-    <a href="../index.html" class="hover:underline font-bold ink-sub">← Back to Visual Notes Hub</a>
+  <footer class="max-w-4xl mx-auto px-4 sm:px-6 pb-8 pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-bold ink-muted">
+    <span>Made with care for Day-1 learners · Everyone starts somewhere!</span>
+    <a href="../index.html" class="hover:underline ink-sub">← All Visualizers</a>
   </footer>
 
   <script>
     (function () {
       'use strict';
 
-      // =======================================================================
-      // THEME TOGGLE (WARM PAPER <-> CHARCOAL DARK)
-      // =======================================================================
+      // =====================================================================
+      // THEME TOGGLE
+      // =====================================================================
       var htmlEl = document.documentElement;
       document.getElementById('themeToggleBtn').addEventListener('click', function () {
         var isDark = htmlEl.getAttribute('data-theme') === 'dark';
         htmlEl.setAttribute('data-theme', isDark ? 'light' : 'dark');
         document.getElementById('themeIcon').textContent = isDark ? '🌙' : '☀️';
-        document.getElementById('themeLabel').textContent = isDark ? 'Dark Mode' : 'Paper Light';
+        document.getElementById('themeLabel').textContent = isDark ? 'Dark' : 'Light';
       });
 
-      // =======================================================================
-      // CHAPTER 1: BINARY VS DECIMAL VOLTAGE & NOISE SIMULATOR
-      // =======================================================================
-      var b1Mode = 'binary';
-      var b1Noise = 30;
-      var b1Target = 1;
-      var b1Samples = new Array(64).fill(4.5);
-      var b1Phase = 0;
+      // =====================================================================
+      // IDEA 1: NOISY ROOM GAME (2 CHOICES VS 10 CHOICES)
+      // =====================================================================
+      var i1Mode = 'binary'; // 'binary' | 'decimal'
+      var i1Noise = 1;       // 0 = quiet, 1 = busy, 2 = loud tractor
+      var i1Value = 1;       // 0/1 or 0..9
 
-      var b1ModeBinary = document.getElementById('b1ModeBinary');
-      var b1ModeDecimal = document.getElementById('b1ModeDecimal');
-      var b1NoiseSlider = document.getElementById('b1Noise');
-      var b1NoiseLabel = document.getElementById('b1NoiseLabel');
-      var b1SignalBtns = document.getElementById('b1SignalBtns');
-      var b1ModeCaption = document.getElementById('b1ModeCaption');
-      var b1StatusPill = document.getElementById('b1StatusPill');
-      var b1SwitchCard = document.getElementById('b1SwitchCard');
-      var b1BulbCircle = document.getElementById('b1BulbCircle');
-      var b1BigDigit = document.getElementById('b1BigDigit');
-      var b1SwitchState = document.getElementById('b1SwitchState');
-      var b1VoltReadout = document.getElementById('b1VoltReadout');
-      var b1AnalogyText = document.getElementById('b1AnalogyText');
-      var b1Bands = document.getElementById('b1Bands');
-      var b1TargetLine = document.getElementById('b1TargetLine');
-      var b1WavePath = document.getElementById('b1WavePath');
-      var b1TipDot = document.getElementById('b1TipDot');
+      var i1ModeBinary = document.getElementById('i1ModeBinary');
+      var i1ModeDecimal = document.getElementById('i1ModeDecimal');
+      var i1SendBtns = document.getElementById('i1SendBtns');
+      var i1BigStage = document.getElementById('i1BigStage');
+      var i1Emoji = document.getElementById('i1Emoji');
+      var i1ResultTitle = document.getElementById('i1ResultTitle');
+      var i1ResultSub = document.getElementById('i1ResultSub');
+      var i1VisualStrip = document.getElementById('i1VisualStrip');
 
-      var GX0 = 46, GX1 = 548, GY0 = 14, GY1 = 186;
-      function vToY(v) {
-        var c = Math.max(0, Math.min(5, v));
-        return GY1 - (c / 5) * (GY1 - GY0);
-      }
-
-      function b1TargetVoltage() {
-        return b1Mode === 'binary' ? (b1Target === 1 ? 4.4 : 0.6) : (b1Target * 0.5 + 0.25);
-      }
-
-      function b1Decode(v) {
-        var c = Math.max(0, Math.min(4.999, v));
-        if (b1Mode === 'binary') {
-          if (c >= 3.0) return 1;
-          if (c <= 2.0) return 0;
-          return '?';
-        }
-        return Math.min(9, Math.floor(c / 0.5));
-      }
-
-      function renderB1Buttons() {
-        b1SignalBtns.innerHTML = '';
-        if (b1Mode === 'binary') {
-          b1SignalBtns.className = 'grid grid-cols-2 gap-2';
-          [0, 1].forEach(function (val) {
+      function renderI1SendButtons() {
+        i1SendBtns.innerHTML = '';
+        if (i1Mode === 'binary') {
+          i1SendBtns.className = 'grid grid-cols-2 gap-2.5';
+          [0, 1].forEach(function (v) {
             var btn = document.createElement('button');
             btn.type = 'button';
-            btn.textContent = val === 0 ? '0 (OFF)' : '1 (ON)';
-            btn.className = 'tap-btn px-3 py-2 rounded-xl font-mono text-sm font-extrabold transition ' +
-              (b1Target === val ? 'sem-emerald' : 'ed-card ink-sub');
+            btn.textContent = v === 0 ? '🌑 OFF (0)' : '💡 ON (1)';
+            btn.className = 'tap-btn px-3 py-2 rounded-xl text-sm font-extrabold transition ' +
+              (i1Value === v ? (v === 0 ? 'sem-blue' : 'sem-emerald') : 'ed-card ink-sub');
             btn.addEventListener('click', function () {
-              b1Target = val;
-              renderB1Buttons();
-              updateB1TargetLine();
+              i1Value = v;
+              renderI1SendButtons();
+              renderI1Result();
             });
-            b1SignalBtns.appendChild(btn);
+            i1SendBtns.appendChild(btn);
           });
         } else {
-          b1SignalBtns.className = 'grid grid-cols-5 gap-1.5';
+          i1SendBtns.className = 'grid grid-cols-5 gap-1.5';
           for (var d = 0; d <= 9; d++) {
             (function (digit) {
               var btn = document.createElement('button');
               btn.type = 'button';
               btn.textContent = String(digit);
-              btn.className = 'min-h-[40px] rounded-lg font-mono text-sm font-extrabold transition ' +
-                (b1Target === digit ? 'sem-amber' : 'ed-card ink-sub');
+              btn.className = 'min-h-[42px] rounded-xl font-mono text-sm font-extrabold transition ' +
+                (i1Value === digit ? 'sem-amber' : 'ed-card ink-sub');
               btn.addEventListener('click', function () {
-                b1Target = digit;
-                renderB1Buttons();
-                updateB1TargetLine();
+                i1Value = digit;
+                renderI1SendButtons();
+                renderI1Result();
               });
-              b1SignalBtns.appendChild(btn);
+              i1SendBtns.appendChild(btn);
             })(d);
           }
         }
       }
 
-      function renderB1Bands() {
-        var ns = 'http://www.w3.org/2000/svg';
-        b1Bands.innerHTML = '';
-        function add(tag, attrs, txt) {
-          var el = document.createElementNS(ns, tag);
-          Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); });
-          if (txt !== undefined) el.textContent = txt;
-          b1Bands.appendChild(el);
-        }
-        if (b1Mode === 'binary') {
-          add('rect', { x: GX0, y: vToY(5), width: GX1 - GX0, height: vToY(3) - vToY(5), fill: '#10B981', 'fill-opacity': '0.16' });
-          add('text', { x: GX0 + 8, y: vToY(4.2), fill: '#047857', 'font-size': '11.5', 'font-weight': '800', 'font-family': 'JetBrains Mono, monospace' }, 'SAFE ZONE "1" (3V – 5V)');
-          add('rect', { x: GX0, y: vToY(3), width: GX1 - GX0, height: vToY(2) - vToY(3), fill: '#F59E0B', 'fill-opacity': '0.12' });
-          add('text', { x: GX0 + 8, y: vToY(2.35), fill: '#B45309', 'font-size': '10.5', 'font-weight': '700', 'font-family': 'JetBrains Mono, monospace' }, 'BUFFER (2V – 3V)');
-          add('rect', { x: GX0, y: vToY(2), width: GX1 - GX0, height: vToY(0) - vToY(2), fill: '#3B82F6', 'fill-opacity': '0.15' });
-          add('text', { x: GX0 + 8, y: vToY(0.55), fill: '#1D4ED8', 'font-size': '11.5', 'font-weight': '800', 'font-family': 'JetBrains Mono, monospace' }, 'SAFE ZONE "0" (0V – 2V)');
-        } else {
-          for (var d = 0; d < 10; d++) {
-            var yT = vToY((d + 1) * 0.5);
-            var yB = vToY(d * 0.5);
-            add('rect', { x: GX0, y: yT, width: GX1 - GX0, height: yB - yT, fill: d % 2 === 0 ? '#94A3B8' : '#CBD5E1', 'fill-opacity': '0.18', stroke: '#94A3B8', 'stroke-width': '0.6' });
-            add('text', { x: GX0 + 6, y: (yT + yB) / 2 + 3.5, fill: '#475569', 'font-size': '9.5', 'font-weight': '700', 'font-family': 'JetBrains Mono, monospace' }, 'Digit ' + d + ' (' + (d * 0.5).toFixed(1) + '–' + ((d + 1) * 0.5).toFixed(1) + 'V)');
+      function renderI1Result() {
+        var received = i1Value;
+        var messedUp = false;
+
+        if (i1Mode === 'decimal') {
+          if (i1Noise === 1) {
+            received = Math.min(9, i1Value + 1);
+            if (received === i1Value) received = i1Value - 1;
+            messedUp = true;
+          } else if (i1Noise === 2) {
+            received = (i1Value + 3) % 10;
+            messedUp = true;
           }
         }
+
+        if (i1Mode === 'binary') {
+          var isOn = i1Value === 1;
+          i1BigStage.className = 'rounded-2xl p-6 flex flex-col items-center gap-2 transition ' + (isOn ? 'sem-emerald' : 'sem-blue');
+          i1Emoji.textContent = isOn ? '💡' : '🌑';
+          i1ResultTitle.textContent = 'You sent: ' + (isOn ? 'ON (1)' : 'OFF (0)') + '  →  Friend sees: ' + (isOn ? 'ON (1) ✅' : 'OFF (0) ✅');
+          i1ResultSub.textContent = i1Noise === 2
+            ? 'Even with a LOUD TRACTOR right next to you, a bright light NEVER looks dark!'
+            : 'Super easy to tell apart! Only 2 big choices = zero mistakes.';
+
+          i1VisualStrip.innerHTML =
+            '<div class="grid grid-cols-2 gap-3 max-w-md mx-auto pt-1">' +
+              '<div class="rounded-xl p-3 font-extrabold text-sm ' + (!isOn ? 'sem-blue' : 'ed-subtle ink-muted') + '">0 · Big OFF Box</div>' +
+              '<div class="rounded-xl p-3 font-extrabold text-sm ' + (isOn ? 'sem-emerald' : 'ed-subtle ink-muted') + '">1 · Big ON Box</div>' +
+            '</div>';
+        } else {
+          if (!messedUp) {
+            i1BigStage.className = 'rounded-2xl p-6 sem-amber flex flex-col items-center gap-2 transition';
+            i1Emoji.textContent = '🎛️';
+            i1ResultTitle.textContent = 'You sent: ' + i1Value + '  →  Friend guesses: ' + received + ' ✅';
+            i1ResultSub.textContent = 'Works ONLY when the room is completely silent. Now tap "Busy Bus Stop" or "Loud Tractor Noise!"';
+          } else {
+            i1BigStage.className = 'rounded-2xl p-6 sem-rose flex flex-col items-center gap-2 transition anim-shake';
+            i1Emoji.textContent = '😵';
+            i1ResultTitle.textContent = 'You sent: ' + i1Value + '  →  Friend heard: ' + received + ' ❌ WRONG!';
+            i1ResultSub.textContent = 'Because the 10 levels sit so close together, noise ruins your message! Imagine that happening to your money or phone number!';
+          }
+
+          var boxes = '';
+          for (var i = 0; i <= 9; i++) {
+            var cls = 'rounded-lg py-2 font-mono text-xs font-extrabold ';
+            if (i === i1Value && messedUp) cls += 'sem-amber';
+            else if (i === received && messedUp) cls += 'sem-rose';
+            else if (i === i1Value) cls += 'sem-emerald';
+            else cls += 'ed-subtle ink-muted';
+            boxes += '<div class="' + cls + '">' + i + '</div>';
+          }
+          i1VisualStrip.innerHTML = '<div class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 pt-1">' + boxes + '</div>';
+        }
       }
 
-      function updateB1TargetLine() {
-        var y = vToY(b1TargetVoltage());
-        b1TargetLine.setAttribute('y1', y);
-        b1TargetLine.setAttribute('y2', y);
-      }
-
-      function setB1Mode(mode) {
-        b1Mode = mode;
-        b1Target = mode === 'binary' ? 1 : 4;
-        b1ModeBinary.className = 'tap-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ' +
-          (mode === 'binary' ? 'sem-emerald' : 'ed-card ink-sub');
-        b1ModeDecimal.className = 'tap-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ' +
-          (mode === 'decimal' ? 'sem-rose' : 'ed-card ink-sub');
-        b1ModeCaption.textContent = mode === 'binary'
-          ? '2 huge safe zones: Low (0V–2V) = 0, High (3V–5V) = 1'
-          : '10 tiny 0.5V slices — tiny noise turns 4 into 3 or 5!';
-        b1AnalogyText.textContent = mode === 'binary'
-          ? 'Like a bedroom light switch: clearly ON or clearly OFF!'
-          : 'Like a 10-step fan knob in the dark: super easy to read wrong!';
-        renderB1Buttons();
-        renderB1Bands();
-        updateB1TargetLine();
-      }
-
-      b1ModeBinary.addEventListener('click', function () { setB1Mode('binary'); });
-      b1ModeDecimal.addEventListener('click', function () { setB1Mode('decimal'); });
-      b1NoiseSlider.addEventListener('input', function (e) {
-        b1Noise = Number(e.target.value);
-        b1NoiseLabel.textContent = b1Noise + '%';
+      i1ModeBinary.addEventListener('click', function () {
+        i1Mode = 'binary';
+        i1Value = 1;
+        i1ModeBinary.className = 'tap-btn p-3 rounded-xl text-sm font-extrabold sem-emerald text-left transition';
+        i1ModeDecimal.className = 'tap-btn p-3 rounded-xl text-sm font-extrabold ed-card ink-sub text-left transition';
+        renderI1SendButtons();
+        renderI1Result();
       });
 
-      function tickB1Wave() {
-        b1Phase += 0.2;
-        var base = b1TargetVoltage();
-        var amp = (b1Noise / 100) * 1.75;
-        var jitter = (Math.sin(b1Phase * 1.6) * 0.58 + Math.cos(b1Phase * 3.7) * 0.42) * amp;
-        var v = Math.max(0.05, Math.min(4.95, base + jitter));
+      i1ModeDecimal.addEventListener('click', function () {
+        i1Mode = 'decimal';
+        i1Value = 4;
+        i1ModeDecimal.className = 'tap-btn p-3 rounded-xl text-sm font-extrabold sem-rose text-left transition';
+        i1ModeBinary.className = 'tap-btn p-3 rounded-xl text-sm font-extrabold ed-card ink-sub text-left transition';
+        renderI1SendButtons();
+        renderI1Result();
+      });
 
-        b1Samples.shift();
-        b1Samples.push(v);
+      document.querySelectorAll('.i1-noise-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          i1Noise = Number(btn.dataset.noise);
+          document.querySelectorAll('.i1-noise-btn').forEach(function (b) {
+            b.className = 'i1-noise-btn tap-btn px-3 py-2 rounded-xl text-sm font-extrabold ed-card ink-main transition';
+          });
+          var activeCls = i1Noise === 0 ? 'sem-emerald' : (i1Noise === 1 ? 'sem-amber' : 'sem-rose');
+          btn.className = 'i1-noise-btn tap-btn px-3 py-2 rounded-xl text-sm font-extrabold transition ' + activeCls;
+          renderI1Result();
+        });
+      });
 
-        var step = (GX1 - GX0) / (b1Samples.length - 1);
-        var d = '';
-        for (var i = 0; i < b1Samples.length; i++) {
-          var x = GX0 + i * step;
-          var y = vToY(b1Samples[i]);
-          d += (i === 0 ? 'M ' : ' L ') + x.toFixed(1) + ' ' + y.toFixed(1);
-        }
-        b1WavePath.setAttribute('d', d);
-        b1TipDot.setAttribute('cy', vToY(v));
-        b1VoltReadout.textContent = 'Live: ' + v.toFixed(2) + 'V';
+      // =====================================================================
+      // IDEA 2: 4 SIMPLE BULBS + TYPE YOUR NAME (ASCII & UNICODE)
+      // =====================================================================
+      var fourWeights = [8, 4, 2, 1];
+      var fourState = [0, 1, 0, 1]; // starts at 5
 
-        var got = b1Decode(v);
-        var ok = got === b1Target;
-        var strokeCol = ok ? '#059669' : '#E11D48';
-        b1WavePath.setAttribute('stroke', strokeCol);
-        b1TipDot.setAttribute('fill', strokeCol);
-        b1BigDigit.textContent = String(got);
-
-        if (ok) {
-          var isZero = b1Mode === 'binary' && b1Target === 0;
-          b1StatusPill.textContent = 'SAFE! Sent ' + b1Target + ' → Read ' + got;
-          b1StatusPill.className = 'font-mono text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-lg w-fit shrink-0 ' + (isZero ? 'sem-blue' : 'sem-emerald');
-          b1SwitchCard.className = 'md:col-span-4 rounded-xl p-4 flex flex-col items-center justify-center text-center gap-2 transition ' + (isZero ? 'sem-blue' : 'sem-emerald');
-          b1BulbCircle.style.borderColor = isZero ? 'var(--blue-stroke)' : 'var(--emerald-stroke)';
-          b1BigDigit.style.color = isZero ? 'var(--blue-text)' : 'var(--emerald-text)';
-          b1SwitchState.textContent = b1Mode === 'binary'
-            ? (got === 1 ? 'SWITCH ON (High Volt)' : 'SWITCH OFF (Low Volt)')
-            : 'READ DIGIT ' + got;
-        } else {
-          b1StatusPill.textContent = 'OOPS! CORRUPTED: Sent ' + b1Target + ' → Read ' + got;
-          b1StatusPill.className = 'font-mono text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-lg sem-rose w-fit shrink-0';
-          b1SwitchCard.className = 'md:col-span-4 rounded-xl p-4 sem-rose flex flex-col items-center justify-center text-center gap-2 transition';
-          b1BulbCircle.style.borderColor = 'var(--rose-stroke)';
-          b1BigDigit.style.color = 'var(--rose-text)';
-          b1SwitchState.textContent = 'WRONG DATA! NOISE HIT!';
-        }
-
-        requestAnimationFrame(tickB1Wave);
-      }
-
-      // =======================================================================
-      // CHAPTER 2: ASCII & UNICODE LIVE DECODER + 8-BIT SWITCHBOARD
-      // =======================================================================
-      var BIT_WEIGHTS = [128, 64, 32, 16, 8, 4, 2, 1];
-      var a2Bits = [0, 1, 0, 0, 0, 0, 0, 1]; // 'A' = 65
-      var encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-
-      var a2NameInput = document.getElementById('a2NameInput');
-      var a2WordGrid = document.getElementById('a2WordGrid');
-      var a2SwitchGrid = document.getElementById('a2SwitchGrid');
-      var a2BinOut = document.getElementById('a2BinOut');
-      var a2DecOut = document.getElementById('a2DecOut');
-      var a2MathOut = document.getElementById('a2MathOut');
-      var a2CharOut = document.getElementById('a2CharOut');
-
-      function toBin8(n) {
-        return n.toString(2).padStart(8, '0');
-      }
-
-      function renderA2Word() {
-        var chars = Array.from(a2NameInput.value || 'Hi!');
-        a2WordGrid.innerHTML = '';
-        chars.forEach(function (ch) {
-          var cp = ch.codePointAt(0);
-          var isAscii = cp >= 0 && cp <= 127;
+      function renderFourBulbs() {
+        var grid = document.getElementById('i2FourBulbs');
+        grid.innerHTML = '';
+        var sum = 0;
+        var parts = [];
+        fourState.forEach(function (b, idx) {
+          if (b === 1) { sum += fourWeights[idx]; parts.push(fourWeights[idx]); }
           var btn = document.createElement('button');
           btn.type = 'button';
-
-          if (isAscii) {
-            var bin = toBin8(cp);
-            btn.className = 'ed-card p-3 text-left flex flex-col gap-1.5 hover:opacity-90 transition cursor-pointer';
-            var top = document.createElement('div');
-            top.className = 'flex items-center justify-between gap-2';
-            var letter = document.createElement('span');
-            letter.className = 'font-mono text-xl font-extrabold ink-main';
-            letter.textContent = ch === ' ' ? '␣' : ch;
-            var codeTag = document.createElement('span');
-            codeTag.className = 'font-mono text-xs font-bold px-2 py-0.5 rounded sem-amber';
-            codeTag.textContent = '#' + cp;
-            top.append(letter, codeTag);
-
-            var binSpan = document.createElement('div');
-            binSpan.className = 'font-mono text-xs font-bold tracking-wider';
-            binSpan.style.color = 'var(--blue-text)';
-            binSpan.textContent = bin;
-
-            var leds = document.createElement('div');
-            leds.className = 'flex gap-1';
-            bin.split('').forEach(function (b) {
-              var dot = document.createElement('span');
-              dot.className = 'w-2.5 h-2.5 rounded-full';
-              dot.style.backgroundColor = b === '1' ? 'var(--emerald-stroke)' : 'var(--border-main)';
-              leds.appendChild(dot);
-            });
-
-            btn.append(top, binSpan, leds);
-            btn.addEventListener('click', function () {
-              setA2Byte(cp);
-            });
-          } else {
-            var byteCount = encoder ? encoder.encode(ch).length : 4;
-            btn.className = 'rounded-xl p-3 text-left flex flex-col gap-1.5 sem-violet cursor-default';
-            var topU = document.createElement('div');
-            topU.className = 'flex items-center justify-between gap-2';
-            var sym = document.createElement('span');
-            sym.className = 'text-2xl leading-none';
-            sym.textContent = ch;
-            var uTag = document.createElement('span');
-            uTag.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-card ink-main';
-            uTag.textContent = byteCount + ' bytes';
-            topU.append(sym, uTag);
-
-            var uNote = document.createElement('div');
-            uNote.className = 'font-mono text-xs font-bold';
-            uNote.textContent = 'Unicode U+' + cp.toString(16).toUpperCase();
-            var uSub = document.createElement('div');
-            uSub.className = 'text-xs font-semibold';
-            uSub.textContent = 'Too big for 1-Byte ASCII!';
-            btn.append(topU, uNote, uSub);
-          }
-
-          a2WordGrid.appendChild(btn);
-        });
-      }
-
-      function setA2Byte(num, flipIdx) {
-        var c = Math.max(0, Math.min(255, num));
-        a2Bits = BIT_WEIGHTS.map(function (w) { return (c & w) ? 1 : 0; });
-        renderA2Switchboard(flipIdx);
-      }
-
-      function renderA2Switchboard(flipIdx) {
-        a2SwitchGrid.innerHTML = '';
-        var sum = 0;
-        var terms = [];
-        a2Bits.forEach(function (b, idx) {
-          if (b === 1) {
-            sum += BIT_WEIGHTS[idx];
-            terms.push(BIT_WEIGHTS[idx]);
-          }
-          var card = document.createElement('button');
-          card.type = 'button';
-          var anim = idx === flipIdx ? ' anim-flip' : '';
-          card.className = 'min-h-[78px] rounded-xl p-2 flex flex-col items-center justify-center gap-0.5 transition active:scale-95 ' +
-            (b === 1 ? 'sem-emerald' : 'ed-card ink-muted') + anim;
-          card.innerHTML =
-            '<span class="font-mono text-xs font-bold opacity-80">' + BIT_WEIGHTS[idx] + '</span>' +
-            '<span class="font-mono text-2xl font-extrabold leading-none">' + b + '</span>' +
-            '<span class="font-mono text-[11px] font-bold">' + (b === 1 ? 'ON' : 'OFF') + '</span>';
-          card.addEventListener('click', function () {
-            a2Bits[idx] = a2Bits[idx] === 1 ? 0 : 1;
-            renderA2Switchboard(idx);
+          btn.className = 'min-h-[104px] rounded-2xl p-3 flex flex-col items-center justify-center gap-1 transition active:scale-95 ' +
+            (b === 1 ? 'sem-emerald' : 'ed-card ink-muted');
+          btn.innerHTML =
+            '<span class="text-2xl leading-none" aria-hidden="true">' + (b === 1 ? '💡' : '⚫') + '</span>' +
+            '<span class="font-mono text-sm font-extrabold">' + fourWeights[idx] + '</span>' +
+            '<span class="font-mono text-[11px] font-bold">' + (b === 1 ? 'ON (1)' : 'OFF (0)') + '</span>';
+          btn.addEventListener('click', function () {
+            fourState[idx] = fourState[idx] === 1 ? 0 : 1;
+            renderFourBulbs();
           });
-          a2SwitchGrid.appendChild(card);
+          grid.appendChild(btn);
         });
-
-        a2BinOut.textContent = a2Bits.join('');
-        a2DecOut.textContent = String(sum);
-        a2MathOut.textContent = terms.length ? (terms.join(' + ') + ' = ' + sum) : 'All OFF = 0';
-        if (sum >= 32 && sum <= 126) {
-          a2CharOut.textContent = sum === 32 ? "'␣' (space)" : "'" + String.fromCharCode(sum) + "'";
-        } else {
-          a2CharOut.textContent = 'Invisible key (#' + sum + ')';
-        }
+        document.getElementById('i2FourMath').textContent = parts.length ? (parts.join(' + ') + ' = ' + sum) : 'No bulbs ON = 0';
+        document.getElementById('i2FourBits').textContent = fourState.join('');
+        document.getElementById('i2FourNum').textContent = '= ' + sum;
       }
 
-      a2NameInput.addEventListener('input', renderA2Word);
-      document.querySelectorAll('.a2-preset').forEach(function (btn) {
+      var i2NameInput = document.getElementById('i2NameInput');
+      var i2NameCards = document.getElementById('i2NameCards');
+
+      function renderNameCards() {
+        var chars = Array.from(i2NameInput.value || 'Asha');
+        i2NameCards.innerHTML = '';
+        chars.forEach(function (ch) {
+          var cp = ch.codePointAt(0);
+          var card = document.createElement('div');
+          if (cp <= 127) {
+            var bin = cp.toString(2).padStart(8, '0').split('').join(' ');
+            card.className = 'ed-card p-3.5 flex items-center justify-between gap-3';
+            card.innerHTML =
+              '<div class="flex items-center gap-3 min-w-0">' +
+                '<span class="w-11 h-11 rounded-xl sem-amber flex items-center justify-center font-mono text-xl font-extrabold shrink-0">' + (ch === ' ' ? '␣' : ch.replace(/</g, '&lt;')) + '</span>' +
+                '<div class="min-w-0">' +
+                  '<div class="text-sm font-extrabold ink-main">Secret #: <span style="color: var(--amber-text);">' + cp + '</span></div>' +
+                  '<div class="font-mono text-xs font-bold ink-muted break-all">' + bin + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<span class="font-mono text-[11px] font-extrabold px-2 py-1 rounded-md sem-emerald shrink-0">ASCII</span>';
+          } else {
+            card.className = 'rounded-xl p-3.5 sem-violet flex items-center justify-between gap-3';
+            card.innerHTML =
+              '<div class="flex items-center gap-3 min-w-0">' +
+                '<span class="text-3xl leading-none shrink-0">' + ch + '</span>' +
+                '<div class="min-w-0">' +
+                  '<div class="text-sm font-extrabold">World Code Book!</div>' +
+                  '<div class="text-xs font-semibold opacity-90">Needs Unicode (too big for ASCII)</div>' +
+                '</div>' +
+              '</div>';
+          }
+          i2NameCards.appendChild(card);
+        });
+      }
+
+      i2NameInput.addEventListener('input', renderNameCards);
+      document.querySelectorAll('.i2-preset').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          a2NameInput.value = btn.dataset.word;
-          renderA2Word();
-          var firstCp = Array.from(btn.dataset.word)[0].codePointAt(0);
-          if (firstCp <= 127) setA2Byte(firstCp);
+          i2NameInput.value = btn.dataset.name;
+          renderNameCards();
         });
       });
 
-      document.getElementById('a2CaseTrickBtn').addEventListener('click', function () {
-        var cur = a2Bits.reduce(function (acc, b, i) { return acc + (b ? BIT_WEIGHTS[i] : 0); }, 0);
-        // Flip bit 32 (index 2) between uppercase/lowercase
-        if (cur === 65) setA2Byte(97, 2);
-        else setA2Byte(65, 2);
+      var isUpperA = true;
+      document.getElementById('i2PeekFlipBtn').addEventListener('click', function () {
+        isUpperA = !isUpperA;
+        document.getElementById('i2PeekOut').textContent = isUpperA
+          ? "'A' = 65 = 0 1 0 0 0 0 0 1"
+          : "'a' = 97 = 0 1 1 0 0 0 0 1  (only switch 32 flipped!)";
       });
 
-      // =======================================================================
-      // CHAPTER 3: EVOLUTION OF PROGRAMMING LANGUAGES
-      // =======================================================================
-      var C3_LEVELS = {
-        machine: {
-          title: 'Level 1: Machine Code (Pure 0s & 1s)',
-          badge: '1940s · Super Hard',
-          badgeCls: 'sem-rose',
-          code: '10110000 01001000 11100110 00000001\n10110000 01101001 11100110 00000001\n11110100 00000000 00000000 00000000\n\nGoal: Just say "Hi" on the screen!',
-          desc: 'In the 1940s, programmers had to feed raw 0s and 1s straight into the machine! One single wrong digit ruined the whole thing — and it took hours just to do simple math.',
-          humanPct: '5%', humanColor: 'var(--rose-stroke)',
-          cpuPct: '100%', cpuColor: 'var(--blue-stroke)',
-          verdictCls: 'sem-rose',
-          verdict: 'The computer loves it. Human brains give up in 10 seconds!'
+      // =====================================================================
+      // IDEA 3: WHY CODING LANGUAGES EXIST
+      // =====================================================================
+      var I3_ERAS = {
+        old: {
+          cls: 'sem-rose',
+          ex: '01001000 01101001 00100001',
+          desc: 'Long ago, people had to enter pure 0s and 1s! One tiny mistake broke everything — super tiring!'
         },
-        assembly: {
-          title: 'Level 2: Assembly (Tiny Short Words)',
-          badge: '1950s · Slightly Easier',
-          badgeCls: 'sem-amber',
-          code: 'PUT  72   -> Box A   (72 means "H")\nSHOW Box A           (prints H)\nPUT  105  -> Box A   (105 means "i")\nSHOW Box A           (prints i)',
-          desc: 'Humans got tired of endless 0s & 1s and gave each pattern a tiny nickname (in real Assembly, words like MOV and OUT). Still lots of tiny steps just to print 2 letters!',
-          humanPct: '35%', humanColor: 'var(--amber-stroke)',
-          cpuPct: '95%', cpuColor: 'var(--blue-stroke)',
-          verdictCls: 'sem-amber',
-          verdict: 'Better than raw 0s & 1s — still takes 10× more work than needed!'
+        mid: {
+          cls: 'sem-amber',
+          ex: 'PUT 72 → BOX  ·  SHOW BOX\nPUT 105 → BOX ·  SHOW BOX',
+          desc: 'Better than raw 0s & 1s, using tiny short words — still way too many steps just to say "Hi!"'
         },
-        high: {
-          title: 'Level 3: Python (Easy Human Language!)',
-          badge: 'Today · Just 1 Line!',
-          badgeCls: 'sem-emerald',
-          code: 'print("Hi")\n\n(English meaning: "Hey computer, show Hi on the screen!")',
-          desc: 'It reads almost like regular English! You don\'t need to worry about electric switches at all — a Translator automatically turns this 1 line into 0s & 1s for you.',
-          humanPct: '95%', humanColor: 'var(--emerald-stroke)',
-          cpuPct: '45%', cpuColor: 'var(--blue-stroke)',
-          verdictCls: 'sem-emerald',
-          verdict: 'Even if you have never coded before, you already understand that line!'
+        now: {
+          cls: 'sem-emerald',
+          ex: 'print("Hi!")',
+          desc: 'Reads almost like plain English! Anyone can learn this on Day 1 — and a Translator handles the 0s & 1s!'
         }
       };
 
-      function renderC3(lvlKey) {
-        var d = C3_LEVELS[lvlKey];
-        document.querySelectorAll('.c3-lvl-btn').forEach(function (btn) {
-          var active = btn.dataset.lvl === lvlKey;
-          btn.className = 'c3-lvl-btn tap-btn rounded-xl p-3.5 text-left transition ' +
-            (active ? d.badgeCls : 'ed-subtle hover:opacity-90');
+      function setI3Era(key) {
+        var d = I3_ERAS[key];
+        document.querySelectorAll('.i3-era-btn').forEach(function (b) {
+          b.className = 'i3-era-btn tap-btn rounded-xl p-3.5 text-left transition ' +
+            (b.dataset.era === key ? d.cls : 'ed-subtle');
         });
-        document.getElementById('c3Title').textContent = d.title;
-        var eb = document.getElementById('c3EraBadge');
-        eb.textContent = d.badge;
-        eb.className = 'font-mono text-xs font-bold px-2.5 py-1 rounded-md ' + d.badgeCls;
-        document.getElementById('c3CodeBox').textContent = d.code;
-        document.getElementById('c3Desc').textContent = d.desc;
-        document.getElementById('c3HumanPct').textContent = d.humanPct;
-        document.getElementById('c3HumanBar').style.width = d.humanPct;
-        document.getElementById('c3HumanBar').style.backgroundColor = d.humanColor;
-        document.getElementById('c3CpuPct').textContent = d.cpuPct;
-        document.getElementById('c3CpuBar').style.width = d.cpuPct;
-        document.getElementById('c3CpuBar').style.backgroundColor = d.cpuColor;
-        var v = document.getElementById('c3Verdict');
-        v.textContent = d.verdict;
-        v.className = 'rounded-lg p-3 text-xs sm:text-sm font-bold leading-snug ' + d.verdictCls;
+        var ex = document.getElementById('i3BigExample');
+        ex.textContent = d.ex;
+        ex.className = 'rounded-xl p-4 font-mono text-base sm:text-xl font-extrabold text-center break-words whitespace-pre-line ' + d.cls;
+        document.getElementById('i3Explain').textContent = d.desc;
       }
 
-      document.querySelectorAll('.c3-lvl-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () { renderC3(btn.dataset.lvl); });
+      document.querySelectorAll('.i3-era-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () { setI3Era(btn.dataset.era); });
       });
 
-      // =======================================================================
-      // CHAPTER 4: COMPILER VS INTERPRETER BUG RACE
-      // =======================================================================
-      var c4BugOn = true;
-      var c4Timers = [];
+      // =====================================================================
+      // IDEA 4: COMPILER VS INTERPRETER (FLYING ELEPHANTS SHOPPING LIST!)
+      // =====================================================================
+      var i4BugOn = true;
+      var i4Timers = [];
 
-      function getC4Lines() {
+      function getI4Steps() {
         return [
-          'Step 1: Say "App started!"',
-          'Step 2: Say "Loading your profile..."',
-          c4BugOn ? 'Step 3: Add 10 + "APPLE"   ← Oops! Impossible!' : 'Step 3: Add 10 + 5  (equals 15!)',
-          'Step 4: Say "Welcome home!"'
+          '1. Buy Milk 🥛',
+          '2. Buy Sugar 🍚',
+          i4BugOn ? '3. Buy 5 Flying Elephants! 🐘' : '3. Buy Tea Leaves 🍃',
+          '4. Make Hot Tea! ☕'
         ];
       }
 
-      function clearC4Timers() {
-        c4Timers.forEach(function (t) { clearTimeout(t); });
-        c4Timers = [];
+      function clearI4() {
+        i4Timers.forEach(function (t) { clearTimeout(t); });
+        i4Timers = [];
       }
 
-      function renderC4Lines(prefix, statuses) {
-        var lines = getC4Lines();
-        var box = document.getElementById(prefix + 'Lines');
-        box.innerHTML = lines.map(function (ln, idx) {
-          var st = statuses[idx] || 'idle';
-          var cls = 'px-3 py-2 rounded-lg border transition ';
-          if (st === 'scan') cls += 'sem-amber';
+      function drawI4List(id, states) {
+        var steps = getI4Steps();
+        document.getElementById(id).innerHTML = steps.map(function (txt, idx) {
+          var st = states[idx] || 'idle';
+          var cls = 'rounded-xl px-3.5 py-2.5 border transition ';
+          if (st === 'check') cls += 'sem-amber';
           else if (st === 'ok') cls += 'sem-emerald';
           else if (st === 'err') cls += 'sem-rose anim-shake';
           else if (st === 'skip') cls += 'ed-subtle opacity-45';
           else cls += 'ed-subtle ink-main';
-          return '<div class="' + cls + '">' + ln.replace(/</g, '&lt;') + '</div>';
+          return '<div class="' + cls + '">' + txt + '</div>';
         }).join('');
       }
 
-      function resetC4() {
-        clearC4Timers();
-        renderC4Lines('c4Comp', []);
-        renderC4Lines('c4Int', []);
-        document.getElementById('c4CompPill').textContent = 'IDLE';
-        document.getElementById('c4CompPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg ed-subtle ink-muted';
-        document.getElementById('c4IntPill').textContent = 'IDLE';
-        document.getElementById('c4IntPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg ed-subtle ink-muted';
-        document.getElementById('c4CompOut').textContent = 'Waiting to start…';
-        document.getElementById('c4IntOut').textContent = 'Waiting to start…';
-        document.getElementById('c4CompNote').textContent = '';
-        document.getElementById('c4IntNote').textContent = '';
+      function resetI4() {
+        clearI4();
+        drawI4List('i4CompList', []);
+        drawI4List('i4IntList', []);
+        document.getElementById('i4CompBadge').textContent = 'Ready';
+        document.getElementById('i4CompBadge').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg ed-subtle ink-muted shrink-0';
+        document.getElementById('i4IntBadge').textContent = 'Ready';
+        document.getElementById('i4IntBadge').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg ed-subtle ink-muted shrink-0';
+        document.getElementById('i4CompOut').textContent = 'Waiting…';
+        document.getElementById('i4IntOut').textContent = 'Waiting…';
       }
 
-      document.getElementById('c4BugToggle').addEventListener('click', function () {
-        c4BugOn = !c4BugOn;
-        this.textContent = c4BugOn ? '🐞 Bug on Line 3: ON' : '✅ Bug on Line 3: OFF (Clean)';
-        this.className = 'tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ' + (c4BugOn ? 'sem-rose' : 'sem-emerald');
-        resetC4();
+      document.getElementById('i4BugBtn').addEventListener('click', function () {
+        i4BugOn = !i4BugOn;
+        this.textContent = i4BugOn ? '🐘 Mistake on Step 3: ON' : '🍃 Step 3 Fixed: Tea Leaves!';
+        this.className = 'tap-btn px-4 py-2 rounded-xl text-sm font-extrabold transition ' + (i4BugOn ? 'sem-rose' : 'sem-emerald');
+        resetI4();
       });
 
-      document.getElementById('c4ResetBtn').addEventListener('click', resetC4);
+      document.getElementById('i4ResetBtn').addEventListener('click', resetI4);
 
-      document.getElementById('c4RunBtn').addEventListener('click', function () {
-        resetC4();
-        var compPill = document.getElementById('c4CompPill');
-        var intPill = document.getElementById('c4IntPill');
-        var compOut = document.getElementById('c4CompOut');
-        var intOut = document.getElementById('c4IntOut');
-        var compNote = document.getElementById('c4CompNote');
-        var intNote = document.getElementById('c4IntNote');
+      document.getElementById('i4RunBtn').addEventListener('click', function () {
+        resetI4();
+        var cb = document.getElementById('i4CompBadge');
+        var ib = document.getElementById('i4IntBadge');
+        var co = document.getElementById('i4CompOut');
+        var io = document.getElementById('i4IntOut');
 
-        // COMPILER: scans ALL 4 lines first
-        compPill.textContent = 'READING ALL…';
-        compPill.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-amber';
-        compOut.textContent = '(Nothing on screen yet — checking every single step first...)';
-        renderC4Lines('c4Comp', ['scan', 'scan', 'scan', 'scan']);
+        // Compiler checks ALL steps first
+        cb.textContent = 'Checking all…';
+        cb.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-amber shrink-0';
+        co.textContent = 'Reading the whole list before buying anything…';
+        drawI4List('i4CompList', ['check', 'check', 'check', 'check']);
 
-        c4Timers.push(setTimeout(function () {
-          if (c4BugOn) {
-            renderC4Lines('c4Comp', ['skip', 'skip', 'err', 'skip']);
-            compPill.textContent = 'STOPPED FIRST';
-            compPill.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-rose';
-            compOut.textContent = '(EMPTY — 0 steps ran!)';
-            compNote.textContent = 'The Book Translator caught the silly mistake on Step 3 BEFORE starting — so nothing ran yet!';
-            compNote.style.color = 'var(--rose-text)';
+        i4Timers.push(setTimeout(function () {
+          if (i4BugOn) {
+            drawI4List('i4CompList', ['skip', 'skip', 'err', 'skip']);
+            cb.textContent = 'Stopped!';
+            cb.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-rose shrink-0';
+            co.textContent = 'Bought NOTHING! "Fix Step 3 first — there are no flying elephants!"';
           } else {
-            renderC4Lines('c4Comp', ['ok', 'ok', 'ok', 'ok']);
-            compPill.textContent = 'DONE · FAST!';
-            compPill.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald';
-            compOut.textContent = 'App started!\nLoading your profile...\n10 + 5 = 15\nWelcome home!';
-            compNote.textContent = 'All 4 steps passed the check! Translated once into a fast app and ran everything smoothly.';
-            compNote.style.color = 'var(--emerald-text)';
+            drawI4List('i4CompList', ['ok', 'ok', 'ok', 'ok']);
+            cb.textContent = 'Done! Fast!';
+            cb.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald shrink-0';
+            co.textContent = 'Whole list passed! Bought everything & made hot tea! ☕';
           }
-        }, 900));
+        }, 950));
 
-        // INTERPRETER: immediately runs step 1, then step 2, then hits step 3
-        intPill.textContent = 'DOING STEP 1';
-        intPill.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-blue';
-        renderC4Lines('c4Int', ['ok', 'idle', 'idle', 'idle']);
-        intOut.textContent = 'App started!';
+        // Interpreter starts RIGHT AWAY step by step
+        ib.textContent = 'Step 1';
+        ib.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-blue shrink-0';
+        drawI4List('i4IntList', ['ok', 'idle', 'idle', 'idle']);
+        io.textContent = 'Bought Milk ✓';
 
-        c4Timers.push(setTimeout(function () {
-          intPill.textContent = 'DOING STEP 2';
-          renderC4Lines('c4Int', ['ok', 'ok', 'idle', 'idle']);
-          intOut.textContent = 'App started!\nLoading your profile...';
-        }, 550));
+        i4Timers.push(setTimeout(function () {
+          ib.textContent = 'Step 2';
+          drawI4List('i4IntList', ['ok', 'ok', 'idle', 'idle']);
+          io.textContent = 'Bought Milk ✓, Sugar ✓';
+        }, 650));
 
-        c4Timers.push(setTimeout(function () {
-          if (c4BugOn) {
-            intPill.textContent = 'STOPPED AT STEP 3';
-            intPill.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-rose';
-            renderC4Lines('c4Int', ['ok', 'ok', 'err', 'skip']);
-            intOut.textContent = 'App started!\nLoading your profile...\nOops! Can\'t add 10 + "APPLE" on Step 3!';
-            intNote.textContent = 'Look! Steps 1 & 2 ALREADY appeared on screen — it only stopped when it actually reached Step 3!';
-            intNote.style.color = 'var(--rose-text)';
+        i4Timers.push(setTimeout(function () {
+          if (i4BugOn) {
+            ib.textContent = 'Stopped at 3!';
+            ib.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-rose shrink-0';
+            drawI4List('i4IntList', ['ok', 'ok', 'err', 'skip']);
+            io.textContent = 'Already bought Milk & Sugar — THEN stopped at Flying Elephants!';
           } else {
-            intPill.textContent = 'DOING STEP 3';
-            renderC4Lines('c4Int', ['ok', 'ok', 'ok', 'idle']);
-            intOut.textContent = 'App started!\nLoading your profile...\n10 + 5 = 15';
+            ib.textContent = 'Step 3';
+            drawI4List('i4IntList', ['ok', 'ok', 'ok', 'idle']);
+            io.textContent = 'Bought Milk ✓, Sugar ✓, Tea Leaves ✓';
           }
-        }, 1150));
+        }, 1300));
 
-        if (!c4BugOn) {
-          c4Timers.push(setTimeout(function () {
-            intPill.textContent = 'DONE';
-            intPill.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald';
-            renderC4Lines('c4Int', ['ok', 'ok', 'ok', 'ok']);
-            intOut.textContent = 'App started!\nLoading your profile...\n10 + 5 = 15\nWelcome home!';
-            intNote.textContent = 'Read and did every step live, one by one from top to bottom!';
-            intNote.style.color = 'var(--emerald-text)';
-          }, 1700));
+        if (!i4BugOn) {
+          i4Timers.push(setTimeout(function () {
+            ib.textContent = 'Done!';
+            ib.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald shrink-0';
+            drawI4List('i4IntList', ['ok', 'ok', 'ok', 'ok']);
+            io.textContent = 'Finished every step live — hot tea is ready! ☕';
+          }, 1900));
         }
       });
 
-      // =======================================================================
-      // CHAPTER 5: HOW PYTHON ACTUALLY WORKS (4-STAGE PIPELINE)
-      // =======================================================================
-      var P5_PROGS = {
-        hello: {
-          file: 'hello.py',
-          stages: [
-            {
-              title: 'STAGE 1 · hello.py (Your Friendly Note)',
-              cls: 'sem-emerald',
-              code: 'print("Hi Asha!")\n\n(Just one simple sentence telling Python:\n "Show Hi Asha! on my screen.")',
-              explain: 'You type one simple English-like line and press Play. Zero scary math or 0s and 1s!'
-            },
-            {
-              title: 'STAGE 2 · Simple Cheat-Sheet (Bytecode)',
-              cls: 'sem-violet',
-              code: 'Python rewrites your note into tiny steps:\n\n  1. Remember the words "Hi Asha!"\n  2. Get the "print on screen" tool ready\n  3. Show "Hi Asha!"\n\n(Saved secretly as a .pyc Bytecode file)',
-              explain: 'Surprise! Before running, Python quietly turns your file into a simpler cheat-sheet called Bytecode.'
-            },
-            {
-              title: 'STAGE 3 · Helper Robot (PVM)',
-              cls: 'sem-amber',
-              code: 'Helper Robot reads one mini-step at a time:\n\n  Step 1 -> Grabbed "Hi Asha!" ✓\n  Step 2 -> Found screen tool ✓\n  Step 3 -> Asking laptop to draw pixels ✓',
-              explain: 'The PVM (Python Virtual Machine) is just a helper program that follows that cheat-sheet step by step.'
-            },
-            {
-              title: 'STAGE 4 · Electric Switches & Your Screen',
-              cls: 'sem-blue',
-              code: 'Using the ASCII secret code book:\n  H = 72  -> 01001000\n  i = 105 -> 01101001 ...\n\nWhat YOU see on screen:\n> Hi Asha!',
-              explain: 'Your laptop flips billions of tiny light switches ON & OFF — and "Hi Asha!" pops onto your screen!'
-            }
-          ]
-        },
-        math: {
-          file: 'add.py',
-          stages: [
-            {
-              title: 'STAGE 1 · add.py (Your Friendly Note)',
-              cls: 'sem-emerald',
-              code: 'print(2 + 3)\n\n(Just asking Python:\n "Add 2 and 3, then show me the answer!")',
-              explain: 'No complicated setup — literally one short line even a 10-year-old can read!'
-            },
-            {
-              title: 'STAGE 2 · Simple Cheat-Sheet (Bytecode)',
-              cls: 'sem-violet',
-              code: 'Python rewrites your note into tiny steps:\n\n  1. Pick up the number 2\n  2. Pick up the number 3\n  3. Add them together\n  4. Show the answer on screen',
-              explain: 'Python breaks your request into tiny baby steps so the runner robot can do them effortlessly.'
-            },
-            {
-              title: 'STAGE 3 · Helper Robot (PVM)',
-              cls: 'sem-amber',
-              code: 'Helper Robot does each step:\n\n  2 + 3 -> asks CPU brain -> gets 5!\n  Converts "5" using ASCII (#53)',
-              explain: 'It works identically on Windows, Mac, and Linux — that is why Python runs almost everywhere!'
-            },
-            {
-              title: 'STAGE 4 · Electric Switches & Your Screen',
-              cls: 'sem-blue',
-              code: 'In Binary (0s & 1s):\n  2 is 00000010\n+ 3 is 00000011\n= 5 is 00000101\n\nWhat YOU see on screen:\n> 5',
-              explain: 'Inside the chip, pure electricity computes 10 + 11 = 101 in less than a blink — and prints 5!'
-            }
-          ]
-        }
-      };
-
-      var p5Prog = 'hello';
-      var p5Stage = 1;
-      var p5Timer = null;
-
-      function stopP5() {
-        if (p5Timer) { clearInterval(p5Timer); p5Timer = null; }
-        document.getElementById('p5PlayBtn').textContent = '▶ Play Journey';
-      }
-
-      function renderP5() {
-        var prog = P5_PROGS[p5Prog];
-        var st = prog.stages[p5Stage - 1];
-        document.getElementById('p5FileLabel').textContent = prog.file;
-        document.getElementById('p5CodeTitle').textContent = st.title;
-        document.getElementById('p5CodeContent').textContent = st.code;
-        document.getElementById('p5ExplainText').textContent = st.explain;
-        document.getElementById('p5ExplainCard').className = 'lg:col-span-5 rounded-xl p-4 flex flex-col justify-center gap-1.5 anim-pop ' + st.cls;
-
-        var clsList = ['sem-emerald', 'sem-violet', 'sem-amber', 'sem-blue'];
-        document.querySelectorAll('.p5-stage').forEach(function (el) {
-          var n = Number(el.dataset.pstage);
-          if (n === p5Stage) {
-            el.className = 'p5-stage text-left rounded-xl p-4 flex flex-col gap-2 transition cursor-pointer ' + clsList[n - 1];
-          } else {
-            el.className = 'p5-stage text-left rounded-xl p-4 ed-card flex flex-col gap-2 transition cursor-pointer opacity-80 hover:opacity-100';
-          }
-        });
-      }
-
-      document.querySelectorAll('.p5-prog-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          stopP5();
-          p5Prog = btn.dataset.prog;
-          p5Stage = 1;
-          document.querySelectorAll('.p5-prog-btn').forEach(function (b) {
-            b.className = 'p5-prog-btn tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold transition ' +
-              (b.dataset.prog === p5Prog ? 'sem-emerald' : 'ed-card ink-sub');
-          });
-          renderP5();
-        });
-      });
-
-      document.querySelectorAll('.p5-stage').forEach(function (el) {
-        el.addEventListener('click', function () {
-          stopP5();
-          p5Stage = Number(el.dataset.pstage);
-          renderP5();
-        });
-      });
-
-      document.getElementById('p5NextBtn').addEventListener('click', function () {
-        stopP5();
-        p5Stage = p5Stage < 4 ? p5Stage + 1 : 1;
-        renderP5();
-      });
-
-      document.getElementById('p5ResetBtn').addEventListener('click', function () {
-        stopP5();
-        p5Stage = 1;
-        renderP5();
-      });
-
-      document.getElementById('p5PlayBtn').addEventListener('click', function () {
-        if (p5Timer) { stopP5(); return; }
-        p5Stage = 1;
-        renderP5();
-        this.textContent = '⏸ Pause';
-        p5Timer = setInterval(function () {
-          if (p5Stage < 4) { p5Stage++; renderP5(); }
-          else { stopP5(); }
-        }, 1600);
-      });
-
-      // =======================================================================
-      // CHAPTER 6: QUICK 5-QUESTION FUN QUIZ
-      // =======================================================================
-      var QUIZ = [
+      // =====================================================================
+      // IDEA 5: PYTHON 4-STEP FRIENDLY STORY
+      // =====================================================================
+      var I5_STEPS = [
         {
-          q: '1. Why do computer wires use Binary (0 & 1) instead of 0 to 9?',
-          opts: ['Engineers forgot digits 2–9', '2 wide voltage zones survive heat & noise safely', 'Binary uses more electricity'],
-          ans: 1,
-          why: 'Real wires have electrical noise. Two wide zones (Low vs High) stay super reliable!'
+          cls: 'sem-emerald',
+          title: 'Step 1: You write one friendly sentence!',
+          visual: 'print("Hi!")',
+          desc: 'That\'s it! You just write a short note telling Python: "Show the word Hi! on my screen."'
         },
         {
-          q: '2. What is ASCII?',
-          opts: ['A video game engine', 'A code table turning letters into numbers (A = 65)', 'A brand of laptop charger'],
-          ans: 1,
-          why: 'ASCII assigns a standard number to every English key so computers can store text as 0s & 1s.'
+          cls: 'sem-violet',
+          title: 'Step 2: Python makes a simpler checklist!',
+          visual: '1. Get the word "Hi!"   2. Show it on screen',
+          desc: 'Behind the scenes, Python quietly shortens your note into tiny baby steps (called Bytecode) so it is easy to run.'
         },
         {
-          q: '3. Only ONE bit changes between "A" (65) and "a" (97). Which switch?',
-          opts: ['Switch 1', 'Switch 32', 'Switch 128'],
-          ans: 1,
-          why: '65 + 32 = 97! The ASCII inventors designed uppercase and lowercase to differ by just bit 32.'
+          cls: 'sem-amber',
+          title: 'Step 3: Python\'s helper reads one step at a time!',
+          visual: '🤖 Doing step 1 ✓  →  Doing step 2 ✓',
+          desc: 'A helper program inside Python (called PVM) follows the checklist line by line and asks your phone/laptop to display it.'
         },
         {
-          q: '4. Step 3 of a recipe has a mistake. What happens with an Interpreter?',
-          opts: ['Nothing runs at all', 'Steps 1 & 2 run, then it stops at Step 3', 'It skips Step 3 forever'],
-          ans: 1,
-          why: 'An Interpreter does one step at a time, so Steps 1 and 2 finish before it hits the mistake on Step 3!'
-        },
-        {
-          q: '5. What simpler cheat-sheet does Python secretly create before running your note?',
-          opts: ['Bytecode (short mini-steps)', 'A PDF file', 'A photo'],
-          ans: 0,
-          why: 'Python first turns your friendly note into Bytecode (short mini-steps), then its helper robot (PVM) runs them!'
+          cls: 'sem-blue',
+          title: 'Step 4: Tiny switches blink → "Hi!" appears!',
+          visual: '💡 Switches ON/OFF  →  Screen shows: Hi!',
+          desc: 'Using the ASCII secret code book, your device flips billions of tiny switches and lights up "Hi!" right in front of you!'
         }
       ];
 
-      var solved = new Set();
+      var i5Idx = 1;
+      var i5Timer = null;
 
-      function renderQuiz() {
-        var grid = document.getElementById('q6Grid');
-        grid.innerHTML = QUIZ.map(function (item, qi) {
+      function stopI5() {
+        if (i5Timer) { clearInterval(i5Timer); i5Timer = null; }
+        document.getElementById('i5PlayBtn').textContent = '▶ Watch the Journey';
+      }
+
+      function renderI5() {
+        var st = I5_STEPS[i5Idx - 1];
+        document.getElementById('i5SpotTitle').textContent = st.title;
+        document.getElementById('i5SpotVisual').textContent = st.visual;
+        document.getElementById('i5SpotDesc').textContent = st.desc;
+        document.getElementById('i5Spotlight').className = 'rounded-2xl p-5 space-y-2 anim-pop ' + st.cls;
+
+        var clsList = ['sem-emerald', 'sem-violet', 'sem-amber', 'sem-blue'];
+        document.querySelectorAll('.i5-step').forEach(function (el) {
+          var n = Number(el.dataset.pstep);
+          el.className = 'i5-step tap-btn text-left rounded-2xl p-4 flex flex-col gap-1.5 transition ' +
+            (n === i5Idx ? clsList[n - 1] : 'ed-card opacity-80 hover:opacity-100');
+        });
+      }
+
+      document.querySelectorAll('.i5-step').forEach(function (el) {
+        el.addEventListener('click', function () {
+          stopI5();
+          i5Idx = Number(el.dataset.pstep);
+          renderI5();
+        });
+      });
+
+      document.getElementById('i5NextBtn').addEventListener('click', function () {
+        stopI5();
+        i5Idx = i5Idx < 4 ? i5Idx + 1 : 1;
+        renderI5();
+      });
+
+      document.getElementById('i5PlayBtn').addEventListener('click', function () {
+        if (i5Timer) { stopI5(); return; }
+        i5Idx = 1;
+        renderI5();
+        this.textContent = '⏸ Pause';
+        i5Timer = setInterval(function () {
+          if (i5Idx < 4) { i5Idx++; renderI5(); }
+          else { stopI5(); }
+        }, 1600);
+      });
+
+      // =====================================================================
+      // IDEA 6: 3-QUESTION "YOU GOT THIS!" CHECK
+      // =====================================================================
+      var I6_Q = [
+        {
+          q: '1. Why do computers only use 0 (OFF) and 1 (ON)?',
+          opts: ['Only 2 choices stay clear even with noise', 'They ran out of numbers'],
+          ans: 0,
+          why: 'Exactly! A bright light bulb never looks dark — just like OFF and ON never get mixed up!'
+        },
+        {
+          q: '2. How does a computer remember the letter "A"?',
+          opts: ['Draws a picture inside the wire', 'Saves a secret number (65) as switches'],
+          ans: 1,
+          why: 'Yes! Using the ASCII code book, every letter becomes a simple number stored as ON/OFF switches!'
+        },
+        {
+          q: '3. Step 3 says "Buy Flying Elephants!" Who buys Milk & Sugar first?',
+          opts: ['Compiler', 'Interpreter'],
+          ans: 1,
+          why: 'Nailed it! The Interpreter does Steps 1 and 2 live before bumping into Step 3!'
+        }
+      ];
+
+      var i6Done = new Set();
+
+      function renderI6Quiz() {
+        var box = document.getElementById('i6Quiz');
+        box.innerHTML = I6_Q.map(function (item, qi) {
           return '<div class="ed-subtle p-4 flex flex-col justify-between gap-3">' +
-            '<div class="text-sm font-extrabold ink-main leading-snug">' + item.q + '</div>' +
+            '<div class="text-sm sm:text-base font-extrabold ink-main leading-snug">' + item.q + '</div>' +
             '<div class="flex flex-col gap-2">' +
               item.opts.map(function (opt, oi) {
-                return '<button type="button" data-q="' + qi + '" data-o="' + oi + '" class="q6-opt tap-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold ed-card ink-main hover:opacity-85 transition">' + opt + '</button>';
+                return '<button type="button" data-q="' + qi + '" data-o="' + oi + '" class="i6-opt tap-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-bold ed-card ink-main hover:opacity-85 transition">' + opt + '</button>';
               }).join('') +
             '</div>' +
-            '<div id="q6-fb-' + qi + '" class="hidden text-xs sm:text-sm p-3 rounded-xl font-semibold leading-snug"></div>' +
+            '<div id="i6-fb-' + qi + '" class="hidden text-xs sm:text-sm p-3 rounded-xl font-semibold leading-snug"></div>' +
           '</div>';
         }).join('');
 
-        document.getElementById('q6WinBanner').classList.add('hidden');
-        document.getElementById('q6Score').textContent = '0 / ' + QUIZ.length;
-
-        grid.querySelectorAll('.q6-opt').forEach(function (btn) {
+        box.querySelectorAll('.i6-opt').forEach(function (btn) {
           btn.addEventListener('click', function () {
             var q = Number(btn.dataset.q);
             var o = Number(btn.dataset.o);
-            var item = QUIZ[q];
-            var fb = document.getElementById('q6-fb-' + q);
+            var item = I6_Q[q];
+            var fb = document.getElementById('i6-fb-' + q);
             fb.classList.remove('hidden');
             if (o === item.ans) {
-              solved.add(q);
+              i6Done.add(q);
               fb.className = 'text-xs sm:text-sm p-3 rounded-xl font-semibold leading-snug sem-emerald anim-pop';
-              fb.innerHTML = '<strong>Spot on! ✓</strong> ' + item.why;
+              fb.innerHTML = '<strong>Awesome! ✓</strong> ' + item.why;
             } else {
               fb.className = 'text-xs sm:text-sm p-3 rounded-xl font-semibold leading-snug sem-rose anim-pop';
-              fb.innerHTML = '<strong>Close!</strong> ' + item.why;
+              fb.innerHTML = '<strong>Almost!</strong> ' + item.why;
             }
-            document.getElementById('q6Score').textContent = solved.size + ' / ' + QUIZ.length;
-            if (solved.size === QUIZ.length) {
-              document.getElementById('q6WinBanner').classList.remove('hidden');
+            document.getElementById('i6Score').textContent = i6Done.size + ' / ' + I6_Q.length;
+            if (i6Done.size === I6_Q.length) {
+              document.getElementById('i6Win').classList.remove('hidden');
             }
           });
         });
       }
 
-      document.getElementById('q6ResetBtn').addEventListener('click', function () {
-        solved.clear();
-        renderQuiz();
-      });
-
-      // =======================================================================
-      // INIT ALL CHAPTERS
-      // =======================================================================
-      setB1Mode('binary');
-      tickB1Wave();
-      renderA2Word();
-      setA2Byte(65);
-      renderC3('high');
-      resetC4();
-      renderP5();
-      renderQuiz();
+      // Init all 6 ideas
+      renderI1SendButtons();
+      renderI1Result();
+      renderFourBulbs();
+      renderNameCards();
+      setI3Era('now');
+      resetI4();
+      renderI5();
+      renderI6Quiz();
     })();
   </script>
 </body>
