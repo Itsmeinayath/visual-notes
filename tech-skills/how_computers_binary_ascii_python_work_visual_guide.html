@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>How Computers Really Work — Binary, ASCII, Python &amp; Compilers</title>
-  <meta name="description" content="A colorful, interactive visual guide for first-year students explaining why binary exists, what ASCII and Unicode are, why coding languages exist, Compiler vs. Interpreter, and how Python really runs." />
+  <title>How Computers Really Work — A Zero-Jargon Visual Guide for Beginners</title>
+  <meta name="description" content="A friendly, colorful visual guide for absolute beginners who have never learned coding yet: why binary exists, what ASCII is, why coding languages exist, Compiler vs. Interpreter, and how Python works." />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -283,14 +283,14 @@
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div class="space-y-2.5 max-w-2xl">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="sem-blue font-mono text-xs font-extrabold px-2.5 py-1 rounded-md">DAY 1 · ZERO ASSUMPTIONS</span>
-            <span class="ed-subtle font-mono text-xs font-bold px-2.5 py-1 rounded-md ink-sub">INTERACTIVE STORY</span>
+            <span class="sem-blue font-mono text-xs font-extrabold px-2.5 py-1 rounded-md">DAY 1 · NEVER CODED BEFORE? PERFECT!</span>
+            <span class="ed-subtle font-mono text-xs font-bold px-2.5 py-1 rounded-md ink-sub">ZERO-JARGON VISUAL GUIDE</span>
           </div>
           <h1 class="text-2xl sm:text-4xl font-extrabold ink-main tracking-tight leading-tight">
-            Wait… How Does a Box Full of Electricity Understand Python?
+            Wait… How Does a Phone or Laptop Actually Work?
           </h1>
           <p class="text-sm sm:text-base ink-sub leading-relaxed">
-            You've used phones and laptops for years — but there are <strong>no tiny humans</strong> and <strong>no English words</strong> inside the chip. Just billions of microscopic light switches. Play with every experiment below to uncover the whole magic trick!
+            You don't need to know <strong>any coding at all</strong> to read this! Inside every phone and laptop there are <strong>no tiny humans</strong> and <strong>no English words</strong> — just billions of microscopic light switches. Play with every experiment below and you'll finally see the whole magic trick!
           </p>
         </div>
 
@@ -304,6 +304,26 @@
             <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-sm sem-violet shrink-0"></span><span>Translators</span></div>
             <div class="flex items-center gap-2 col-span-2"><span class="w-3.5 h-3.5 rounded-sm sem-rose shrink-0"></span><span>Noise, Bugs &amp; Traps</span></div>
           </div>
+        </div>
+      </div>
+
+      <!-- Tiny 4-Word Cheat Box for Total Beginners -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">
+        <div class="ed-subtle p-3">
+          <div class="text-xs font-extrabold" style="color: var(--blue-text);">🧠 CPU = The Brain</div>
+          <div class="text-xs ink-sub mt-0.5">The chip that thinks &amp; calculates.</div>
+        </div>
+        <div class="ed-subtle p-3">
+          <div class="text-xs font-extrabold" style="color: var(--amber-text);">📝 Code = A Recipe</div>
+          <div class="text-xs ink-sub mt-0.5">Step-by-step instructions we give it.</div>
+        </div>
+        <div class="ed-subtle p-3">
+          <div class="text-xs font-extrabold" style="color: var(--rose-text);">🐞 Bug = A Mistake</div>
+          <div class="text-xs ink-sub mt-0.5">A silly typo or impossible step.</div>
+        </div>
+        <div class="ed-subtle p-3">
+          <div class="text-xs font-extrabold" style="color: var(--emerald-text);">💡 Bit = 1 Switch</div>
+          <div class="text-xs ink-sub mt-0.5">Just OFF (0) or ON (1).</div>
         </div>
       </div>
 
@@ -425,16 +445,16 @@
       <!-- Fun Mind-Blown Strip -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div class="rounded-xl p-4 sem-blue space-y-1">
-          <div class="font-mono text-xs font-extrabold uppercase">Tiny Switches</div>
-          <p class="text-sm font-medium leading-relaxed">A phone chip packs <strong>15+ billion</strong> microscopic switches called <strong>transistors</strong> on something smaller than your fingernail.</p>
+          <div class="font-mono text-xs font-extrabold uppercase">Tiny Light Switches</div>
+          <p class="text-sm font-medium leading-relaxed">Inside your phone sits a tiny chip holding <strong>billions of microscopic light switches</strong> — way smaller than a single grain of dust!</p>
         </div>
         <div class="rounded-xl p-4 sem-emerald space-y-1">
-          <div class="font-mono text-xs font-extrabold uppercase">Crazy Speed</div>
-          <p class="text-sm font-medium leading-relaxed">They flip ON (<code class="font-mono font-bold">1</code>) and OFF (<code class="font-mono font-bold">0</code>) over <strong>3 billion times every second</strong> (that's what <strong>3 GHz</strong> means!).</p>
+          <div class="font-mono text-xs font-extrabold uppercase">Insane Speed</div>
+          <p class="text-sm font-medium leading-relaxed">They flip ON (<code class="font-mono font-bold">1</code>) and OFF (<code class="font-mono font-bold">0</code>) <strong>billions of times in 1 second</strong> — like flipping your room switch for 100 years in a blink!</p>
         </div>
         <div class="rounded-xl p-4 sem-amber space-y-1">
-          <div class="font-mono text-xs font-extrabold uppercase">Aha! Answer</div>
-          <p class="text-sm font-medium leading-relaxed">Binary isn't used because engineers are weird — it's used because <strong>2 states beat noise</strong> and never confuse your bank balance!</p>
+          <div class="font-mono text-xs font-extrabold uppercase">The Simple Truth</div>
+          <p class="text-sm font-medium leading-relaxed">Computers use <code class="font-mono font-bold">0</code> &amp; <code class="font-bold">1</code> because <strong>electricity gets shaky</strong>. Just "LOW" and "HIGH" never get mixed up!</p>
         </div>
       </div>
     </section>
@@ -445,7 +465,7 @@
         <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--amber-text);">Chapter 02 · Numbers Wearing Letter Costumes</span>
         <h2 class="text-xl sm:text-2xl font-extrabold ink-main">What Is ASCII? (How 0s &amp; 1s Become Your Name!)</h2>
         <p class="text-sm sm:text-base ink-sub leading-relaxed">
-          Computers don't actually store letters — they agreed on a <strong>secret code book called ASCII</strong>! Every keyboard key gets a number (<code class="font-mono font-bold ink-main">'A' = 65</code>, <code class="font-mono font-bold ink-main">'B' = 66</code>…), and that number is stored as 8 light switches (<strong>1 Byte</strong>).
+          Computers can't actually "see" the letter <strong>A</strong>. So humans made a <strong>secret code book called ASCII</strong>! It's like writing <em>"1 = A, 2 = B"</em> in a notebook — except computers chose <code class="font-mono font-bold ink-main">'A' = 65</code>, <code class="font-mono font-bold ink-main">'B' = 66</code>, and saved every number using <strong>8 light switches</strong> (we call a group of 8 switches <strong>1 Byte</strong>!).
         </p>
       </div>
 
@@ -495,11 +515,11 @@
         <!-- Live Math + Output Bar -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="ed-card p-3.5 space-y-1">
-            <div class="font-mono text-xs font-bold uppercase ink-muted">Binary (Inside RAM)</div>
+            <div class="font-mono text-xs font-bold uppercase ink-muted">8 Switches (Inside Computer)</div>
             <div id="a2BinOut" class="font-mono text-lg font-extrabold" style="color: var(--blue-text);">01000001</div>
           </div>
           <div class="ed-card p-3.5 space-y-1">
-            <div class="font-mono text-xs font-bold uppercase ink-muted">Decimal Sum (ASCII #)</div>
+            <div class="font-mono text-xs font-bold uppercase ink-muted">Secret Number (ASCII #)</div>
             <div id="a2DecOut" class="font-mono text-lg font-extrabold" style="color: var(--amber-text);">65</div>
             <div id="a2MathOut" class="font-mono text-xs ink-muted">64 + 1 = 65</div>
           </div>
@@ -527,9 +547,9 @@
     <section id="ch-3" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
       <div class="space-y-1">
         <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--emerald-text);">Chapter 03 · From Pain to Productivity</span>
-        <h2 class="text-xl sm:text-2xl font-extrabold ink-main">Why Do Programming Languages Even Exist?</h2>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main">Why Do Coding Languages Even Exist?</h2>
         <p class="text-sm sm:text-base ink-sub leading-relaxed">
-          Imagine sending a WhatsApp message to your friend using only <code class="font-mono font-bold ink-main">01001000 01101001</code>. Nightmare! Programming languages were invented as a <strong>bridge between human brains and electric chips</strong>. Click the 3 levels below!
+          Imagine texting your friend <em>"Hi!"</em> by typing <code class="font-mono font-bold ink-main">01001000 01101001</code> every single time. Nightmare! So humans invented <strong>coding languages</strong> — friendly, English-like ways to write a recipe for the computer. Click the 3 stages of history below to watch the goal <strong>"Say Hi!"</strong> get easier and easier!
         </p>
       </div>
 
@@ -615,7 +635,8 @@
         <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--violet-text);">Chapter 04 · The Translator Showdown</span>
         <h2 class="text-xl sm:text-2xl font-extrabold ink-main">Compiler vs. Interpreter — Watch the Bug Race!</h2>
         <p class="text-sm sm:text-base ink-sub leading-relaxed">
-          Remember: the CPU only understands binary! A <strong>Compiler</strong> is a <em>Book Translator</em> (translates the whole book before anyone reads it). An <strong>Interpreter</strong> is a <em>Live Stage Translator</em> (translates one sentence at a time while you watch).
+          Here's the problem: <strong>you</strong> write a recipe in easy English (like Python), but the <strong>computer's brain</strong> only speaks <code class="font-mono font-bold ink-main">0 &amp; 1</code>! So we need a <strong>Translator</strong>. There are two famous styles:
+          a <strong>Compiler</strong> (like a <em>Book Translator</em> who checks &amp; translates every single page before anyone reads it) and an <strong>Interpreter</strong> (like a <em>Live Stage Translator</em> who translates one sentence right as it's spoken).
         </p>
       </div>
 
@@ -632,7 +653,7 @@
             Reset
           </button>
         </div>
-        <span class="font-mono text-xs font-bold ink-muted">Watch what happens to Lines 1 &amp; 2 when Line 3 has a bug!</span>
+        <span class="font-mono text-xs font-bold ink-muted">Watch what happens to Steps 1 &amp; 2 when Step 3 makes no sense!</span>
       </div>
 
       <!-- Two Parallel Race Lanes -->
@@ -686,23 +707,23 @@
         <div class="divide-y text-xs sm:text-sm" style="border-color: var(--border-soft);">
           <div class="grid grid-cols-3 gap-2 px-3 sm:px-4 py-2.5">
             <div class="font-bold ink-main min-w-0 break-words">Translates</div>
-            <div class="ink-sub min-w-0 break-words">Whole program at once</div>
-            <div class="ink-sub min-w-0 break-words">One line at a time</div>
+            <div class="ink-sub min-w-0 break-words">Whole recipe first</div>
+            <div class="ink-sub min-w-0 break-words">One step at a time</div>
           </div>
           <div class="grid grid-cols-3 gap-2 px-3 sm:px-4 py-2.5">
-            <div class="font-bold ink-main min-w-0 break-words">Bug on Line 3</div>
-            <div class="ink-sub min-w-0 break-words">Refuses to run <strong>0 lines</strong></div>
-            <div class="ink-sub min-w-0 break-words">Runs 1 &amp; 2, stops on 3</div>
+            <div class="font-bold ink-main min-w-0 break-words">Mistake on Step 3</div>
+            <div class="ink-sub min-w-0 break-words">Stops first — <strong>0 steps happen</strong></div>
+            <div class="ink-sub min-w-0 break-words">Steps 1 &amp; 2 happen, stops on 3</div>
           </div>
           <div class="grid grid-cols-3 gap-2 px-3 sm:px-4 py-2.5">
-            <div class="font-bold ink-main min-w-0 break-words">Output File</div>
-            <div class="ink-sub min-w-0 break-words">Creates <code class="font-mono font-bold">.exe</code> / binary</div>
-            <div class="ink-sub min-w-0 break-words">No standalone binary</div>
+            <div class="font-bold ink-main min-w-0 break-words">Saves a File?</div>
+            <div class="ink-sub min-w-0 break-words">Yes — a ready app (<code class="font-mono font-bold">.exe</code>)</div>
+            <div class="ink-sub min-w-0 break-words">No — runs live each time</div>
           </div>
           <div class="grid grid-cols-3 gap-2 px-3 sm:px-4 py-2.5">
-            <div class="font-bold ink-main min-w-0 break-words">Run Speed</div>
-            <div class="ink-sub min-w-0 break-words">⚡ Very fast</div>
-            <div class="ink-sub min-w-0 break-words">Slower, starts instantly</div>
+            <div class="font-bold ink-main min-w-0 break-words">Real Examples</div>
+            <div class="ink-sub min-w-0 break-words">C, C++, Go (super fast)</div>
+            <div class="ink-sub min-w-0 break-words">Easy to start &amp; test right away</div>
           </div>
         </div>
       </div>
@@ -713,9 +734,9 @@
       <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div class="space-y-1 max-w-2xl">
           <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--emerald-text);">Chapter 05 · Plot Twist!</span>
-          <h2 class="text-xl sm:text-2xl font-extrabold ink-main">How Python ACTUALLY Runs Your Code</h2>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main">How Python ACTUALLY Runs Your Very First Line</h2>
           <p class="text-sm sm:text-base ink-sub leading-relaxed">
-            Most people say "Python is interpreted." <strong>Secret plot twist:</strong> Python is actually a <strong>tag-team of BOTH</strong>! It quietly compiles your file into <em>Bytecode</em>, then its Virtual Machine executes that Bytecode line by line.
+            People often say "Python is an interpreter." <strong>Fun secret:</strong> Python actually uses <strong>BOTH helpers as a team</strong>! First it quietly turns your friendly note into simpler <em>short steps</em> (called <strong>Bytecode</strong>), then a helper robot (called the <strong>PVM</strong>) reads those steps one by one and runs them.
           </p>
         </div>
 
@@ -747,26 +768,26 @@
               <span class="w-7 h-7 rounded-full sem-emerald flex items-center justify-center font-mono text-xs font-extrabold">1</span>
               <span class="font-mono text-xs font-bold ink-muted">YOU WRITE</span>
             </div>
-            <div class="text-sm font-extrabold ink-main">Python Source (.py)</div>
-            <p class="text-xs sm:text-sm ink-sub leading-snug">Human-friendly English-like code saved in <code id="p5FileLabel" class="font-mono font-bold ink-main">hello.py</code>.</p>
+            <div class="text-sm font-extrabold ink-main">Your Note (<code id="p5FileLabel" class="font-mono">hello.py</code>)</div>
+            <p class="text-xs sm:text-sm ink-sub leading-snug">Simple English-like instructions anyone can read — even on Day 1!</p>
           </button>
 
           <button type="button" data-pstage="2" class="p5-stage text-left rounded-xl p-4 ed-card flex flex-col gap-2 transition cursor-pointer">
             <div class="flex items-center justify-between">
               <span class="w-7 h-7 rounded-full sem-violet flex items-center justify-center font-mono text-xs font-extrabold">2</span>
-              <span class="font-mono text-xs font-bold ink-muted">HIDDEN COMPILE</span>
+              <span class="font-mono text-xs font-bold ink-muted">QUICK REWRITE</span>
             </div>
-            <div class="text-sm font-extrabold ink-main">Bytecode (.pyc)</div>
-            <p class="text-xs sm:text-sm ink-sub leading-snug">Python quietly compiles your code into simpler steps (stored in <code class="font-mono font-bold ink-main">__pycache__/</code>).</p>
+            <div class="text-sm font-extrabold ink-main">Simpler Cheat-Sheet (Bytecode)</div>
+            <p class="text-xs sm:text-sm ink-sub leading-snug">Python quietly turns your note into shorter, easier mini-steps behind the scenes.</p>
           </button>
 
           <button type="button" data-pstage="3" class="p5-stage text-left rounded-xl p-4 ed-card flex flex-col gap-2 transition cursor-pointer">
             <div class="flex items-center justify-between">
               <span class="w-7 h-7 rounded-full sem-amber flex items-center justify-center font-mono text-xs font-extrabold">3</span>
-              <span class="font-mono text-xs font-bold ink-muted">INTERPRET LOOP</span>
+              <span class="font-mono text-xs font-bold ink-muted">HELPER ROBOT</span>
             </div>
-            <div class="text-sm font-extrabold ink-main">PVM (Virtual Machine)</div>
-            <p class="text-xs sm:text-sm ink-sub leading-snug">Python's engine reads each Bytecode instruction one-by-one and tells the OS what to do.</p>
+            <div class="text-sm font-extrabold ink-main">Python Runner (PVM)</div>
+            <p class="text-xs sm:text-sm ink-sub leading-snug">A helper program reads one mini-step at a time and asks your computer to do it.</p>
           </button>
 
           <button type="button" data-pstage="4" class="p5-stage text-left rounded-xl p-4 ed-card flex flex-col gap-2 transition cursor-pointer">
@@ -774,8 +795,8 @@
               <span class="w-7 h-7 rounded-full sem-blue flex items-center justify-center font-mono text-xs font-extrabold">4</span>
               <span class="font-mono text-xs font-bold ink-muted">0s &amp; 1s</span>
             </div>
-            <div class="text-sm font-extrabold ink-main">CPU &amp; Your Screen</div>
-            <p class="text-xs sm:text-sm ink-sub leading-snug">Transistors flip billions of times → magic answer pops up on your screen!</p>
+            <div class="text-sm font-extrabold ink-main">Brain &amp; Screen</div>
+            <p class="text-xs sm:text-sm ink-sub leading-snug">Microscopic switches flip billions of times → your answer lights up on screen!</p>
           </button>
         </div>
 
@@ -796,7 +817,7 @@
       </div>
 
       <div class="rounded-xl p-4 sem-amber text-sm font-semibold leading-relaxed">
-        <strong>Why is Python slightly slower than C?</strong> Because C compiles directly to your CPU's native <code class="font-mono font-bold">0/1</code> binary once. Python runs through the extra <strong>PVM middleman</strong> every time — trading a bit of raw speed for huge developer happiness!
+        <strong>Why is Python a little slower than C?</strong> Think of ordering food: <strong>C</strong> gets translated straight into the chef's exact language once, super fast! <strong>Python</strong> passes your order through a friendly middleman helper (the PVM) every time — slightly slower, but <strong>so much easier for humans to learn &amp; write!</strong>
       </div>
     </section>
 
@@ -827,11 +848,11 @@
           <span class="cheat-chev font-mono text-sm ink-muted shrink-0">▸</span>
         </summary>
         <div class="px-4 pb-4 pt-2 border-t space-y-2.5 text-sm leading-relaxed" style="border-color: var(--border-soft);">
-          <p><strong style="color: var(--blue-text);">1. Why Binary?</strong> Wires carry electricity that gets noisy/hot. Using just 2 wide voltage zones (0 &amp; 1) prevents errors.</p>
-          <p><strong style="color: var(--amber-text);">2. What is ASCII?</strong> A standard table mapping English characters to numbers (e.g., <code class="font-mono font-bold">'A' = 65</code>, <code class="font-mono font-bold">'a' = 97</code>) stored as 8-bit binary. Unicode extends this to all languages &amp; emojis.</p>
-          <p><strong style="color: var(--emerald-text);">3. Why Coding Languages?</strong> Writing raw <code class="font-mono font-bold">010101</code> is exhausting. High-level languages let humans write clear logic that gets translated automatically.</p>
-          <p><strong style="color: var(--violet-text);">4. Compiler vs. Interpreter?</strong> Compiler translates the whole program first (0 lines run if buggy; fast <code class="font-mono font-bold">.exe</code>). Interpreter translates &amp; runs 1 line at a time (runs until the bug line).</p>
-          <p><strong style="color: var(--emerald-text);">5. How Python Works?</strong> Python compiles <code class="font-mono font-bold">.py</code> → <strong>Bytecode</strong> (<code class="font-mono font-bold">.pyc</code>), then the <strong>PVM</strong> interprets that Bytecode so your CPU executes it.</p>
+          <p><strong style="color: var(--blue-text);">1. Why Binary (0 &amp; 1)?</strong> Wires carry electricity that gets hot &amp; shaky. Just 2 big zones (OFF and ON) stop mistakes.</p>
+          <p><strong style="color: var(--amber-text);">2. What is ASCII?</strong> A secret code book giving every letter a number (like <code class="font-mono font-bold">'A' = 65</code>, <code class="font-mono font-bold">'a' = 97</code>) stored as 8 switches. Unicode adds all world languages &amp; emojis.</p>
+          <p><strong style="color: var(--emerald-text);">3. Why Coding Languages?</strong> Typing raw <code class="font-mono font-bold">010101</code> is painfully hard. Languages let us write easy recipes that get translated automatically.</p>
+          <p><strong style="color: var(--violet-text);">4. Compiler vs. Interpreter?</strong> Compiler checks &amp; translates the whole recipe first (0 steps run if there's a mistake; saves a fast app). Interpreter does 1 step live at a time (earlier steps run before it stops on a mistake).</p>
+          <p><strong style="color: var(--emerald-text);">5. How Python Works?</strong> Python quietly rewrites your note into a simpler cheat-sheet (<strong>Bytecode</strong>), then its helper robot (<strong>PVM</strong>) reads &amp; runs those steps one by one.</p>
         </div>
       </details>
     </section>
@@ -1171,7 +1192,7 @@
         if (sum >= 32 && sum <= 126) {
           a2CharOut.textContent = sum === 32 ? "'␣' (space)" : "'" + String.fromCharCode(sum) + "'";
         } else {
-          a2CharOut.textContent = 'Control #' + sum;
+          a2CharOut.textContent = 'Invisible key (#' + sum + ')';
         }
       }
 
@@ -1197,37 +1218,37 @@
       // =======================================================================
       var C3_LEVELS = {
         machine: {
-          title: 'Level 1: Machine Code (Pure Binary)',
-          badge: '1940s · Brutal',
+          title: 'Level 1: Machine Code (Pure 0s & 1s)',
+          badge: '1940s · Super Hard',
           badgeCls: 'sem-rose',
-          code: '10110000 01001000 11100110 00000001\n10110000 01101001 11100110 00000001\n11110100 00000000 00000000 00000000',
-          desc: 'Literally raw switches fed straight into the CPU. One single wrong 0 or 1 crashes everything — and it took hours just to add two numbers!',
+          code: '10110000 01001000 11100110 00000001\n10110000 01101001 11100110 00000001\n11110100 00000000 00000000 00000000\n\nGoal: Just say "Hi" on the screen!',
+          desc: 'In the 1940s, programmers had to feed raw 0s and 1s straight into the machine! One single wrong digit ruined the whole thing — and it took hours just to do simple math.',
           humanPct: '5%', humanColor: 'var(--rose-stroke)',
           cpuPct: '100%', cpuColor: 'var(--blue-stroke)',
           verdictCls: 'sem-rose',
-          verdict: 'CPU understands it instantly. Human brains melt in 10 seconds.'
+          verdict: 'The computer loves it. Human brains give up in 10 seconds!'
         },
         assembly: {
-          title: 'Level 2: Assembly (Short Nicknames)',
-          badge: '1950s · Better',
+          title: 'Level 2: Assembly (Tiny Short Words)',
+          badge: '1950s · Slightly Easier',
           badgeCls: 'sem-amber',
-          code: 'MOV  R1, 72      ; ASCII for "H"\nOUT  R1          ; send to screen\nMOV  R1, 105     ; ASCII for "i"\nOUT  R1',
-          desc: 'Programmers got tired of raw bits and gave patterns tiny nicknames like MOV and ADD. Still painfully long and tied to one chip family.',
+          code: 'PUT  72   -> Box A   (72 means "H")\nSHOW Box A           (prints H)\nPUT  105  -> Box A   (105 means "i")\nSHOW Box A           (prints i)',
+          desc: 'Humans got tired of endless 0s & 1s and gave each pattern a tiny nickname (in real Assembly, words like MOV and OUT). Still lots of tiny steps just to print 2 letters!',
           humanPct: '35%', humanColor: 'var(--amber-stroke)',
           cpuPct: '95%', cpuColor: 'var(--blue-stroke)',
           verdictCls: 'sem-amber',
-          verdict: 'Readable with practice, still 10× more work than needed.'
+          verdict: 'Better than raw 0s & 1s — still takes 10× more work than needed!'
         },
         high: {
-          title: 'Level 3: Python (High-Level Language)',
-          badge: 'Today · 1 Line!',
+          title: 'Level 3: Python (Easy Human Language!)',
+          badge: 'Today · Just 1 Line!',
           badgeCls: 'sem-emerald',
-          code: 'print("Hi")',
-          desc: 'Reads almost like normal English! You focus on solving real problems (Instagram, AI, games) while a Translator converts your code into 0s & 1s behind the scenes.',
+          code: 'print("Hi")\n\n(English meaning: "Hey computer, show Hi on the screen!")',
+          desc: 'It reads almost like regular English! You don\'t need to worry about electric switches at all — a Translator automatically turns this 1 line into 0s & 1s for you.',
           humanPct: '95%', humanColor: 'var(--emerald-stroke)',
           cpuPct: '45%', cpuColor: 'var(--blue-stroke)',
           verdictCls: 'sem-emerald',
-          verdict: 'Write once, read easily, build real apps 50× faster!'
+          verdict: 'Even if you have never coded before, you already understand that line!'
         }
       };
 
@@ -1267,10 +1288,10 @@
 
       function getC4Lines() {
         return [
-          'print("1. App started")',
-          'print("2. Loading profile...")',
-          c4BugOn ? 'print("3. Score: " + 100)  # <- TYPE BUG!' : 'print("3. Score: " + "100")  # OK!',
-          'print("4. Welcome home!")'
+          'Step 1: Say "App started!"',
+          'Step 2: Say "Loading your profile..."',
+          c4BugOn ? 'Step 3: Add 10 + "APPLE"   ← Oops! Impossible!' : 'Step 3: Add 10 + 5  (equals 15!)',
+          'Step 4: Say "Welcome home!"'
         ];
       }
 
@@ -1327,53 +1348,53 @@
         var intNote = document.getElementById('c4IntNote');
 
         // COMPILER: scans ALL 4 lines first
-        compPill.textContent = 'SCANNING ALL…';
+        compPill.textContent = 'READING ALL…';
         compPill.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-amber';
-        compOut.textContent = '(Nothing running yet — checking every line first...)';
+        compOut.textContent = '(Nothing on screen yet — checking every single step first...)';
         renderC4Lines('c4Comp', ['scan', 'scan', 'scan', 'scan']);
 
         c4Timers.push(setTimeout(function () {
           if (c4BugOn) {
             renderC4Lines('c4Comp', ['skip', 'skip', 'err', 'skip']);
-            compPill.textContent = 'STOPPED (ERROR)';
+            compPill.textContent = 'STOPPED FIRST';
             compPill.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-rose';
-            compOut.textContent = '(EMPTY — 0 lines ran!)';
-            compNote.textContent = 'Compiler refused to build! Fix Line 3 before ANYTHING runs.';
+            compOut.textContent = '(EMPTY — 0 steps ran!)';
+            compNote.textContent = 'The Book Translator caught the silly mistake on Step 3 BEFORE starting — so nothing ran yet!';
             compNote.style.color = 'var(--rose-text)';
           } else {
             renderC4Lines('c4Comp', ['ok', 'ok', 'ok', 'ok']);
             compPill.textContent = 'DONE · FAST!';
             compPill.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald';
-            compOut.textContent = '1. App started\n2. Loading profile...\n3. Score: 100\n4. Welcome home!';
-            compNote.textContent = 'Built app.exe cleanly and ran all 4 lines in a flash!';
+            compOut.textContent = 'App started!\nLoading your profile...\n10 + 5 = 15\nWelcome home!';
+            compNote.textContent = 'All 4 steps passed the check! Translated once into a fast app and ran everything smoothly.';
             compNote.style.color = 'var(--emerald-text)';
           }
         }, 900));
 
-        // INTERPRETER: immediately runs line 1, then line 2, then hits line 3
-        intPill.textContent = 'RUNNING LINE 1';
+        // INTERPRETER: immediately runs step 1, then step 2, then hits step 3
+        intPill.textContent = 'DOING STEP 1';
         intPill.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-blue';
         renderC4Lines('c4Int', ['ok', 'idle', 'idle', 'idle']);
-        intOut.textContent = '1. App started';
+        intOut.textContent = 'App started!';
 
         c4Timers.push(setTimeout(function () {
-          intPill.textContent = 'RUNNING LINE 2';
+          intPill.textContent = 'DOING STEP 2';
           renderC4Lines('c4Int', ['ok', 'ok', 'idle', 'idle']);
-          intOut.textContent = '1. App started\n2. Loading profile...';
+          intOut.textContent = 'App started!\nLoading your profile...';
         }, 550));
 
         c4Timers.push(setTimeout(function () {
           if (c4BugOn) {
-            intPill.textContent = 'CRASHED ON LINE 3';
+            intPill.textContent = 'STOPPED AT STEP 3';
             intPill.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-rose';
             renderC4Lines('c4Int', ['ok', 'ok', 'err', 'skip']);
-            intOut.textContent = '1. App started\n2. Loading profile...\nTypeError on Line 3! (can\'t add str + int)';
-            intNote.textContent = 'Notice Lines 1 & 2 ALREADY ran! It only crashed when it reached Line 3.';
+            intOut.textContent = 'App started!\nLoading your profile...\nOops! Can\'t add 10 + "APPLE" on Step 3!';
+            intNote.textContent = 'Look! Steps 1 & 2 ALREADY appeared on screen — it only stopped when it actually reached Step 3!';
             intNote.style.color = 'var(--rose-text)';
           } else {
-            intPill.textContent = 'RUNNING LINE 3';
+            intPill.textContent = 'DOING STEP 3';
             renderC4Lines('c4Int', ['ok', 'ok', 'ok', 'idle']);
-            intOut.textContent = '1. App started\n2. Loading profile...\n3. Score: 100';
+            intOut.textContent = 'App started!\nLoading your profile...\n10 + 5 = 15';
           }
         }, 1150));
 
@@ -1382,8 +1403,8 @@
             intPill.textContent = 'DONE';
             intPill.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald';
             renderC4Lines('c4Int', ['ok', 'ok', 'ok', 'ok']);
-            intOut.textContent = '1. App started\n2. Loading profile...\n3. Score: 100\n4. Welcome home!';
-            intNote.textContent = 'Ran one line at a time cleanly from top to bottom!';
+            intOut.textContent = 'App started!\nLoading your profile...\n10 + 5 = 15\nWelcome home!';
+            intNote.textContent = 'Read and did every step live, one by one from top to bottom!';
             intNote.style.color = 'var(--emerald-text)';
           }, 1700));
         }
@@ -1397,28 +1418,28 @@
           file: 'hello.py',
           stages: [
             {
-              title: 'STAGE 1 · hello.py (Your Code)',
+              title: 'STAGE 1 · hello.py (Your Friendly Note)',
               cls: 'sem-emerald',
-              code: 'name = "Asha"\nprint("Hi " + name)',
-              explain: 'You type 2 simple, human-readable lines in hello.py and hit Run in VS Code.'
+              code: 'print("Hi Asha!")\n\n(Just one simple sentence telling Python:\n "Show Hi Asha! on my screen.")',
+              explain: 'You type one simple English-like line and press Play. Zero scary math or 0s and 1s!'
             },
             {
-              title: 'STAGE 2 · Automatic Bytecode (.pyc)',
+              title: 'STAGE 2 · Simple Cheat-Sheet (Bytecode)',
               cls: 'sem-violet',
-              code: 'LOAD_CONST    "Asha"\nSTORE_NAME    name\nLOAD_NAME     print\nLOAD_CONST    "Hi "\nLOAD_NAME     name\nBINARY_ADD\nCALL_FUNCTION 1',
-              explain: 'Surprise! Python secretly COMPILES your code first into simpler Bytecode steps (not CPU 0/1 yet!).'
+              code: 'Python rewrites your note into tiny steps:\n\n  1. Remember the words "Hi Asha!"\n  2. Get the "print on screen" tool ready\n  3. Show "Hi Asha!"\n\n(Saved secretly as a .pyc Bytecode file)',
+              explain: 'Surprise! Before running, Python quietly turns your file into a simpler cheat-sheet called Bytecode.'
             },
             {
-              title: 'STAGE 3 · PVM (Python Virtual Machine)',
+              title: 'STAGE 3 · Helper Robot (PVM)',
               cls: 'sem-amber',
-              code: 'PVM Loop:\n  1. Put "Asha" inside variable `name`\n  2. Join "Hi " + "Asha" -> "Hi Asha"\n  3. Call OS print() with "Hi Asha"',
-              explain: 'The PVM reads each Bytecode instruction one at a time and turns it into OS commands.'
+              code: 'Helper Robot reads one mini-step at a time:\n\n  Step 1 -> Grabbed "Hi Asha!" ✓\n  Step 2 -> Found screen tool ✓\n  Step 3 -> Asking laptop to draw pixels ✓',
+              explain: 'The PVM (Python Virtual Machine) is just a helper program that follows that cheat-sheet step by step.'
             },
             {
-              title: 'STAGE 4 · CPU & Screen Output',
+              title: 'STAGE 4 · Electric Switches & Your Screen',
               cls: 'sem-blue',
-              code: '01001000 01101001 00100000 01000001 ...\n\nScreen Output:\n> Hi Asha',
-              explain: 'Your OS flips billions of transistor switches using ASCII/Unicode codes — and "Hi Asha" appears!'
+              code: 'Using the ASCII secret code book:\n  H = 72  -> 01001000\n  i = 105 -> 01101001 ...\n\nWhat YOU see on screen:\n> Hi Asha!',
+              explain: 'Your laptop flips billions of tiny light switches ON & OFF — and "Hi Asha!" pops onto your screen!'
             }
           ]
         },
@@ -1426,28 +1447,28 @@
           file: 'add.py',
           stages: [
             {
-              title: 'STAGE 1 · add.py (Your Code)',
+              title: 'STAGE 1 · add.py (Your Friendly Note)',
               cls: 'sem-emerald',
-              code: 'a = 2\nb = 3\nprint(a + b)',
-              explain: 'You write 3 tiny lines to add two numbers and print the result.'
+              code: 'print(2 + 3)\n\n(Just asking Python:\n "Add 2 and 3, then show me the answer!")',
+              explain: 'No complicated setup — literally one short line even a 10-year-old can read!'
             },
             {
-              title: 'STAGE 2 · Automatic Bytecode (.pyc)',
+              title: 'STAGE 2 · Simple Cheat-Sheet (Bytecode)',
               cls: 'sem-violet',
-              code: 'LOAD_CONST    2\nSTORE_NAME    a\nLOAD_CONST    3\nSTORE_NAME    b\nLOAD_NAME     print\nLOAD_NAME     a\nLOAD_NAME     b\nBINARY_ADD\nCALL_FUNCTION 1',
-              explain: 'Python converts your friendly syntax into step-by-step Bytecode instructions.'
+              code: 'Python rewrites your note into tiny steps:\n\n  1. Pick up the number 2\n  2. Pick up the number 3\n  3. Add them together\n  4. Show the answer on screen',
+              explain: 'Python breaks your request into tiny baby steps so the runner robot can do them effortlessly.'
             },
             {
-              title: 'STAGE 3 · PVM (Python Virtual Machine)',
+              title: 'STAGE 3 · Helper Robot (PVM)',
               cls: 'sem-amber',
-              code: 'PVM Loop:\n  1. Remember a = 2, b = 3\n  2. Ask CPU to compute 2 + 3 = 5\n  3. Send digit "5" (ASCII 53) to screen',
-              explain: 'The PVM executes every Bytecode step in order — super portable across Windows, Mac & Linux!'
+              code: 'Helper Robot does each step:\n\n  2 + 3 -> asks CPU brain -> gets 5!\n  Converts "5" using ASCII (#53)',
+              explain: 'It works identically on Windows, Mac, and Linux — that is why Python runs almost everywhere!'
             },
             {
-              title: 'STAGE 4 · CPU & Screen Output',
+              title: 'STAGE 4 · Electric Switches & Your Screen',
               cls: 'sem-blue',
-              code: '00000010 (2) + 00000011 (3) = 00000101 (5)\n\nScreen Output:\n> 5',
-              explain: 'The CPU adds binary 10 + 11 = 101 in less than a nanosecond — and prints 5!'
+              code: 'In Binary (0s & 1s):\n  2 is 00000010\n+ 3 is 00000011\n= 5 is 00000101\n\nWhat YOU see on screen:\n> 5',
+              explain: 'Inside the chip, pure electricity computes 10 + 11 = 101 in less than a blink — and prints 5!'
             }
           ]
         }
@@ -1549,16 +1570,16 @@
           why: '65 + 32 = 97! The ASCII inventors designed uppercase and lowercase to differ by just bit 32.'
         },
         {
-          q: '4. Line 3 has a bug. What happens with an Interpreter?',
-          opts: ['0 lines run', 'Lines 1 & 2 run, then it stops on Line 3', 'It skips Line 3 forever'],
+          q: '4. Step 3 of a recipe has a mistake. What happens with an Interpreter?',
+          opts: ['Nothing runs at all', 'Steps 1 & 2 run, then it stops at Step 3', 'It skips Step 3 forever'],
           ans: 1,
-          why: 'An Interpreter runs line-by-line, so Lines 1 and 2 finish before Line 3 crashes!'
+          why: 'An Interpreter does one step at a time, so Steps 1 and 2 finish before it hits the mistake on Step 3!'
         },
         {
-          q: '5. What is Python\'s hidden middle step before the PVM runs your code?',
-          opts: ['Bytecode (.pyc)', 'A PDF file', 'Raw HTML'],
+          q: '5. What simpler cheat-sheet does Python secretly create before running your note?',
+          opts: ['Bytecode (short mini-steps)', 'A PDF file', 'A photo'],
           ans: 0,
-          why: 'Python secretly compiles your .py source into Bytecode (.pyc), then the PVM executes it!'
+          why: 'Python first turns your friendly note into Bytecode (short mini-steps), then its helper robot (PVM) runs them!'
         }
       ];
 
