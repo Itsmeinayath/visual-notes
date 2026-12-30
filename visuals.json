@@ -70,6 +70,13 @@
     "description": "Interactive ConfigMaps & Secrets flow, live Base64 playground showing encoding vs. encryption, and the 4 real Kubernetes security layers."
   },
   {
+    "title": "How Computers Really Work — Binary, ASCII, Python & Compilers",
+    "subject": "Tech Skills",
+    "topic": "Foundations • Binary, ASCII, Languages & PVM",
+    "path": "tech-skills/how_computers_binary_ascii_python_work_visual_guide.html",
+    "description": "First-year interactive visual story: why binary beats noise, type-your-name ASCII/Unicode decoder & 8-bit switchboard, language evolution, Compiler vs. Interpreter bug race, and how Python compiles to Bytecode + PVM."
+  },
+  {
     "title": "Stage 1 (J1): JavaScript & Node.js System Architecture",
     "subject": "Tech Skills",
     "topic": "J1 • Runtime, V8 & Non-Blocking I/O",
