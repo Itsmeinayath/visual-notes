@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>How the OS Kernel Works — Visual Guide (25CS411 Day 3)</title>
+  <title>Day 5: Kernel vs. User Space &amp; System Calls — Visual Guide (25CS41I)</title>
+  <meta name="description" content="Interactive visual guide for Week 2 Day 5 (25CS41I Linux Administration): Kernel Bank Vault analogy, Dual Mode Ring 0 vs. Ring 3, 4-layer architecture, cat notes.txt system calls, strace demo, Exam Corner, and quiz." />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Plus Jakarta Sans & JetBrains Mono -->
@@ -14,6 +15,7 @@
     /* =========================================================================
        WARM PAPER (DEFAULT) & CHARCOAL DARK THEME TOKENS
        Editorial ByteByteGo aesthetic — crisp 1.5px borders, zero neon glows.
+       Matches the 25CS41I OS visual series (Days 3, 4, 5, 6).
        ========================================================================= */
     :root,
     [data-theme="light"] {
@@ -128,6 +130,13 @@
       border-radius: 14px;
     }
 
+    .term-box {
+      background-color: #111827;
+      border: 1.5px solid #334155;
+      color: #E2E8F0;
+      border-radius: 14px;
+    }
+
     .ink-main { color: var(--text-primary); }
     .ink-sub { color: var(--text-secondary); }
     .ink-muted { color: var(--text-muted); }
@@ -143,7 +152,7 @@
 
     /* Tactile Animations */
     @keyframes popIn {
-      0% { transform: scale(0.95) translateY(-4px); opacity: 0; }
+      0% { transform: scale(0.96) translateY(-4px); opacity: 0; }
       100% { transform: scale(1) translateY(0); opacity: 1; }
     }
     .anim-pop { animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
@@ -158,11 +167,10 @@
     .anim-shake { animation: shakeHard 0.42s ease-in-out; }
 
     @keyframes signalDrop {
-      0% { transform: translateY(-10px); opacity: 0; }
-      40% { opacity: 1; }
-      100% { transform: translateY(10px); opacity: 0.9; }
+      0% { transform: translateY(-4px); opacity: 0.7; }
+      100% { transform: translateY(4px); opacity: 1; }
     }
-    .anim-signal { animation: signalDrop 0.55s ease-in-out infinite alternate; }
+    .anim-signal { animation: signalDrop 0.48s ease-in-out infinite alternate; }
 
     @keyframes pulseRing {
       0% { transform: scale(1); }
@@ -171,7 +179,7 @@
     }
     .anim-active { animation: pulseRing 0.45s ease; }
 
-    /* Mode Bit Flip Switch */
+    /* CPU Privilege Ring Switch */
     .mode-switch-track {
       position: relative;
       display: grid;
@@ -184,7 +192,7 @@
     }
     @media (min-width: 640px) {
       .mode-switch-track {
-        min-width: 240px;
+        min-width: 260px;
       }
     }
     .mode-switch-thumb {
@@ -196,9 +204,28 @@
       border-radius: 8px;
       transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease, border-color 0.25s ease;
     }
-    .mode-switch-track[data-bit="0"] .mode-switch-thumb {
+    .mode-switch-track[data-ring="0"] .mode-switch-thumb {
       transform: translateX(100%);
     }
+
+    /* Comparison / Reference Table */
+    .ref-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .ref-table th,
+    .ref-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      text-align: left;
+      vertical-align: top;
+    }
+    .ref-table tr:last-child td { border-bottom: none; }
+
+    /* Collapsible details marker */
+    details summary { list-style: none; cursor: pointer; }
+    details summary::-webkit-details-marker { display: none; }
+    details[open] .chev { transform: rotate(180deg); }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -211,16 +238,17 @@
   <header class="sticky top-0 z-40 border-b" style="background-color: var(--bg-card); border-color: var(--border-main);">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
-        <span class="sem-emerald font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg shrink-0">25CS411 · DAY 3</span>
-        <span class="ink-main font-extrabold text-sm sm:text-base truncate">How the OS Kernel Works</span>
+        <span class="sem-emerald font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg shrink-0">25CS41I · DAY 5</span>
+        <span class="ink-main font-extrabold text-sm sm:text-base truncate">Kernel vs. User Space</span>
       </div>
 
       <!-- Desktop Jump Links -->
       <nav aria-label="Module Navigation" class="hidden md:flex items-center gap-1">
-        <a href="#mod-1" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">1. Meet the Kernel</a>
-        <a href="#mod-2" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">2. Security Gate</a>
-        <a href="#mod-3" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">3. Crash Test</a>
-        <a href="#mod-4" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">4. Quick Check</a>
+        <a href="#mod-1" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">1. Bank &amp; Kernel</a>
+        <a href="#mod-2" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">2. Ring 3 vs. 0</a>
+        <a href="#mod-3" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">3. System Calls</a>
+        <a href="#mod-4" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">4. strace &amp; Exam</a>
+        <a href="#mod-5" class="px-3 py-1.5 rounded-lg text-xs font-bold ink-sub hover:ink-main transition">5. Self-Check</a>
       </nav>
 
       <!-- Warm Paper / Charcoal Dark Toggle -->
@@ -232,10 +260,11 @@
 
     <!-- Mobile Jump Strip -->
     <nav aria-label="Mobile Navigation" class="flex md:hidden items-center gap-2 px-4 py-2 overflow-x-auto border-t" style="border-color: var(--border-soft);">
-      <a href="#mod-1" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">1. Meet Kernel</a>
-      <a href="#mod-2" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">2. Security Gate</a>
-      <a href="#mod-3" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">3. Crash Test</a>
-      <a href="#mod-4" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">4. Quick Check</a>
+      <a href="#mod-1" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">1. Kernel</a>
+      <a href="#mod-2" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">2. Ring 3 vs. 0</a>
+      <a href="#mod-3" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">3. Syscalls</a>
+      <a href="#mod-4" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">4. strace &amp; Exam</a>
+      <a href="#mod-5" class="whitespace-nowrap min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ed-subtle ink-main">5. Self-Check</a>
     </nav>
   </header>
 
@@ -249,32 +278,37 @@
         </svg>
         All Visualizers
       </a>
-      <span class="font-mono text-xs ink-muted shrink-0">os / day-3</span>
+      <span class="font-mono text-xs ink-muted shrink-0">linux-admin / w2-day-5</span>
     </div>
 
     <!-- ==================== COMPACT VISUAL HERO ==================== -->
-    <section class="ed-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="space-y-1.5">
-        <div class="font-mono text-xs font-bold uppercase tracking-wider ink-muted">Visual Interactive Guide · Zero Jargon</div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold ink-main tracking-tight">How the OS Kernel Works</h1>
-        <p class="text-sm sm:text-base ink-sub">
-          Tap the buttons below to <strong>watch</strong> how the Kernel controls hardware, flips the Mode Bit, and stops crashes.
-        </p>
+    <section class="ed-card p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="font-mono text-xs font-bold uppercase tracking-wider ink-muted">Linux Administration · Week 2 · 4th Sem CSE · 1-Hour Theory · CO-01, CO-02, CO-05</div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold ink-main tracking-tight leading-tight">OS Architecture: Kernel vs. User Space &amp; System Calls</h1>
+          <p class="text-sm sm:text-base ink-sub max-w-3xl">
+            See why normal apps can’t touch hardware directly, watch the CPU switch from <strong>Ring 3</strong> to <strong>Ring 0</strong> during <code class="font-mono font-bold ink-main">cat notes.txt</code>, and inspect live system calls with <code class="font-mono font-bold ink-main">strace</code>.
+          </p>
+        </div>
       </div>
-      <div class="flex flex-wrap gap-2 shrink-0">
-        <span class="sem-blue font-mono text-xs font-bold px-3 py-1.5 rounded-lg">Apps = User Mode (1)</span>
-        <span class="sem-emerald font-mono text-xs font-bold px-3 py-1.5 rounded-lg">Kernel = Vault (0)</span>
+
+      <!-- Layer Color Legend -->
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <span class="sem-blue font-mono text-xs font-bold px-3 py-1.5 rounded-lg">User Space · Ring 3 (Lobby)</span>
+        <span class="sem-amber font-mono text-xs font-bold px-3 py-1.5 rounded-lg">System-Call Interface (Counter)</span>
+        <span class="sem-emerald font-mono text-xs font-bold px-3 py-1.5 rounded-lg">Kernel Space · Ring 0 (Vault Mgr)</span>
+        <span class="sem-violet font-mono text-xs font-bold px-3 py-1.5 rounded-lg">Hardware (Locked Vault)</span>
       </div>
     </section>
 
-    <!-- ==================== MODULE 1: MEET THE KERNEL — LIVE HARDWARE CONTROLLER ==================== -->
+    <!-- ==================== MODULE 1: WHAT IS THE KERNEL? (BANK VAULT & LIVE CONTROLLER) ==================== -->
     <section id="mod-1" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
-      <!-- Header + Mode Switch -->
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--emerald-text);">Module 01 · Live Hardware Controller</span>
-          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Meet the Kernel — The Traffic Cop</h2>
-          <p class="text-sm ink-sub mt-0.5">Click any app to send a request, then toggle <strong>WITHOUT Kernel</strong> to see what breaks!</p>
+      <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+        <div class="space-y-1">
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--emerald-text);">Module 01 · What is the Kernel?</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main">The Bank Vault &amp; Live Hardware Controller</h2>
+          <p class="text-sm ink-sub">Tap <strong>Spotify</strong>, <strong>Snapchat</strong>, <strong>Instagram</strong>, or <strong>cat</strong> to request hardware. Try <strong>Conflict Test</strong>, <strong>Crash Instagram</strong>, or toggle <strong>WITHOUT Kernel</strong>!</p>
         </div>
 
         <!-- WITH vs WITHOUT Kernel Toggle -->
@@ -283,152 +317,198 @@
             🛡️ WITH Kernel (Safe)
           </button>
           <button id="m1WithoutBtn" type="button" class="tap-btn w-full sm:w-auto px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition ink-sub hover:ink-main">
-            💥 WITHOUT Kernel (Chaos!)
+            💥 WITHOUT Kernel (Chaos)
           </button>
         </div>
       </div>
 
-      <!-- Conflict Test Action Bar -->
-      <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 ed-subtle p-3">
-        <button id="m1ConflictBtn" type="button" class="tap-btn w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-amber-600 hover:bg-amber-700 transition active:scale-[0.98] text-left sm:text-center">
-          ⚡ Conflict Test: Spotify + Instagram Reel Both Want Speaker!
-        </button>
+      <!-- Textbook Definition + Bank Vault Analogy -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div class="ed-subtle p-4 space-y-1.5">
+          <div class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--emerald-text);">📌 Textbook Definition</div>
+          <p class="text-sm ink-main leading-relaxed">
+            The <strong>Kernel</strong> is the central, most privileged core of the OS loaded first at boot, kept in RAM until shutdown, and directly controlling hardware—providing scheduling, memory management, drivers, file systems, and networking to all apps.
+          </p>
+        </div>
+        <div class="ed-subtle p-4 space-y-2">
+          <div class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--amber-text);">🏦 Real-World Analogy — The Bank Vault</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs sm:text-sm">
+            <div class="sem-blue rounded-lg p-2.5">
+              <div class="font-extrabold">Customers (Lobby)</div>
+              <div class="text-xs opacity-90">Apps in User Space</div>
+            </div>
+            <div class="sem-emerald rounded-lg p-2.5">
+              <div class="font-extrabold">Bank Manager</div>
+              <div class="text-xs opacity-90">Kernel with Vault Keys</div>
+            </div>
+            <div class="sem-violet rounded-lg p-2.5">
+              <div class="font-extrabold">Cash Vault</div>
+              <div class="text-xs opacity-90">CPU, RAM, SSD, Wi-Fi</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Bar -->
+      <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 ed-subtle p-3">
+        <div class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
+          <button id="m1ConflictBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-amber-600 hover:bg-amber-700 transition active:scale-[0.98] text-left sm:text-center">
+            ⚡ Conflict: Spotify + Instagram Reel Want Speaker!
+          </button>
+          <button id="m1CrashIgBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-rose-600 hover:bg-rose-700 transition active:scale-[0.98] text-left sm:text-center">
+            💥 Crash Instagram (Isolation Test)
+          </button>
+          <button id="m1ResetBtn" type="button" class="tap-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold ed-card ink-main hover:opacity-80 transition">
+            Reset
+          </button>
+        </div>
         <span id="m1Callout" class="font-mono text-xs font-bold px-3 py-2 rounded-lg sem-blue break-words">
-          Tap any App below to watch the Kernel work
+          Tap any app below to watch the Kernel work
         </span>
       </div>
 
-      <!-- 3-Layer Vertical Diagram on Dot-Grid Canvas -->
-      <div class="dot-canvas p-4 sm:p-5 space-y-4">
+      <!-- 3-Layer Interactive Controller on Dot-Grid Canvas -->
+      <div class="dot-canvas p-4 sm:p-5 space-y-3.5">
 
-        <!-- TOP LAYER: USER APPS -->
+        <!-- LAYER 1: USER APPS (BANK LOBBY) -->
         <div class="space-y-2">
-          <div class="font-mono text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--blue-text);">1. User Apps (Click Any App)</div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--blue-text);">1. User Space · Ring 3 — “Customers in the Lobby”</span>
+            <span class="font-mono text-xs ink-muted">Tap an app</span>
+          </div>
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             <button type="button" data-app="spotify" class="m1-app-btn tap-btn ed-card p-3 text-left transition hover:opacity-90 active:scale-[0.98] flex flex-col justify-between gap-1">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-1">
                 <span class="text-lg" aria-hidden="true">🎵</span>
-                <span id="badge-spotify" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Ready</span>
+                <span id="badge-spotify" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Ready</span>
               </div>
               <div class="font-extrabold text-sm ink-main">Spotify</div>
-              <div class="text-xs ink-sub">Play Music</div>
+              <div class="text-xs ink-sub">Play music (Speaker)</div>
             </button>
 
             <button type="button" data-app="snapchat" class="m1-app-btn tap-btn ed-card p-3 text-left transition hover:opacity-90 active:scale-[0.98] flex flex-col justify-between gap-1">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-1">
                 <span class="text-lg" aria-hidden="true">👻</span>
-                <span id="badge-snapchat" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Ready</span>
+                <span id="badge-snapchat" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Ready</span>
               </div>
               <div class="font-extrabold text-sm ink-main">Snapchat</div>
-              <div class="text-xs ink-sub">Open Camera</div>
-            </button>
-
-            <button type="button" data-app="youtube" class="m1-app-btn tap-btn ed-card p-3 text-left transition hover:opacity-90 active:scale-[0.98] flex flex-col justify-between gap-1">
-              <div class="flex items-center justify-between">
-                <span class="text-lg" aria-hidden="true">▶</span>
-                <span id="badge-youtube" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Ready</span>
-              </div>
-              <div class="font-extrabold text-sm ink-main">YouTube</div>
-              <div class="text-xs ink-sub">Save Video</div>
+              <div class="text-xs ink-sub">Open camera (Camera)</div>
             </button>
 
             <button type="button" data-app="instagram" class="m1-app-btn tap-btn ed-card p-3 text-left transition hover:opacity-90 active:scale-[0.98] flex flex-col justify-between gap-1">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-1">
                 <span class="text-lg" aria-hidden="true">📷</span>
-                <span id="badge-instagram" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Ready</span>
+                <span id="badge-instagram" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Ready</span>
               </div>
               <div class="font-extrabold text-sm ink-main">Instagram</div>
-              <div class="text-xs ink-sub">Load Reels</div>
+              <div class="text-xs ink-sub">Load Reels (Network)</div>
+            </button>
+
+            <button type="button" data-app="cat" class="m1-app-btn tap-btn ed-card p-3 text-left transition hover:opacity-90 active:scale-[0.98] flex flex-col justify-between gap-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-lg" aria-hidden="true">📄</span>
+                <span id="badge-cat" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Ready</span>
+              </div>
+              <div class="font-mono font-extrabold text-sm ink-main">cat</div>
+              <div class="text-xs ink-sub">Read notes.txt (SSD)</div>
             </button>
           </div>
+          <p class="text-xs ink-muted">Same User Space holds daily apps (<strong>Instagram, Snapchat, Spotify</strong>) and Linux exam commands (<code class="font-mono">bash</code>, <code class="font-mono">nginx</code>, <code class="font-mono">firefox</code>, <code class="font-mono">cat</code>).</p>
         </div>
 
-        <!-- ANIMATED SIGNAL LANE (APPS -> KERNEL) -->
-        <div class="flex justify-center items-center h-7">
-          <div id="m1TopSignal" class="font-mono text-xs font-extrabold px-3 py-1 rounded-full ed-subtle ink-muted transition">
-            ↓ App Request
+        <!-- SIGNAL LANE: LOBBY -> COUNTER -->
+        <div class="flex justify-center items-center min-h-[28px]">
+          <div id="m1TopSignal" class="font-mono text-xs font-extrabold px-3 py-1 rounded-full ed-subtle ink-muted text-center transition">
+            ↓ Glass Counter Window (System Call Request)
           </div>
         </div>
 
-        <!-- MIDDLE LAYER: THE KERNEL -->
-        <div id="m1KernelBox" class="rounded-2xl p-4 sm:p-5 sem-emerald transition-all duration-300">
+        <!-- LAYER 2: THE KERNEL (BANK MANAGER) -->
+        <div id="m1KernelBox" class="rounded-2xl p-4 sm:p-5 sem-emerald transition-all duration-300 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <span class="w-10 h-10 rounded-xl ed-card flex items-center justify-center text-xl shrink-0" aria-hidden="true">⚙️</span>
-              <div>
-                <div class="font-mono text-[11px] font-extrabold uppercase tracking-wider">2. The OS Kernel (Middleman / Traffic Cop)</div>
-                <div id="m1KernelStatus" class="text-sm sm:text-base font-extrabold ink-main mt-0.5">Idle — Waiting for app requests</div>
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-10 h-10 rounded-xl ed-card flex items-center justify-center text-xl shrink-0" aria-hidden="true">🗝️</span>
+              <div class="min-w-0">
+                <div class="font-mono text-xs font-extrabold uppercase tracking-wider">2. Linux Kernel · Ring 0 — “Bank Manager”</div>
+                <div id="m1KernelStatus" class="text-sm sm:text-base font-extrabold ink-main mt-0.5 break-words">Idle — Holding vault keys, waiting for requests</div>
               </div>
             </div>
-            <span id="m1KernelPill" class="font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg ed-card ink-main w-fit">
+            <span id="m1KernelPill" class="font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg ed-card ink-main w-fit shrink-0">
               STATUS: IDLE
             </span>
           </div>
-        </div>
-
-        <!-- ANIMATED SIGNAL LANE (KERNEL -> HARDWARE) -->
-        <div class="flex justify-center items-center h-7">
-          <div id="m1BotSignal" class="font-mono text-xs font-extrabold px-3 py-1 rounded-full ed-subtle ink-muted transition">
-            ↓ 0s &amp; 1s Hardware Command
+          <div class="flex flex-wrap gap-1.5">
+            <span class="font-mono text-[11px] font-bold px-2 py-1 rounded-md ed-card ink-sub">Process Scheduler</span>
+            <span class="font-mono text-[11px] font-bold px-2 py-1 rounded-md ed-card ink-sub">Memory Manager</span>
+            <span class="font-mono text-[11px] font-bold px-2 py-1 rounded-md ed-card ink-sub">File Systems</span>
+            <span class="font-mono text-[11px] font-bold px-2 py-1 rounded-md ed-card ink-sub">Device Drivers</span>
+            <span class="font-mono text-[11px] font-bold px-2 py-1 rounded-md ed-card ink-sub">Network Stack</span>
           </div>
         </div>
 
-        <!-- BOTTOM LAYER: PHYSICAL HARDWARE CHIPS -->
+        <!-- SIGNAL LANE: MANAGER -> VAULT -->
+        <div class="flex justify-center items-center min-h-[28px]">
+          <div id="m1BotSignal" class="font-mono text-xs font-extrabold px-3 py-1 rounded-full ed-subtle ink-muted text-center transition">
+            ↓ Direct Hardware Access (Only Kernel Holds Keys)
+          </div>
+        </div>
+
+        <!-- LAYER 3: PHYSICAL HARDWARE (LOCKED CASH VAULT) -->
         <div class="space-y-2">
-          <div class="font-mono text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--amber-text);">3. Physical Hardware Chips</div>
+          <div class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color: var(--violet-text);">3. Physical Hardware — “Locked Cash Vault”</div>
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             <div id="hw-speaker" class="ed-card p-3 transition flex flex-col gap-1">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-1">
                 <span class="text-lg" aria-hidden="true">🔊</span>
-                <span id="hw-status-speaker" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Idle</span>
+                <span id="hw-status-speaker" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Idle</span>
               </div>
               <div class="font-extrabold text-sm ink-main">Speaker</div>
             </div>
 
             <div id="hw-camera" class="ed-card p-3 transition flex flex-col gap-1">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-1">
                 <span class="text-lg" aria-hidden="true">📸</span>
-                <span id="hw-status-camera" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Idle</span>
+                <span id="hw-status-camera" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Idle</span>
               </div>
               <div class="font-extrabold text-sm ink-main">Camera</div>
             </div>
 
-            <div id="hw-ssd" class="ed-card p-3 transition flex flex-col gap-1">
-              <div class="flex items-center justify-between">
-                <span class="text-lg" aria-hidden="true">💾</span>
-                <span id="hw-status-ssd" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Idle</span>
+            <div id="hw-nic" class="ed-card p-3 transition flex flex-col gap-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-lg" aria-hidden="true">📶</span>
+                <span id="hw-status-nic" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Idle</span>
               </div>
-              <div class="font-extrabold text-sm ink-main">SSD Storage</div>
+              <div class="font-extrabold text-sm ink-main">Network Card</div>
             </div>
 
-            <div id="hw-wifi" class="ed-card p-3 transition flex flex-col gap-1">
-              <div class="flex items-center justify-between">
-                <span class="text-lg" aria-hidden="true">📶</span>
-                <span id="hw-status-wifi" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Idle</span>
+            <div id="hw-ssd" class="ed-card p-3 transition flex flex-col gap-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-lg" aria-hidden="true">💾</span>
+                <span id="hw-status-ssd" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted">Idle</span>
               </div>
-              <div class="font-extrabold text-sm ink-main">Wi-Fi Chip</div>
+              <div class="font-extrabold text-sm ink-main">SSD / Disk</div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== MODULE 2: DUAL MODE & SYSTEM CALLS — THE SECURITY GATE ==================== -->
+    <!-- ==================== MODULE 2: DUAL MODE & 4-LAYER ARCHITECTURE (RING 3 vs RING 0) ==================== -->
     <section id="mod-2" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--blue-text);">Module 02 · Visual Mode Bit Flip</span>
-          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Dual Mode &amp; System Calls — The Security Gate</h2>
-          <p class="text-sm ink-sub mt-0.5">Watch the CPU <strong>Mode Bit Switch</strong> flip between <code class="font-mono font-bold ink-main">1</code> (User) and <code class="font-mono font-bold ink-main">0</code> (Kernel).</p>
+        <div class="space-y-1">
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--blue-text);">Module 02 · Dual Mode Operation (Draw This in Exams!)</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main">User Space (Ring 3) vs. Kernel Space (Ring 0)</h2>
+          <p class="text-sm ink-sub">Step through <code class="font-mono font-bold ink-main">cat notes.txt</code> to watch the CPU flip privilege rings across all 4 architecture layers.</p>
         </div>
 
-        <!-- Tactile Visual CPU Mode Bit Switch -->
+        <!-- Tactile Visual CPU Privilege Ring Switch -->
         <div class="flex flex-col gap-1 w-full sm:w-auto self-stretch lg:self-auto shrink-0">
-          <span class="font-mono text-[11px] font-extrabold uppercase tracking-wider ink-muted">CPU Hardware Mode Bit Switch</span>
-          <div id="modeBitSwitch" class="mode-switch-track w-full sm:w-auto" data-bit="1">
-            <div id="modeBitThumb" class="mode-switch-thumb sem-blue"></div>
-            <div class="relative z-10 text-center py-2.5 font-mono text-xs font-extrabold" style="color: var(--blue-text);">1 : USER</div>
-            <div class="relative z-10 text-center py-2.5 font-mono text-xs font-extrabold" style="color: var(--emerald-text);">0 : KERNEL</div>
+          <span class="font-mono text-xs font-extrabold uppercase tracking-wider ink-muted">CPU Privilege Ring</span>
+          <div id="ringSwitch" class="mode-switch-track w-full sm:w-auto" data-ring="3">
+            <div id="ringThumb" class="mode-switch-thumb sem-blue"></div>
+            <div class="relative z-10 text-center py-2.5 font-mono text-xs font-extrabold" style="color: var(--blue-text);">RING 3 : USER</div>
+            <div class="relative z-10 text-center py-2.5 font-mono text-xs font-extrabold" style="color: var(--emerald-text);">RING 0 : KERNEL</div>
           </div>
         </div>
       </div>
@@ -437,209 +517,414 @@
       <div class="ed-subtle p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2">
           <button id="m2DemoABtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition sem-blue text-left sm:text-center">
-            ✅ Demo A: Legal System Call (write)
+            ✅ Demo A: cat notes.txt (6 Steps)
           </button>
           <button id="m2DemoBBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ed-card ink-sub hover:ink-main text-left sm:text-center">
-            🚫 Demo B: Illegal Shortcut!
+            🚫 Demo B: Illegal Disk Bypass!
           </button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button id="m2PrevBtn" type="button" class="tap-btn px-3 py-2 rounded-xl text-xs font-bold ed-card ink-main hover:opacity-80 transition">← Prev</button>
-          <button id="m2NextBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition">Next Step →</button>
-          <button id="m2PlayBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs font-bold sem-violet hover:opacity-85 transition">▶ Play</button>
-          <span id="m2StepPill" class="font-mono text-xs font-extrabold px-2.5 py-1.5 rounded-lg ed-card ink-main">1 / 5</span>
+          <button id="m2PrevBtn" type="button" class="tap-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold ed-card ink-main hover:opacity-80 transition">← Prev</button>
+          <button id="m2NextBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 transition">Next →</button>
+          <button id="m2PlayBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold sem-violet hover:opacity-85 transition">▶ Play</button>
+          <span id="m2StepPill" class="font-mono text-xs font-extrabold px-2.5 py-1.5 rounded-lg ed-card ink-main">1 / 6</span>
         </div>
       </div>
 
-      <!-- Two-Zone Dot-Grid Canvas with Security Wall -->
-      <div class="dot-canvas p-4 sm:p-5 space-y-3">
+      <!-- Progress Dots -->
+      <div id="m2Dots" class="flex flex-wrap items-center gap-1.5" aria-label="Walkthrough step indicators"></div>
 
-        <!-- UPPER ZONE: USER MODE (Mode Bit = 1) -->
-        <div id="m2UserZone" class="rounded-xl p-4 sem-blue transition">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <span class="font-mono text-xs font-extrabold uppercase">Upper Zone · USER MODE (Mode Bit = 1 · Safe Playground)</span>
-            <span id="m2UserStatus" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg ed-card ink-main">Active</span>
+      <!-- 4-LAYER EXAM ARCHITECTURE DIAGRAM (FIGURE 2.1) -->
+      <div class="dot-canvas p-4 sm:p-5 space-y-2.5">
+
+        <!-- LAYER 1: USER SPACE (RING 3) -->
+        <div id="arch-user" class="rounded-xl p-3.5 sm:p-4 sem-blue transition">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span class="font-mono text-xs font-extrabold uppercase">Layer 1 · User Space — User Mode (Ring 3, Restricted)</span>
+            <span id="m2UserStatus" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg ed-card ink-main">CPU Here (Ring 3)</span>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div id="m2AppPrimary" class="ed-card p-3 flex items-center justify-between gap-2 transition">
-              <div class="flex items-center gap-2.5">
-                <span id="m2AppPrimaryIcon" class="text-xl" aria-hidden="true">👻</span>
-                <div>
-                  <div id="m2AppPrimaryName" class="font-extrabold text-sm ink-main">Snapchat</div>
-                  <div id="m2AppPrimarySub" class="text-xs ink-sub">Wants to save photo.jpg</div>
-                </div>
-              </div>
-              <span id="m2AppPrimaryBadge" class="font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg sem-blue">Running</span>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <div id="u-spotify" class="ed-card p-2.5 text-center transition">
+              <div class="font-extrabold text-sm ink-main">Spotify</div>
+              <div class="text-xs ink-muted">music (ex: bash)</div>
             </div>
-
-            <div id="m2AppSpotify" class="ed-card p-3 flex items-center justify-between gap-2 transition">
-              <div class="flex items-center gap-2.5">
-                <span class="text-xl" aria-hidden="true">🎵</span>
-                <div>
-                  <div class="font-extrabold text-sm ink-main">Spotify</div>
-                  <div class="text-xs ink-sub">Playing music in background</div>
-                </div>
-              </div>
-              <span id="m2AppSpotifyBadge" class="font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg sem-emerald">Safe ✓</span>
+            <div id="u-instagram" class="ed-card p-2.5 text-center transition">
+              <div class="font-extrabold text-sm ink-main">Instagram</div>
+              <div class="text-xs ink-muted">reels (ex: nginx)</div>
+            </div>
+            <div id="u-snapchat" class="ed-card p-2.5 text-center transition">
+              <div class="font-extrabold text-sm ink-main">Snapchat</div>
+              <div class="text-xs ink-muted">camera (ex: firefox)</div>
+            </div>
+            <div id="u-cat" class="ed-card p-2.5 text-center transition">
+              <div id="u-cat-name" class="font-mono text-sm font-extrabold ink-main">cat</div>
+              <div id="u-cat-sub" class="text-xs ink-muted">reads file</div>
             </div>
           </div>
         </div>
 
-        <!-- BOLD HORIZONTAL SECURITY GATE / WALL -->
-        <div id="m2Wall" class="rounded-xl p-3 border-2 border-dashed flex flex-wrap items-center justify-center gap-2 text-center transition" style="background-color: var(--bg-subtle); border-color: var(--border-main);">
-          <span id="m2WallIcon" class="text-base" aria-hidden="true">🛡️</span>
-          <span id="m2WallText" class="font-mono text-xs sm:text-sm font-extrabold ink-main">SECURITY GATE / HARDWARE WALL</span>
+        <!-- ARROW 1 -->
+        <div class="flex justify-center">
+          <span id="m2ArrowTop" class="font-mono text-xs font-extrabold px-3 py-1 rounded-full ed-subtle ink-muted text-center transition">
+            ↓ open() / read() request
+          </span>
         </div>
 
-        <!-- LOWER ZONE: KERNEL MODE (Mode Bit = 0) -->
-        <div id="m2KernelZone" class="rounded-xl p-4 sem-emerald transition">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <span class="font-mono text-xs font-extrabold uppercase">Lower Zone · KERNEL MODE (Mode Bit = 0 · Hardware Vault)</span>
+        <!-- LAYER 2: SYSTEM-CALL INTERFACE -->
+        <div id="arch-syscall" class="rounded-xl p-3.5 border-2 border-dashed transition" style="background-color: var(--bg-subtle); border-color: var(--border-main);">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span id="m2GateTitle" class="font-mono text-xs font-extrabold uppercase ink-main">🛡️ Layer 2 · System-Call Interface (Controlled Gateway)</span>
+            <span id="m2GateBadge" class="font-mono text-xs font-bold px-2.5 py-0.5 rounded ed-card ink-muted">Standby</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <span id="sc-open" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg ed-card ink-main transition">open()</span>
+            <span id="sc-read" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg ed-card ink-main transition">read()</span>
+            <span id="sc-write" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg ed-card ink-main transition">write()</span>
+            <span id="sc-fork" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg ed-card ink-muted transition">fork()</span>
+            <span id="sc-exec" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg ed-card ink-muted transition">exec()</span>
+            <span id="sc-send" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg ed-card ink-muted transition">send()</span>
+          </div>
+        </div>
+
+        <!-- ARROW 2 -->
+        <div class="flex justify-center">
+          <span id="m2ArrowBot" class="font-mono text-xs font-extrabold px-3 py-1 rounded-full ed-subtle ink-muted text-center transition">
+            ↓ Privilege Switch (Trap)
+          </span>
+        </div>
+
+        <!-- LAYER 3: KERNEL SPACE (RING 0) -->
+        <div id="arch-kernel" class="rounded-xl p-3.5 sm:p-4 sem-emerald transition">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span class="font-mono text-xs font-extrabold uppercase">Layer 3 · Kernel Space — Kernel Mode (Ring 0, Full Privilege)</span>
             <span id="m2KernelStatus" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg ed-card ink-muted">Waiting</span>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div id="m2KernelHandler" class="ed-card p-3 flex items-center justify-between gap-2 transition">
-              <div class="flex items-center gap-2.5">
-                <span class="text-xl" aria-hidden="true">⚙️</span>
-                <div>
-                  <div class="font-extrabold text-sm ink-main">OS Kernel</div>
-                  <div class="text-xs ink-sub">Checks permissions &amp; runs I/O</div>
-                </div>
-              </div>
-              <span id="m2KernelBadge" class="font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg ed-subtle ink-muted">Idle</span>
-            </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+            <div id="k-sched" class="ed-card p-2.5 text-center font-mono text-xs font-bold ink-main transition">Process Scheduler</div>
+            <div id="k-mem" class="ed-card p-2.5 text-center font-mono text-xs font-bold ink-main transition">Memory Manager</div>
+            <div id="k-fs" class="ed-card p-2.5 text-center font-mono text-xs font-bold ink-main transition">File Systems</div>
+            <div id="k-drv" class="ed-card p-2.5 text-center font-mono text-xs font-bold ink-main transition">Device Drivers</div>
+            <div id="k-net" class="ed-card p-2.5 text-center font-mono text-xs font-bold ink-main transition col-span-2 sm:col-span-1">Network Stack</div>
+          </div>
+        </div>
 
-            <div id="m2SsdVault" class="ed-card p-3 flex items-center justify-between gap-2 transition">
-              <div class="flex items-center gap-2.5">
-                <span class="text-xl" aria-hidden="true">💾</span>
-                <div>
-                  <div class="font-extrabold text-sm ink-main">SSD Storage</div>
-                  <div class="text-xs ink-sub">Protected Hardware</div>
-                </div>
-              </div>
-              <span id="m2SsdBadge" class="font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg ed-subtle ink-muted">Locked</span>
-            </div>
+        <!-- ARROW 3 -->
+        <div class="flex justify-center">
+          <span id="m2ArrowHw" class="font-mono text-xs font-extrabold px-3 py-1 rounded-full ed-subtle ink-muted text-center transition">
+            ↓ Direct Hardware Read / Write
+          </span>
+        </div>
+
+        <!-- LAYER 4: HARDWARE -->
+        <div id="arch-hw" class="rounded-xl p-3.5 sem-violet transition">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="font-mono text-xs font-extrabold uppercase">Layer 4 · Hardware (CPU • RAM • SSD / Disk • Network Card)</span>
+            <span id="m2HwBadge" class="font-mono text-xs font-bold px-2.5 py-0.5 rounded ed-card ink-muted">Protected</span>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <div id="ahw-cpu" class="ed-card p-2 text-center font-mono text-xs font-bold ink-main transition">CPU</div>
+            <div id="ahw-ram" class="ed-card p-2 text-center font-mono text-xs font-bold ink-main transition">RAM</div>
+            <div id="ahw-ssd" class="ed-card p-2 text-center font-mono text-xs font-bold ink-main transition">SSD / Disk</div>
+            <div id="ahw-nic" class="ed-card p-2 text-center font-mono text-xs font-bold ink-main transition">Network Card</div>
           </div>
         </div>
       </div>
 
-      <!-- 1-Line Crisp Step Callout -->
-      <div id="m2Caption" class="sem-blue rounded-xl px-4 py-3 text-sm font-bold leading-snug">
+      <!-- Step Explanation + Live Terminal Screen -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch">
+        <div id="m2Caption" class="lg:col-span-2 sem-blue rounded-xl px-4 py-3.5 text-sm font-bold leading-relaxed flex items-center">
+          <!-- Populated by JS -->
+        </div>
+        <div class="term-box p-3.5 font-mono text-xs space-y-1 flex flex-col justify-center min-w-0">
+          <div class="text-slate-400 flex items-center justify-between">
+            <span>Terminal Screen</span>
+            <span id="m2TermRing" class="text-sky-300 font-bold">Ring 3</span>
+          </div>
+          <div id="m2TermLine1" class="text-emerald-300 break-words">$ cat notes.txt</div>
+          <div id="m2TermLine2" class="text-slate-400 italic break-words">(waiting for kernel...)</div>
+        </div>
+      </div>
+
+      <p class="text-xs sm:text-sm ink-muted">
+        <strong>Exam tip:</strong> Draw this 4-layer vertical stack (<code class="font-mono">User Space [Ring 3] → System-Call Interface → Kernel Space [Ring 0] → Hardware</code>) using <code class="font-mono">bash</code>, <code class="font-mono">nginx</code>, <code class="font-mono">firefox</code>, and <code class="font-mono">cat</code> inside User Space (adapted from Figure 2.1)!
+      </p>
+    </section>
+
+    <!-- ==================== MODULE 3: SYSTEM CALLS — THE SAFE DOORWAY ==================== -->
+    <section id="mod-3" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="space-y-1">
+        <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--amber-text);">Module 03 · System Calls (The Safe Doorway)</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold ink-main">6 Common Linux System Calls — Tap to Trace!</h2>
+        <p class="text-sm ink-sub">
+          <strong>Textbook Definition:</strong> A <strong>System Call</strong> is the programming interface through which a user-space process requests a service from the kernel—like reading a file (<code class="font-mono">read()</code>), creating a process (<code class="font-mono">fork()</code>), or sending network data (<code class="font-mono">send()</code>).
+        </p>
+      </div>
+
+      <!-- 6 Interactive Syscall Buttons -->
+      <div id="m3CardGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
         <!-- Populated by JS -->
       </div>
-    </section>
 
-    <!-- ==================== MODULE 3: MONOLITHIC VS MICROKERNEL — SPEED & CRASH TEST ==================== -->
-    <section id="mod-3" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--violet-text);">Module 03 · Visual Speed &amp; Crash Test</span>
-          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Monolithic vs. Microkernel</h2>
-          <p class="text-sm ink-sub mt-0.5">Run the Speed Test, then <strong>Crash the Wi-Fi Driver</strong> to see which OS survives!</p>
+      <!-- Live Syscall Doorway Trace Panel -->
+      <div class="dot-canvas p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span id="scDetailTag" class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-amber">SELECTED SYSCALL</span>
+            <h3 id="scDetailTitle" class="font-mono text-xl sm:text-2xl font-extrabold ink-main mt-2">open()</h3>
+          </div>
+          <code id="scDetailCall" class="font-mono text-xs sm:text-sm font-bold px-3 py-2 rounded-xl term-box break-all">open("notes.txt", O_RDONLY) → fd = 3</code>
         </div>
 
-        <div class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 w-full lg:w-auto">
-          <button id="m3SpeedBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-blue-600 hover:bg-blue-700 transition active:scale-[0.98]">
-            ⚡ Run Speed Test ("Read a File")
-          </button>
-          <button id="m3CrashBtn" type="button" class="tap-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-rose-600 hover:bg-rose-700 transition active:scale-[0.98]">
-            💥 Crash the Wi-Fi Driver!
-          </button>
-          <button id="m3ResetBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold ed-subtle ink-main hover:opacity-80 transition">
-            Reset
-          </button>
-        </div>
-      </div>
-
-      <!-- 2-Column Responsive Comparison on Dot-Grid Canvas -->
-      <div class="dot-canvas p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-2 gap-5">
-
-        <!-- LEFT: MONOLITHIC KERNEL -->
-        <div id="monoWrap" class="ed-card p-4 space-y-3 transition">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <span class="font-mono text-[11px] font-extrabold uppercase" style="color: var(--violet-text);">Monolithic Kernel</span>
-              <h3 class="text-base font-extrabold ink-main">Linux · Unix</h3>
-            </div>
-            <span id="monoPill" class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald">Healthy</span>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          <div class="ed-card p-3.5 space-y-1">
+            <div class="font-mono text-xs font-extrabold uppercase ink-muted">Purpose</div>
+            <div id="scDetailPurpose" class="ink-main font-semibold leading-relaxed"></div>
           </div>
-
-          <!-- User Space -->
-          <div class="ed-subtle p-2.5 flex items-center justify-between">
-            <span class="font-mono text-[10px] font-bold uppercase ink-muted">User Space</span>
-            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg sem-blue">📱 App</span>
+          <div class="ed-card p-3.5 space-y-1">
+            <div class="font-mono text-xs font-extrabold uppercase ink-muted">Everyday Example</div>
+            <div id="scDetailExample" class="ink-main font-semibold leading-relaxed"></div>
           </div>
-
-          <div id="monoHop" class="text-center font-mono text-xs font-bold ink-muted py-0.5">↓ 1 Direct Call</div>
-
-          <!-- One Big Unified Kernel Space -->
-          <div id="monoKernelSpace" class="rounded-xl p-3.5 sem-violet space-y-2 transition">
-            <div class="font-mono text-[10px] font-extrabold uppercase">Unified Kernel Space (All Inside One Box)</div>
-            <div class="grid grid-cols-2 gap-2">
-              <div id="mono-fs" class="ed-card p-2.5 text-center font-mono text-xs font-bold ink-main transition">📁 File System</div>
-              <div id="mono-wifi" class="ed-card p-2.5 text-center font-mono text-xs font-bold ink-main transition">📶 Wi-Fi Driver</div>
-              <div id="mono-mem" class="ed-card p-2.5 text-center font-mono text-xs font-bold ink-main transition">🧠 Memory</div>
-              <div id="mono-sched" class="ed-card p-2.5 text-center font-mono text-xs font-bold ink-main transition">⚙️ Scheduler</div>
-            </div>
-          </div>
-
-          <div id="monoResult" class="hidden rounded-xl p-3 text-xs sm:text-sm font-extrabold anim-pop"></div>
         </div>
 
-        <!-- RIGHT: MICROKERNEL -->
-        <div id="microWrap" class="ed-card p-4 space-y-3 transition">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <span class="font-mono text-[11px] font-extrabold uppercase" style="color: var(--amber-text);">Microkernel</span>
-              <h3 class="text-base font-extrabold ink-main">QNX · Google Fuchsia</h3>
-            </div>
-            <span id="microPill" class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald">Healthy</span>
+        <!-- Mini 4-Step Flow -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-stretch">
+          <div class="sem-blue rounded-xl p-3 text-xs sm:text-sm">
+            <div class="font-mono text-[11px] font-bold uppercase opacity-80">1. Ring 3</div>
+            <div id="scFlow1" class="font-bold mt-0.5"></div>
           </div>
-
-          <!-- Isolated User Space Services -->
-          <div class="ed-subtle p-3 space-y-2">
-            <div class="font-mono text-[11px] font-bold uppercase ink-muted">User Space (Separate Isolated Boxes)</div>
-            <div class="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2">
-              <div id="micro-fs" class="ed-card p-2.5 text-center font-mono text-xs font-bold ink-main transition">📁 File Sys</div>
-              <div id="micro-wifi" class="ed-card p-2.5 text-center font-mono text-xs font-bold ink-main transition">📶 Wi-Fi</div>
-              <div id="micro-net" class="ed-card p-2.5 text-center font-mono text-xs font-bold ink-main transition">🌐 Network</div>
-            </div>
+          <div class="sem-amber rounded-xl p-3 text-xs sm:text-sm">
+            <div class="font-mono text-[11px] font-bold uppercase opacity-80">2. Syscall Trap</div>
+            <div id="scFlow2" class="font-mono font-extrabold mt-0.5"></div>
           </div>
-
-          <div id="microHop" class="text-center font-mono text-xs font-bold ink-muted py-0.5">↕ IPC Messages (Multi-Hop)</div>
-
-          <!-- Small Kernel Space -->
-          <div id="microKernelSpace" class="rounded-xl p-3.5 sem-amber space-y-2 transition">
-            <div class="font-mono text-[11px] font-extrabold uppercase">Tiny Kernel Space (Core Only)</div>
-            <div class="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2">
-              <div id="micro-ipc" class="ed-card p-2.5 text-center font-mono text-xs font-bold ink-main transition">📨 IPC</div>
-              <div class="ed-card p-2.5 text-center font-mono text-xs font-bold ink-main">🧠 Memory</div>
-              <div class="ed-card p-2.5 text-center font-mono text-xs font-bold ink-main">⚙️ Sched</div>
-            </div>
+          <div class="sem-emerald rounded-xl p-3 text-xs sm:text-sm">
+            <div class="font-mono text-[11px] font-bold uppercase opacity-80">3. Ring 0 Kernel</div>
+            <div id="scFlow3" class="font-bold mt-0.5"></div>
           </div>
-
-          <div id="microResult" class="hidden rounded-xl p-3 text-xs sm:text-sm font-extrabold anim-pop"></div>
+          <div class="sem-violet rounded-xl p-3 text-xs sm:text-sm">
+            <div class="font-mono text-[11px] font-bold uppercase opacity-80">4. Return to App</div>
+            <div id="scFlow4" class="font-bold mt-0.5"></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== MODULE 4: QUICK 3-QUESTION VISUAL CHECK ==================== -->
+    <!-- ==================== MODULE 4: HANDS-ON LAB, TABLE & EXAM CORNER ==================== -->
     <section id="mod-4" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--violet-text);">Module 04 · Practice &amp; Exam Revision</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">strace Demo, Comparison Table &amp; Exam Corner</h2>
+        </div>
+
+        <!-- Tabs -->
+        <div role="tablist" aria-label="Reference tabs" class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 w-full md:w-auto">
+          <button type="button" role="tab" aria-selected="true" data-tab="tab-strace" class="m4-tab tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition sem-violet text-left sm:text-center">
+            💻 strace Demo
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-tab="tab-compare" class="m4-tab tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ed-subtle ink-sub hover:ink-main text-left sm:text-center">
+            ⚔️ User vs. Kernel Table
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-tab="tab-exam" class="m4-tab tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ed-subtle ink-sub hover:ink-main text-left sm:text-center">
+            📝 Exam Corner
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: strace TERMINAL DEMO -->
+      <div id="tab-strace" class="m4-panel space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <p class="text-sm ink-sub">Watch how a simple command triggers dozens of hidden system calls in milliseconds using <code class="font-mono font-bold ink-main">strace</code>:</p>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button id="straceLsBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs font-extrabold sem-emerald transition">strace -c ls</button>
+            <button id="straceCatBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs font-extrabold ed-subtle ink-main hover:opacity-80 transition">strace -c cat notes.txt</button>
+            <button id="copyStraceBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs font-bold ed-card ink-main hover:opacity-80 transition">📋 Copy</button>
+          </div>
+        </div>
+
+        <div class="term-box p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-2.5">
+            <span class="font-mono text-xs text-emerald-300 font-bold" id="straceCmdLine">$ strace -c ls</span>
+            <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-600">Simulated Output (run on Linux for live counts)</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full font-mono text-xs sm:text-sm text-left min-w-0">
+              <thead class="text-slate-400 border-b border-slate-700">
+                <tr>
+                  <th class="py-1.5 pr-3">syscall</th>
+                  <th class="py-1.5 pr-3">calls</th>
+                  <th class="py-1.5">What it quietly did (tap any row!)</th>
+                </tr>
+              </thead>
+              <tbody id="straceRows" class="divide-y divide-slate-800">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+          <div id="straceExplain" class="rounded-lg bg-slate-800/90 border border-slate-600 px-3.5 py-2.5 text-xs sm:text-sm text-sky-200 leading-relaxed">
+            Tap any row above to see why that hidden system call ran!
+          </div>
+        </div>
+
+        <div class="rounded-xl p-3.5 sem-emerald text-sm leading-relaxed">
+          <strong>Why students love this demo:</strong> Typing <code class="font-mono font-bold">ls</code> looks simple, yet <code class="font-mono font-bold">strace -c ls</code> reveals dozens of hidden <code class="font-mono">openat()</code>, <code class="font-mono">read()</code>, <code class="font-mono">write()</code>, and <code class="font-mono">close()</code> calls happening in milliseconds — turning the diagram into something real.
+        </div>
+      </div>
+
+      <!-- TAB 2: 5-MARK COMPARISON TABLE -->
+      <div id="tab-compare" class="m4-panel hidden space-y-3">
+        <p class="text-sm ink-sub">Memorize these 5 rows for <strong>5-mark exam questions</strong> comparing User Space and Kernel Space:</p>
+        <div class="ed-subtle overflow-x-auto">
+          <table class="ref-table text-sm">
+            <thead>
+              <tr style="background-color: var(--bg-card);">
+                <th class="font-mono text-xs uppercase ink-muted">Feature</th>
+                <th class="font-extrabold" style="color: var(--blue-text);">User Space (User Mode)</th>
+                <th class="font-extrabold" style="color: var(--emerald-text);">Kernel Space (Kernel Mode)</th>
+              </tr>
+            </thead>
+            <tbody class="ink-main">
+              <tr>
+                <td class="font-bold ink-sub whitespace-nowrap">Privilege Level (x86)</td>
+                <td><strong>Ring 3</strong> (Restricted / Low privilege)</td>
+                <td><strong>Ring 0</strong> (Full / Highest privilege)</td>
+              </tr>
+              <tr>
+                <td class="font-bold ink-sub whitespace-nowrap">What Runs Here?</td>
+                <td>Daily apps: <strong>Instagram, Snapchat, Spotify</strong> — &amp; Linux: <code class="font-mono">bash</code>, <code class="font-mono">firefox</code>, <code class="font-mono">nginx</code>, <code class="font-mono">cat</code></td>
+                <td>Kernel subsystems: scheduler, memory mgr, drivers, file systems</td>
+              </tr>
+              <tr>
+                <td class="font-bold ink-sub whitespace-nowrap">Hardware Access</td>
+                <td><strong>No direct access</strong> — must use System Calls</td>
+                <td><strong>Direct, full access</strong> to CPU, RAM, disk, and devices</td>
+              </tr>
+              <tr>
+                <td class="font-bold ink-sub whitespace-nowrap">Impact of a Crash</td>
+                <td>Only that single app closes; OS stays safe</td>
+                <td>Entire OS can freeze or crash (<strong>Kernel Panic</strong>)</td>
+              </tr>
+              <tr>
+                <td class="font-bold ink-sub whitespace-nowrap">Memory Protection</td>
+                <td>Isolated per app (can’t touch another app’s RAM)</td>
+                <td>Shared privileged memory managed strictly by the OS</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: EXAM CORNER -->
+      <div id="tab-exam" class="m4-panel hidden space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="ed-subtle p-4 space-y-1.5">
+            <span class="sem-blue font-mono text-[11px] font-bold px-2 py-0.5 rounded">5 Marks · L2</span>
+            <p class="text-sm font-bold ink-main">1. Differentiate between User Space and Kernel Space in an OS structure.</p>
+          </div>
+          <div class="ed-subtle p-4 space-y-1.5">
+            <span class="sem-violet font-mono text-[11px] font-bold px-2 py-0.5 rounded">5–10 Marks · L2</span>
+            <p class="text-sm font-bold ink-main">2. What is a Kernel? Explain Dual Mode Operation (Ring 0 vs. Ring 3) with a neat diagram.</p>
+          </div>
+          <div class="ed-subtle p-4 space-y-1.5">
+            <span class="sem-emerald font-mono text-[11px] font-bold px-2 py-0.5 rounded">5 Marks · L2</span>
+            <p class="text-sm font-bold ink-main">3. What is a System Call? Explain how a user program reads a file using system calls.</p>
+          </div>
+          <div class="ed-subtle p-4 space-y-1.5">
+            <span class="sem-amber font-mono text-[11px] font-bold px-2 py-0.5 rounded">1-Mark / Viva</span>
+            <p class="text-sm font-bold ink-main">4. Which tool in Linux lets you monitor the system calls made by a command? → <code class="font-mono font-extrabold">strace</code></p>
+          </div>
+        </div>
+        <div class="rounded-xl p-4 sem-amber text-sm leading-relaxed">
+          <strong>✍️ Full-Marks Exam Tip:</strong> Always draw the <strong>4-layer vertical diagram</strong> (<code class="font-mono">User Space [Ring 3] → System-Call Interface → Kernel Space [Ring 0] → Hardware</code>) and name at least <strong>3 system calls</strong> (<code class="font-mono">open()</code>, <code class="font-mono">read()</code>, <code class="font-mono">write()</code>).
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 5: QUICK SELF-CHECK (5-MINUTE WRAP-UP) ==================== -->
+    <section id="mod-5" class="ed-card p-5 sm:p-6 space-y-5 scroll-mt-24">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--emerald-text);">Module 04 · Instant Check</span>
-          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Quick 3-Question Visual Check</h2>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--emerald-text);">Module 05 · 5-Minute Classroom Wrap-Up</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold ink-main mt-0.5">Quick Self-Check Quiz</h2>
         </div>
-        <span id="m4ScorePill" class="font-mono text-sm font-extrabold px-4 py-2 rounded-xl sem-blue self-start sm:self-auto">
-          0 / 3
-        </span>
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <span id="m5ScorePill" class="font-mono text-sm font-extrabold px-4 py-2 rounded-xl sem-blue">0 / 5</span>
+          <button id="m5ResetBtn" type="button" class="tap-btn px-3 py-2 rounded-xl text-xs font-bold ed-subtle ink-main hover:opacity-80 transition">Reset</button>
+        </div>
       </div>
 
-      <div id="m4Grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div id="m5Grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <!-- Populated by JS -->
       </div>
     </section>
+
+    <!-- ==================== COLLAPSED PREVIEW: WEEK 2 DAY 6 (NOT IN DAY 5) ==================== -->
+    <details class="ed-card overflow-hidden">
+      <summary class="p-4 sm:p-5 flex items-center justify-between gap-3 hover:opacity-90 transition">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <span class="sem-amber font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0">PEEK AHEAD · DAY 6</span>
+          <span class="ink-main font-extrabold text-sm sm:text-base">Bonus Preview: Monolithic vs. Microkernel Crash Test</span>
+          <span class="text-xs ink-muted">(Topic for next class — click to expand)</span>
+        </div>
+        <span class="chev font-mono text-sm font-bold ink-muted transition-transform shrink-0" aria-hidden="true">▼</span>
+      </summary>
+
+      <div class="px-4 sm:px-5 pb-5 space-y-4 border-t" style="border-color: var(--border-soft);">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4">
+          <p class="text-sm ink-sub">Compare what happens if a <strong>Wi-Fi driver crashes</strong> inside a Monolithic Kernel (Linux) vs. a Microkernel (QNX/Fuchsia).</p>
+          <div class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 shrink-0">
+            <button id="d6SpeedBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs font-extrabold text-white bg-blue-600 hover:bg-blue-700 transition">⚡ Speed Test</button>
+            <button id="d6CrashBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl text-xs font-extrabold text-white bg-rose-600 hover:bg-rose-700 transition">💥 Crash Wi-Fi</button>
+            <button id="d6ResetBtn" type="button" class="tap-btn px-3 py-2 rounded-xl text-xs font-bold ed-subtle ink-main hover:opacity-80 transition">Reset</button>
+          </div>
+        </div>
+
+        <div class="dot-canvas p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="ed-card p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="font-mono text-[11px] font-extrabold uppercase" style="color: var(--violet-text);">Monolithic Kernel</span>
+                <h3 class="text-base font-extrabold ink-main">Linux · Unix</h3>
+              </div>
+              <span id="monoPill" class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald">Healthy</span>
+            </div>
+            <div id="monoHop" class="text-center font-mono text-xs font-bold ink-muted">↓ 1 Direct Call</div>
+            <div id="monoKernelSpace" class="rounded-xl p-3 sem-violet grid grid-cols-2 gap-2 transition">
+              <div id="mono-fs" class="ed-card p-2 text-center font-mono text-xs font-bold ink-main transition">📁 File Sys</div>
+              <div id="mono-wifi" class="ed-card p-2 text-center font-mono text-xs font-bold ink-main transition">📶 Wi-Fi Driver</div>
+              <div id="mono-mem" class="ed-card p-2 text-center font-mono text-xs font-bold ink-main transition">🧠 Memory</div>
+              <div id="mono-sched" class="ed-card p-2 text-center font-mono text-xs font-bold ink-main transition">⚙️ Scheduler</div>
+            </div>
+            <div id="monoResult" class="hidden rounded-xl p-2.5 text-xs sm:text-sm font-extrabold anim-pop"></div>
+          </div>
+
+          <div class="ed-card p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="font-mono text-[11px] font-extrabold uppercase" style="color: var(--amber-text);">Microkernel</span>
+                <h3 class="text-base font-extrabold ink-main">QNX · Fuchsia</h3>
+              </div>
+              <span id="microPill" class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald">Healthy</span>
+            </div>
+            <div class="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2">
+              <div id="micro-fs" class="ed-card p-2 text-center font-mono text-xs font-bold ink-main transition">📁 File Sys</div>
+              <div id="micro-wifi" class="ed-card p-2 text-center font-mono text-xs font-bold ink-main transition">📶 Wi-Fi</div>
+              <div id="micro-net" class="ed-card p-2 text-center font-mono text-xs font-bold ink-main transition">🌐 Network</div>
+            </div>
+            <div id="microHop" class="text-center font-mono text-xs font-bold ink-muted">↕ IPC Messages (Multi-Hop)</div>
+            <div id="microKernelSpace" class="rounded-xl p-3 sem-amber grid grid-cols-3 gap-2 transition">
+              <div id="micro-ipc" class="ed-card p-2 text-center font-mono text-xs font-bold ink-main transition">📨 IPC</div>
+              <div class="ed-card p-2 text-center font-mono text-xs font-bold ink-main">🧠 Mem</div>
+              <div class="ed-card p-2 text-center font-mono text-xs font-bold ink-main">⚙️ Sched</div>
+            </div>
+            <div id="microResult" class="hidden rounded-xl p-2.5 text-xs sm:text-sm font-extrabold anim-pop"></div>
+          </div>
+        </div>
+        <p class="text-xs sm:text-sm ink-muted">
+          Next up in <strong>Week 2 — Day 6:</strong> Monolithic, Microkernel &amp; Hybrid Kernels + Kernel Module Management (<code class="font-mono">lsmod</code>, <code class="font-mono">modprobe</code>, <code class="font-mono">rmmod</code>).
+        </p>
+      </div>
+    </details>
 
   </main>
 
@@ -656,16 +941,16 @@
     });
 
     // =========================================================================
-    // MODULE 1: MEET THE KERNEL — LIVE HARDWARE CONTROLLER
+    // MODULE 1: BANK VAULT & LIVE HARDWARE CONTROLLER
     // =========================================================================
     let m1WithKernel = true;
     let m1Timers = [];
 
     const APP_MAP = {
-      spotify:   { name: 'Spotify',   hw: 'speaker', hwName: 'Speaker',     action: 'Playing Audio' },
-      snapchat:  { name: 'Snapchat',  hw: 'camera',  hwName: 'Camera',      action: 'Camera ON' },
-      youtube:   { name: 'YouTube',   hw: 'ssd',     hwName: 'SSD Storage', action: 'Saving Video' },
-      instagram: { name: 'Instagram', hw: 'wifi',    hwName: 'Wi-Fi Chip',  action: 'Loading Reels' }
+      spotify:   { name: 'Spotify',   hw: 'speaker', hwName: 'Speaker',      action: 'Playing song', sub: 'Device Drivers' },
+      snapchat:  { name: 'Snapchat',  hw: 'camera',  hwName: 'Camera',       action: 'Camera ON',    sub: 'Device Drivers' },
+      instagram: { name: 'Instagram', hw: 'nic',     hwName: 'Network Card', action: 'Loading Reels', sub: 'Network Stack' },
+      cat:       { name: 'cat',       hw: 'ssd',     hwName: 'SSD / Disk',   action: 'Reading text', sub: 'File Systems' }
     };
 
     function clearM1Timers() {
@@ -675,25 +960,25 @@
 
     function resetM1Visuals() {
       clearM1Timers();
-      ['spotify', 'snapchat', 'youtube', 'instagram'].forEach(id => {
+      ['spotify', 'snapchat', 'instagram', 'cat'].forEach(id => {
         const b = document.getElementById(`badge-${id}`);
         b.textContent = 'Ready';
-        b.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted';
+        b.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted';
       });
-      ['speaker', 'camera', 'ssd', 'wifi'].forEach(hw => {
+      ['speaker', 'camera', 'nic', 'ssd'].forEach(hw => {
         const box = document.getElementById(`hw-${hw}`);
         box.className = 'ed-card p-3 transition flex flex-col gap-1';
         const st = document.getElementById(`hw-status-${hw}`);
         st.textContent = 'Idle';
-        st.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted';
+        st.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted';
       });
 
       const topSig = document.getElementById('m1TopSignal');
       const botSig = document.getElementById('m1BotSignal');
-      topSig.textContent = '↓ App Request';
-      topSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full ed-subtle ink-muted transition';
-      botSig.textContent = '↓ 0s & 1s Hardware Command';
-      botSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full ed-subtle ink-muted transition';
+      topSig.textContent = '↓ Glass Counter Window (System Call Request)';
+      topSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full ed-subtle ink-muted text-center transition';
+      botSig.textContent = '↓ Direct Hardware Access (Only Kernel Holds Keys)';
+      botSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full ed-subtle ink-muted text-center transition';
 
       const kBox = document.getElementById('m1KernelBox');
       const kStatus = document.getElementById('m1KernelStatus');
@@ -701,16 +986,16 @@
 
       if (m1WithKernel) {
         kBox.style.opacity = '1';
-        kBox.className = 'rounded-2xl p-4 sm:p-5 sem-emerald transition-all duration-300';
-        kStatus.textContent = 'Idle — Waiting for app requests';
+        kBox.className = 'rounded-2xl p-4 sm:p-5 sem-emerald transition-all duration-300 space-y-3';
+        kStatus.textContent = 'Idle — Holding vault keys, waiting for requests';
         kPill.textContent = 'STATUS: IDLE';
-        kPill.className = 'font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg ed-card ink-main w-fit';
+        kPill.className = 'font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg ed-card ink-main w-fit shrink-0';
       } else {
-        kBox.style.opacity = '0.32';
-        kBox.className = 'rounded-2xl p-4 sm:p-5 sem-rose border-dashed transition-all duration-300';
-        kStatus.textContent = 'NO KERNEL! Apps slam directly into hardware!';
-        kPill.textContent = 'OFFLINE / MISSING';
-        kPill.className = 'font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg sem-rose w-fit';
+        kBox.style.opacity = '0.35';
+        kBox.className = 'rounded-2xl p-4 sm:p-5 sem-rose border-dashed transition-all duration-300 space-y-3';
+        kStatus.textContent = 'NO BANK MANAGER! Apps rush straight at the locked vault!';
+        kPill.textContent = 'MISSING / UNSAFE';
+        kPill.className = 'font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg sem-rose w-fit shrink-0';
       }
     }
 
@@ -725,16 +1010,22 @@
 
       const callout = document.getElementById('m1Callout');
       callout.textContent = withKernel
-        ? 'Safe Mode: Kernel protects & shares hardware'
-        : 'Chaos Mode: No Kernel! Click an app or Conflict Test';
+        ? 'Safe Mode: Kernel holds vault keys & protects hardware'
+        : 'Chaos Mode: No Kernel! Tap any app or Conflict Test';
       callout.className = `font-mono text-xs font-bold px-3 py-2 rounded-lg break-words ${withKernel ? 'sem-emerald' : 'sem-rose'}`;
       resetM1Visuals();
     }
 
     document.getElementById('m1WithBtn').addEventListener('click', () => setM1Mode(true));
     document.getElementById('m1WithoutBtn').addEventListener('click', () => setM1Mode(false));
+    document.getElementById('m1ResetBtn').addEventListener('click', () => {
+      resetM1Visuals();
+      const callout = document.getElementById('m1Callout');
+      callout.textContent = 'Tap any app below to watch the Kernel work';
+      callout.className = 'font-mono text-xs font-bold px-3 py-2 rounded-lg sem-blue break-words';
+    });
 
-    // Click Individual App
+    // Click Individual Linux App
     document.querySelectorAll('.m1-app-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const key = btn.dataset.app;
@@ -751,57 +1042,53 @@
         const callout = document.getElementById('m1Callout');
 
         if (m1WithKernel) {
-          // Step 1: App requests
-          appBadge.textContent = 'Requesting...';
-          appBadge.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-blue';
-          topSig.textContent = `↓ ${info.name} asks for ${info.hwName}`;
-          topSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-blue anim-signal';
-          kStatus.textContent = `Checking ${info.name} permission...`;
-          kPill.textContent = 'CHECKING...';
-          kPill.className = 'font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg sem-amber w-fit';
+          appBadge.textContent = 'Asking...';
+          appBadge.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded sem-blue';
+          topSig.textContent = `↓ ${info.name} asks Bank Manager for ${info.hwName}`;
+          topSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-blue anim-signal text-center';
+          kStatus.textContent = `Checking ${info.name} permissions at the counter...`;
+          kPill.textContent = 'RING 0 CHECK';
+          kPill.className = 'font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg sem-amber w-fit shrink-0';
 
-          // Step 2: Kernel translates to 0s & 1s
           m1Timers.push(setTimeout(() => {
-            kStatus.textContent = `Sending 0s & 1s to ${info.hwName}...`;
-            kPill.textContent = '01011001 → HW';
-            kPill.className = 'font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg sem-violet w-fit';
-            botSig.textContent = `↓ 01011001 → ${info.hwName}`;
-            botSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-violet anim-signal';
-          }, 550));
+            kStatus.textContent = `${info.sub} unlocks ${info.hwName} safely...`;
+            kPill.textContent = 'VAULT ACCESS';
+            kPill.className = 'font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg sem-violet w-fit shrink-0';
+            botSig.textContent = `↓ Kernel uses ${info.sub} → ${info.hwName}`;
+            botSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-violet anim-signal text-center';
+          }, 500));
 
-          // Step 3: Hardware active + Done!
           m1Timers.push(setTimeout(() => {
             hwBox.className = 'p-3 rounded-2xl transition flex flex-col gap-1 sem-emerald anim-active';
             hwSt.textContent = info.action;
-            hwSt.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded ed-card ink-main';
-            kStatus.textContent = `Done! ${info.name} safely using ${info.hwName}.`;
-            kPill.textContent = 'DONE ✓';
-            kPill.className = 'font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg sem-emerald w-fit';
-            appBadge.textContent = 'Success ✓';
-            appBadge.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-emerald';
-            topSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-emerald';
-            botSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-emerald';
-            callout.textContent = `Success! Kernel safely connected ${info.name} to ${info.hwName}.`;
-            callout.className = 'font-mono text-xs font-bold px-3 py-1.5 rounded-lg sem-emerald';
-          }, 1150));
+            hwSt.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-card ink-main';
+            kStatus.textContent = `Done! ${info.name} served safely without touching hardware.`;
+            kPill.textContent = 'SERVED ✓';
+            kPill.className = 'font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg sem-emerald w-fit shrink-0';
+            appBadge.textContent = 'Done ✓';
+            appBadge.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded sem-emerald';
+            topSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-emerald text-center';
+            botSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-emerald text-center';
+            callout.textContent = `${info.name} used ${info.hwName} safely through the Kernel!`;
+            callout.className = 'font-mono text-xs font-bold px-3 py-2 rounded-lg sem-emerald break-words';
+          }, 1050));
         } else {
-          // Chaos Mode: Direct Slam into Hardware -> Error!
-          appBadge.textContent = '💥 CRASH!';
-          appBadge.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-rose';
-          topSig.textContent = `💥 ${info.name} bypasses OS!`;
-          topSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-rose';
-          botSig.textContent = `⚡ NO DRIVER! RAW HARDWARE ERROR!`;
-          botSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-rose';
+          appBadge.textContent = 'BLOCKED!';
+          appBadge.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded sem-rose';
+          topSig.textContent = `💥 ${info.name} tries to walk into the vault!`;
+          topSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-rose text-center';
+          botSig.textContent = '⚡ NO DRIVER / NO PERMISSION CHECK!';
+          botSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-rose text-center';
           hwBox.className = 'p-3 rounded-2xl transition flex flex-col gap-1 sem-rose anim-shake';
-          hwSt.textContent = '💥 REJECTED!';
-          hwSt.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded ed-card';
-          callout.textContent = `ERROR! ${info.hwName} only speaks 0s & 1s — no Kernel to translate!`;
-          callout.className = 'font-mono text-xs font-bold px-3 py-1.5 rounded-lg sem-rose';
+          hwSt.textContent = '💥 ERROR!';
+          hwSt.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-card';
+          callout.textContent = `ERROR! ${info.name} crashed — no Kernel to unlock ${info.hwName}!`;
+          callout.className = 'font-mono text-xs font-bold px-3 py-2 rounded-lg sem-rose break-words';
         }
       });
     });
 
-    // Conflict Test: Spotify + Instagram Reel Both Want Speaker!
+    // Conflict Test: Spotify + Instagram Reel both want Speaker
     document.getElementById('m1ConflictBtn').addEventListener('click', () => {
       resetM1Visuals();
       const spB = document.getElementById('badge-spotify');
@@ -816,177 +1103,302 @@
 
       if (m1WithKernel) {
         spB.textContent = 'Wants Speaker';
-        spB.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-amber';
+        spB.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded sem-amber';
         igB.textContent = 'Wants Speaker';
-        igB.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-amber';
-        topSig.textContent = '⚡ 2 Apps want 1 Speaker!';
-        topSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-amber anim-signal';
+        igB.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded sem-amber';
+        topSig.textContent = '⚡ Both Spotify & Instagram Reel want the Speaker!';
+        topSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-amber anim-signal text-center';
         kStatus.textContent = 'Conflict detected! Pausing Spotify → giving Speaker to Instagram Reel...';
-        kPill.textContent = 'MANAGING...';
-        kPill.className = 'font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg sem-amber w-fit';
+        kPill.textContent = 'REFEREEING...';
+        kPill.className = 'font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg sem-amber w-fit shrink-0';
 
         m1Timers.push(setTimeout(() => {
           spB.textContent = 'Paused ⏸';
-          spB.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted';
+          spB.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-subtle ink-muted';
           igB.textContent = 'Playing Reel ✓';
-          igB.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-emerald';
+          igB.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded sem-emerald';
           spkBox.className = 'p-3 rounded-2xl transition flex flex-col gap-1 sem-emerald anim-active';
-          spkSt.textContent = 'Instagram Audio ✓';
-          spkSt.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded ed-card ink-main';
-          kStatus.textContent = 'Kernel manages sharing—no crash!';
+          spkSt.textContent = 'IG Audio ✓';
+          spkSt.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-card ink-main';
+          kStatus.textContent = 'Kernel paused Spotify cleanly and routed Reel audio — zero crash!';
           kPill.textContent = 'RESOLVED ✓';
-          kPill.className = 'font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg sem-emerald w-fit';
-          topSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-emerald';
-          botSig.textContent = '↓ Clean Audio Stream → Speaker';
-          botSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-emerald';
-          callout.textContent = 'Kernel manages sharing—no crash!';
-          callout.className = 'font-mono text-xs font-bold px-3 py-1.5 rounded-lg sem-emerald';
-        }, 850));
+          kPill.className = 'font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg sem-emerald w-fit shrink-0';
+          topSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-emerald text-center';
+          botSig.textContent = '↓ Clean audio stream → Speaker';
+          botSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-emerald text-center';
+          callout.textContent = 'Kernel manages audio sharing cleanly — no crash!';
+          callout.className = 'font-mono text-xs font-bold px-3 py-2 rounded-lg sem-emerald break-words';
+        }, 750));
       } else {
         spB.textContent = '💥 SLAM!';
-        spB.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-rose';
+        spB.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded sem-rose';
         igB.textContent = '💥 SLAM!';
-        igB.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded sem-rose';
-        topSig.textContent = '💥 BOTH APPS SLAM INTO SPEAKER!';
-        topSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-rose';
-        botSig.textContent = '⚡ HARDWARE COLLISION! FREEZE!';
-        botSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-rose';
+        igB.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded sem-rose';
+        topSig.textContent = '💥 SPOTIFY & INSTAGRAM COLLIDE ON SPEAKER!';
+        topSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-rose text-center';
+        botSig.textContent = '⚡ GARBLED AUDIO — HARDWARE FREEZE!';
+        botSig.className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-rose text-center';
         spkBox.className = 'p-3 rounded-2xl transition flex flex-col gap-1 sem-rose anim-shake';
         spkSt.textContent = '💥 COLLISION!';
-        spkSt.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded ed-card';
-        callout.textContent = 'HARDWARE COLLISION! FREEZE! — This is why every device needs a Kernel!';
-        callout.className = 'font-mono text-xs font-bold px-3 py-1.5 rounded-lg sem-rose';
+        spkSt.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-card';
+        callout.textContent = 'HARDWARE COLLISION! This is why the Kernel must referee!';
+        callout.className = 'font-mono text-xs font-bold px-3 py-2 rounded-lg sem-rose break-words';
       }
     });
 
+    // Instagram Crash Isolation Test (User Space!)
+    document.getElementById('m1CrashIgBtn').addEventListener('click', () => {
+      setM1Mode(true);
+      const igB = document.getElementById('badge-instagram');
+      const spB = document.getElementById('badge-spotify');
+      const scB = document.getElementById('badge-snapchat');
+      const catB = document.getElementById('badge-cat');
+      const spkBox = document.getElementById('hw-speaker');
+      const spkSt = document.getElementById('hw-status-speaker');
+
+      igB.textContent = '💥 Crashed';
+      igB.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded sem-rose';
+      spB.textContent = 'Still playing ✓';
+      spB.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded sem-emerald';
+      [scB, catB].forEach(b => {
+        b.textContent = 'Alive ✓';
+        b.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded sem-emerald';
+      });
+      spkBox.className = 'p-3 rounded-2xl transition flex flex-col gap-1 sem-emerald anim-active';
+      spkSt.textContent = 'Spotify OK ✓';
+      spkSt.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded ed-card ink-main';
+
+      document.getElementById('m1KernelStatus').textContent = 'Only Instagram died in Ring 3! Spotify keeps playing and the OS stays online.';
+      document.getElementById('m1KernelPill').textContent = 'OS SAFE ✓';
+      document.getElementById('m1TopSignal').textContent = '🛡️ Crash contained inside Instagram (User Space)';
+      document.getElementById('m1TopSignal').className = 'font-mono text-xs font-extrabold px-3 py-1 rounded-full sem-amber text-center';
+      const callout = document.getElementById('m1Callout');
+      callout.textContent = 'Instagram crashed — Spotify kept playing! User Space crashes stay isolated.';
+      callout.className = 'font-mono text-xs font-bold px-3 py-2 rounded-lg sem-emerald break-words';
+    });
+
     // =========================================================================
-    // MODULE 2: DUAL MODE & SYSTEM CALLS — THE SECURITY GATE
+    // MODULE 2: DUAL MODE & 4-LAYER ARCHITECTURE (cat notes.txt 6-STEP TRACE)
     // =========================================================================
     const M2_DEMOS = {
       A: [
         {
-          bit: 1, appIcon: '👻', appName: 'Snapchat', appSub: 'Wants to save photo.jpg', appBadge: 'Running (User)', appCls: 'sem-blue',
-          wallIcon: '🛡️', wallText: 'SECURITY GATE · Locked (Mode Bit = 1)', wallCls: 'ed-subtle ink-main',
-          kStatus: 'Waiting', kBadge: 'Idle', kCls: 'ed-subtle ink-muted',
-          ssdBadge: 'Locked', ssdCls: 'ed-subtle ink-muted',
-          capCls: 'sem-blue', cap: 'Step 1: Snapchat runs in User Mode (Mode Bit = 1). It cannot touch the SSD directly.'
+          ring: 3, appActive: 'cat', catName: 'cat', catSub: 'reads notes.txt',
+          syscalls: [], kernels: [], hw: [],
+          arrowTop: '↓ Waiting in User Space (Ring 3)', arrowBot: '↓ Kernel Idle', arrowHw: '↓ Disk untouched',
+          gateTitle: '🛡️ Layer 2 · System-Call Interface (Controlled Gateway)', gateBadge: 'Standby', gateCls: 'ed-subtle ink-main',
+          kStatus: 'Waiting', hwBadge: 'Protected',
+          term2: '(typing command in bash...)',
+          capCls: 'sem-blue',
+          cap: 'Step 1 of 6: You type cat notes.txt in your terminal. Both bash and cat start inside User Space (Ring 3) — zero direct access to the SSD.'
         },
         {
-          bit: 1, appIcon: '👻', appName: 'Snapchat', appSub: 'Sends write() System Call', appBadge: 'Ticket Sent 📝', appCls: 'sem-amber',
-          wallIcon: '⚡', wallText: 'TRAP TRIGGERED! Flipping Mode Bit: 1 → 0', wallCls: 'sem-amber',
-          kStatus: 'Waking Up...', kBadge: 'Receiving Trap', kCls: 'sem-violet',
-          ssdBadge: 'Locked', ssdCls: 'ed-subtle ink-muted',
-          capCls: 'sem-amber', cap: 'Step 2: Snapchat hands a write() System Call ticket to the Security Gate → Gate triggers a TRAP!'
+          ring: 3, appActive: 'cat', catName: 'cat', catSub: 'calls open() & read()',
+          syscalls: ['open', 'read'], kernels: [], hw: [],
+          arrowTop: '↓ cat sends open() + read()', arrowBot: '⚡ Triggering CPU Trap…', arrowHw: '↓ Disk untouched',
+          gateTitle: '⚡ Layer 2 · open() & read() Crossing the Gateway!', gateBadge: 'RING 3 → 0', gateCls: 'sem-amber',
+          kStatus: 'Waking Up...', hwBadge: 'Protected',
+          term2: '→ syscall: open("notes.txt"), read(fd)',
+          capCls: 'sem-amber',
+          cap: 'Step 2 of 6: Because cat cannot touch the SSD directly, it asks the System-Call Interface for open() and read().'
         },
         {
-          bit: 0, appIcon: '👻', appName: 'Snapchat', appSub: 'Waiting politely...', appBadge: 'Paused', appCls: 'ed-subtle ink-muted',
-          wallIcon: '🔓', wallText: 'GATE OPEN · Inside Kernel Mode (Mode Bit = 0)', wallCls: 'sem-emerald',
-          kStatus: 'Active (Mode 0)', kBadge: 'Permission OK ✓', kCls: 'sem-emerald',
-          ssdBadge: 'Ready', ssdCls: 'sem-amber',
-          capCls: 'sem-emerald', cap: 'Step 3: CPU Mode Bit flips 1 → 0! The Kernel checks if Snapchat has Storage permission → YES!'
+          ring: 0, appActive: '', catName: 'cat', catSub: 'paused safely',
+          syscalls: ['open', 'read'], kernels: ['sched'], hw: ['cpu'],
+          arrowTop: '⏸ cat paused in Ring 3', arrowBot: '🔓 CPU now in Ring 0!', arrowHw: '↓ Preparing disk read',
+          gateTitle: '🔓 Layer 2 · Trap Accepted — Switched to Ring 0', gateBadge: 'IN KERNEL', gateCls: 'sem-emerald',
+          kStatus: 'Active (Ring 0)', hwBadge: 'CPU Ring 0',
+          term2: '[CPU switches Ring 3 → Ring 0]',
+          capCls: 'sem-emerald',
+          cap: 'Step 3 of 6: The CPU switches privilege safely from User Mode (Ring 3) → Kernel Mode (Ring 0). Only trusted Kernel code executes here.'
         },
         {
-          bit: 0, appIcon: '👻', appName: 'Snapchat', appSub: 'Waiting politely...', appBadge: 'Paused', appCls: 'ed-subtle ink-muted',
-          wallIcon: '🔓', wallText: 'KERNEL WRITING TO VAULT (Mode Bit = 0)', wallCls: 'sem-emerald',
-          kStatus: 'Writing File...', kBadge: 'Executing I/O', kCls: 'sem-emerald',
-          ssdBadge: 'photo.jpg Saved ✓', ssdCls: 'sem-emerald',
-          capCls: 'sem-emerald', cap: 'Step 4: The Kernel safely writes photo.jpg onto the physical SSD Storage.'
+          ring: 0, appActive: '', catName: 'cat', catSub: 'waiting for bytes',
+          syscalls: ['read'], kernels: ['fs', 'drv'], hw: ['ssd', 'ram'],
+          arrowTop: '⏸ cat waiting…', arrowBot: '↓ Permission OK → File System Driver', arrowHw: '↑ Reading disk blocks to RAM',
+          gateTitle: '🔓 Layer 2 · Kernel Reading File Blocks', gateBadge: 'DISK I/O', gateCls: 'sem-emerald',
+          kStatus: 'Checking Permissions + Reading', hwBadge: 'SSD Active ✓',
+          term2: '[Kernel reads notes.txt blocks from SSD]',
+          capCls: 'sem-emerald',
+          cap: 'Step 4 of 6: The Kernel checks file permissions, asks the File-System Driver to read the SSD disk blocks, and copies the text into RAM.'
         },
         {
-          bit: 1, appIcon: '👻', appName: 'Snapchat', appSub: 'Photo saved to Memories!', appBadge: 'Saved! ✓', appCls: 'sem-emerald',
-          wallIcon: '🔒', wallText: 'RETURN · Mode Bit Flips Back: 0 → 1', wallCls: 'sem-blue',
-          kStatus: 'Done · Idle', kBadge: 'Idle', kCls: 'ed-subtle ink-muted',
-          ssdBadge: 'Locked', ssdCls: 'ed-subtle ink-muted',
-          capCls: 'sem-emerald', cap: 'Step 5: Mode Bit flips back 0 → 1. Control returns to Snapchat → "Saved! ✓"'
+          ring: 3, appActive: 'cat', catName: 'cat', catSub: 'received file bytes',
+          syscalls: ['read'], kernels: [], hw: ['ram'],
+          arrowTop: '↑ Returning data to cat', arrowBot: '🔒 CPU switches Ring 0 → Ring 3', arrowHw: '↓ Disk locked again',
+          gateTitle: '🔒 Layer 2 · Return to User Space (Ring 3)', gateBadge: 'RING 0 → 3', gateCls: 'sem-blue',
+          kStatus: 'Returned Data', hwBadge: 'Locked',
+          term2: '[Data returned • CPU back in Ring 3]',
+          capCls: 'sem-blue',
+          cap: 'Step 5 of 6: The Kernel hands the file bytes back to cat and flips the CPU safely back to User Mode (Ring 3).'
+        },
+        {
+          ring: 3, appActive: 'cat', catName: 'cat', catSub: 'prints via write()',
+          syscalls: ['write'], kernels: ['drv'], hw: ['cpu'],
+          arrowTop: '↓ cat calls write(1, text)', arrowBot: '✓ Kernel prints to screen', arrowHw: '↓ Display updated',
+          gateTitle: '✅ Layer 2 · write() Prints notes.txt to Terminal!', gateBadge: 'DONE ✓', gateCls: 'sem-emerald',
+          kStatus: 'Printed Output ✓', hwBadge: 'Complete',
+          term2: 'Hello Linux! Kernel Day 5 notes.',
+          capCls: 'sem-emerald',
+          cap: 'Step 6 of 6: cat calls write() to display the text on your screen! Every file read used open() → read() → write() safely.'
         }
       ],
       B: [
         {
-          bit: 1, appIcon: '🐞', appName: 'Buggy App', appSub: 'Tries to bypass Kernel!', appBadge: 'Running (User)', appCls: 'sem-amber',
-          wallIcon: '🛡️', wallText: 'SECURITY GATE · Locked (Mode Bit = 1)', wallCls: 'ed-subtle ink-main',
-          kStatus: 'Monitoring', kBadge: 'Watching', kCls: 'ed-subtle ink-muted',
-          ssdBadge: 'Protected', ssdCls: 'sem-emerald',
-          capCls: 'sem-amber', cap: 'Step 1: A buggy app in User Mode (Mode Bit = 1) tries to touch the SSD directly without a System Call!'
+          ring: 3, appActive: 'cat', catName: 'buggy-app', catSub: 'skips system calls!',
+          syscalls: [], kernels: [], hw: [],
+          arrowTop: '⚠ Tries direct raw disk write', arrowBot: '↓ Blocked by CPU', arrowHw: '🛡️ Untouched',
+          gateTitle: '🛡️ Layer 2 · System-Call Interface Bypassed!', gateBadge: 'ILLEGAL!', gateCls: 'sem-amber',
+          kStatus: 'Monitoring', hwBadge: 'Protected',
+          term2: '$ ./buggy-app  (no syscall!)',
+          capCls: 'sem-amber',
+          cap: 'Step 1 of 3: A buggy or malicious app in User Space (Ring 3) tries to write directly to the raw SSD without calling open() or write().'
         },
         {
-          bit: 1, appIcon: '🐞', appName: 'Buggy App', appSub: 'Slams into Security Wall!', appBadge: '💥 ILLEGAL!', appCls: 'sem-rose',
-          wallIcon: '🚨', wallText: 'BLOCKED! PRIVILEGED INSTRUCTION!', wallCls: 'sem-rose',
-          kStatus: 'Alert Triggered!', kBadge: 'Blocking App', kCls: 'sem-rose',
-          ssdBadge: '🛡️ Untouched', ssdCls: 'sem-emerald',
-          capCls: 'sem-rose', cap: 'Step 2: CPU sees Mode Bit = 1 and slams the wall shut — BLOCKED! Privileged instructions only run in Mode 0!'
+          ring: 3, appActive: 'cat', catName: 'buggy-app', catSub: '💥 BLOCKED BY CPU!',
+          syscalls: [], kernels: ['sched'], hw: ['cpu'],
+          arrowTop: '🚨 CPU Blocks Instruction!', arrowBot: '🚨 Trap → Kernel alerted', arrowHw: '🛡️ 100% Safe',
+          gateTitle: '🚨 BLOCKED! Privileged Instruction in Ring 3!', gateBadge: 'DENIED', gateCls: 'sem-rose',
+          kStatus: 'Handling Fault', hwBadge: 'Safe ✓',
+          term2: 'Segmentation fault (core dumped)',
+          capCls: 'sem-rose',
+          cap: 'Step 2 of 3: The CPU checks the privilege level (Ring 3 ≠ Ring 0) and blocks the dangerous instruction immediately!'
         },
         {
-          bit: 1, appIcon: '🐞', appName: 'Buggy App', appSub: 'Terminated by OS', appBadge: '💀 Killed', appCls: 'sem-rose',
-          wallIcon: '🛡️', wallText: 'SYSTEM SAFE · Mode Bit = 1', wallCls: 'sem-emerald',
-          kStatus: 'Threat Stopped', kBadge: 'Cleaned RAM ✓', kCls: 'sem-emerald',
-          ssdBadge: '100% Safe ✓', ssdCls: 'sem-emerald',
-          capCls: 'sem-emerald', cap: 'Step 3: The OS terminates ONLY the buggy app. Look right — Spotify stayed green and kept playing safely!'
+          ring: 3, appActive: '', catName: 'buggy-app', catSub: '💀 terminated',
+          syscalls: [], kernels: ['mem'], hw: ['ram'],
+          arrowTop: '✓ Only buggy-app closed', arrowBot: '✓ Spotify, Instagram & Snapchat stay up!', arrowHw: '🛡️ 100% Safe',
+          gateTitle: '🛡️ OS Stays Online — Fault Isolated in Ring 3', gateBadge: 'SAFE ✓', gateCls: 'sem-emerald',
+          kStatus: 'Cleaned RAM ✓', hwBadge: '100% Safe',
+          term2: 'Spotify, Instagram & Snapchat still up ✓',
+          capCls: 'sem-emerald',
+          cap: 'Step 3 of 3: The Kernel kills ONLY buggy-app and frees its memory. Spotify keeps playing, Instagram and Snapchat stay safe, and the OS keeps running!'
         }
       ]
     };
 
-    let m2ActiveDemo = 'A';
+    let m2Demo = 'A';
     let m2Step = 0;
-    let m2PlayTimer = null;
+    let m2Timer = null;
 
     function stopM2Play() {
-      if (m2PlayTimer) {
-        clearInterval(m2PlayTimer);
-        m2PlayTimer = null;
+      if (m2Timer) {
+        clearInterval(m2Timer);
+        m2Timer = null;
       }
       document.getElementById('m2PlayBtn').textContent = '▶ Play';
     }
 
     function renderM2() {
-      const steps = M2_DEMOS[m2ActiveDemo];
+      const steps = M2_DEMOS[m2Demo];
       const s = steps[m2Step];
 
-      // Flip Tactile Mode Bit Switch
-      const sw = document.getElementById('modeBitSwitch');
-      const thumb = document.getElementById('modeBitThumb');
-      sw.setAttribute('data-bit', String(s.bit));
-      thumb.className = `mode-switch-thumb ${s.bit === 1 ? 'sem-blue' : 'sem-emerald'}`;
+      // Ring Switch
+      const sw = document.getElementById('ringSwitch');
+      const thumb = document.getElementById('ringThumb');
+      sw.setAttribute('data-ring', String(s.ring));
+      thumb.className = `mode-switch-thumb ${s.ring === 3 ? 'sem-blue' : 'sem-emerald'}`;
 
       document.getElementById('m2StepPill').textContent = `${m2Step + 1} / ${steps.length}`;
-      document.getElementById('m2UserStatus').textContent = s.bit === 1 ? 'CPU Here (Mode 1)' : 'Paused';
+      document.getElementById('m2UserStatus').textContent = s.ring === 3 ? 'CPU Here (Ring 3)' : 'Paused (Waiting)';
       document.getElementById('m2KernelStatus').textContent = s.kStatus;
+      document.getElementById('m2HwBadge').textContent = s.hwBadge;
 
-      document.getElementById('m2AppPrimaryIcon').textContent = s.appIcon;
-      document.getElementById('m2AppPrimaryName').textContent = s.appName;
-      document.getElementById('m2AppPrimarySub').textContent = s.appSub;
-      const appB = document.getElementById('m2AppPrimaryBadge');
-      appB.textContent = s.appBadge;
-      appB.className = `font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg ${s.appCls}`;
+      // Step dots
+      const dots = document.getElementById('m2Dots');
+      dots.innerHTML = steps.map((_, idx) => {
+        const active = idx === m2Step;
+        return `<button type="button" data-step="${idx}" aria-label="Go to step ${idx + 1}" class="m2-dot h-2.5 rounded-full transition-all ${active ? 'w-8 bg-blue-600' : 'w-2.5 opacity-40 hover:opacity-80'}" style="${active ? '' : 'background-color: var(--text-muted);'}"></button>`;
+      }).join('');
+      dots.querySelectorAll('.m2-dot').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopM2Play();
+          m2Step = Number(btn.dataset.step);
+          renderM2();
+        });
+      });
 
-      const wall = document.getElementById('m2Wall');
-      document.getElementById('m2WallIcon').textContent = s.wallIcon;
-      document.getElementById('m2WallText').textContent = s.wallText;
-      wall.className = `rounded-xl p-3 border-2 border-dashed flex flex-wrap items-center justify-center gap-2 text-center transition ${s.wallCls}`;
-      if (s.wallCls === 'sem-rose') {
-        wall.classList.add('anim-shake');
+      // App boxes
+      document.getElementById('u-cat-name').textContent = s.catName;
+      document.getElementById('u-cat-sub').textContent = s.catSub;
+      const uCat = document.getElementById('u-cat');
+      if (s.catSub.includes('BLOCKED') || s.catSub.includes('terminated')) {
+        uCat.className = 'p-2.5 rounded-2xl text-center transition sem-rose';
+      } else if (s.appActive === 'cat') {
+        uCat.className = 'p-2.5 rounded-2xl text-center transition sem-amber anim-active';
+      } else {
+        uCat.className = 'ed-card p-2.5 text-center transition';
       }
 
-      const kB = document.getElementById('m2KernelBadge');
-      kB.textContent = s.kBadge;
-      kB.className = `font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg ${s.kCls}`;
+      ['u-spotify', 'u-instagram', 'u-snapchat'].forEach(id => {
+        const el = document.getElementById(id);
+        el.className = (m2Demo === 'B' && m2Step === 2)
+          ? 'p-2.5 rounded-2xl text-center transition sem-emerald'
+          : 'ed-card p-2.5 text-center transition';
+      });
 
-      const ssdB = document.getElementById('m2SsdBadge');
-      ssdB.textContent = s.ssdBadge;
-      ssdB.className = `font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg ${s.ssdCls}`;
+      // Arrows & Gate
+      document.getElementById('m2ArrowTop').textContent = s.arrowTop;
+      document.getElementById('m2ArrowBot').textContent = s.arrowBot;
+      document.getElementById('m2ArrowHw').textContent = s.arrowHw;
 
+      const gate = document.getElementById('arch-syscall');
+      document.getElementById('m2GateTitle').textContent = s.gateTitle;
+      document.getElementById('m2GateBadge').textContent = s.gateBadge;
+      gate.className = `rounded-xl p-3.5 border-2 border-dashed transition ${s.gateCls}`;
+      if (s.gateCls === 'sem-rose') gate.classList.add('anim-shake');
+
+      // Syscall chips
+      ['open', 'read', 'write', 'fork', 'exec', 'send'].forEach(name => {
+        const el = document.getElementById(`sc-${name}`);
+        if (s.syscalls.includes(name)) {
+          el.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-amber anim-active transition';
+        } else {
+          const muted = ['fork', 'exec', 'send'].includes(name);
+          el.className = `font-mono text-xs font-bold px-2.5 py-1 rounded-lg ed-card ${muted ? 'ink-muted' : 'ink-main'} transition`;
+        }
+      });
+
+      // Kernel subsystems
+      ['sched', 'mem', 'fs', 'drv', 'net'].forEach(k => {
+        const el = document.getElementById(`k-${k}`);
+        const colSpan = k === 'net' ? ' col-span-2 sm:col-span-1' : '';
+        el.className = s.kernels.includes(k)
+          ? `p-2.5 rounded-2xl text-center font-mono text-xs font-extrabold sem-emerald anim-active transition${colSpan}`
+          : `ed-card p-2.5 text-center font-mono text-xs font-bold ink-main transition${colSpan}`;
+      });
+
+      // Hardware chips
+      ['cpu', 'ram', 'ssd', 'nic'].forEach(h => {
+        const el = document.getElementById(`ahw-${h}`);
+        el.className = s.hw.includes(h)
+          ? 'p-2 rounded-2xl text-center font-mono text-xs font-extrabold sem-violet anim-active transition'
+          : 'ed-card p-2 text-center font-mono text-xs font-bold ink-main transition';
+      });
+
+      // Caption + Mini Terminal
       const cap = document.getElementById('m2Caption');
       cap.textContent = s.cap;
-      cap.className = `rounded-xl px-4 py-3 text-sm font-bold leading-snug ${s.capCls}`;
+      cap.className = `lg:col-span-2 rounded-xl px-4 py-3.5 text-sm font-bold leading-relaxed flex items-center ${s.capCls}`;
+
+      document.getElementById('m2TermRing').textContent = s.ring === 0 ? 'Ring 0 (Kernel)' : 'Ring 3 (User)';
+      document.getElementById('m2TermRing').className = s.ring === 0 ? 'text-emerald-300 font-bold' : 'text-sky-300 font-bold';
+      document.getElementById('m2TermLine1').textContent = m2Demo === 'A' ? '$ cat notes.txt' : '$ ./buggy-app';
+      const line2 = document.getElementById('m2TermLine2');
+      line2.textContent = s.term2;
+      line2.className = m2Demo === 'A' && m2Step === 5
+        ? 'text-emerald-200 font-bold break-words'
+        : (m2Demo === 'B' && m2Step === 1 ? 'text-rose-300 font-bold break-words' : 'text-slate-300 break-words');
     }
 
-    function selectM2Demo(demoKey) {
+    function selectM2Demo(key) {
       stopM2Play();
-      m2ActiveDemo = demoKey;
+      m2Demo = key;
       m2Step = 0;
-      document.getElementById('m2DemoABtn').className = demoKey === 'A'
+      document.getElementById('m2DemoABtn').className = key === 'A'
         ? 'tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition sem-blue text-left sm:text-center'
         : 'tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ed-card ink-sub hover:ink-main text-left sm:text-center';
-      document.getElementById('m2DemoBBtn').className = demoKey === 'B'
+      document.getElementById('m2DemoBBtn').className = key === 'B'
         ? 'tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition sem-rose text-left sm:text-center'
         : 'tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ed-card ink-sub hover:ink-main text-left sm:text-center';
       renderM2();
@@ -1000,174 +1412,241 @@
     });
     document.getElementById('m2NextBtn').addEventListener('click', () => {
       stopM2Play();
-      if (m2Step < M2_DEMOS[m2ActiveDemo].length - 1) { m2Step++; renderM2(); }
+      if (m2Step < M2_DEMOS[m2Demo].length - 1) { m2Step++; renderM2(); }
     });
     document.getElementById('m2PlayBtn').addEventListener('click', () => {
-      if (m2PlayTimer) { stopM2Play(); return; }
-      const max = M2_DEMOS[m2ActiveDemo].length - 1;
+      if (m2Timer) { stopM2Play(); return; }
+      const max = M2_DEMOS[m2Demo].length - 1;
       if (m2Step >= max) m2Step = 0;
       document.getElementById('m2PlayBtn').textContent = '⏸ Pause';
       renderM2();
-      m2PlayTimer = setInterval(() => {
+      m2Timer = setInterval(() => {
         if (m2Step < max) { m2Step++; renderM2(); }
         else { stopM2Play(); }
-      }, 1400);
+      }, 1550);
     });
 
     // =========================================================================
-    // MODULE 3: MONOLITHIC VS MICROKERNEL — SPEED & CRASH TEST
+    // MODULE 3: 6 COMMON LINUX SYSTEM CALLS EXPLORER
     // =========================================================================
-    let m3Timers = [];
+    const SYSCALLS = [
+      {
+        name: 'open()', tag: 'FILE ACCESS', code: 'open("notes.txt", O_RDONLY) → fd = 3',
+        purpose: 'Opens a file and returns a small integer file descriptor (fd) so the program can refer to it safely.',
+        example: 'Opening a saved Snapchat photo, a PDF, or a Linux config file.',
+        f1: 'App requests to open notes.txt', f2: 'open()', f3: 'File Systems checks permissions', f4: 'Returns handle fd = 3'
+      },
+      {
+        name: 'read()', tag: 'INPUT / DATA', code: 'read(fd=3, buf, 1024) → bytes',
+        purpose: 'Reads data bytes from an open file, pipe, or keyboard into the app’s memory buffer.',
+        example: 'Loading a Snapchat photo or reading cached Spotify song bytes.',
+        f1: 'App provides fd & empty buffer', f2: 'read()', f3: 'Driver fetches bytes from SSD', f4: 'Copies bytes into app RAM'
+      },
+      {
+        name: 'write()', tag: 'OUTPUT / SAVE', code: 'write(1, "Hello Linux!\\n", 13)',
+        purpose: 'Writes data bytes to an open file or prints output to the terminal screen (stdout = fd 1).',
+        example: 'Saving a Snapchat photo to your phone or printing terminal output.',
+        f1: 'App hands text buffer to OS', f2: 'write()', f3: 'Kernel writes to disk or TTY', f4: 'Text appears on screen'
+      },
+      {
+        name: 'fork()', tag: 'PROCESS CREATE', code: 'pid = fork()  // clones parent',
+        purpose: 'Creates a brand-new child process as a copy of the currently running parent process.',
+        example: 'Bash shell spawning a child process when you run a command.',
+        f1: 'bash wants to run a command', f2: 'fork()', f3: 'Scheduler creates child PID', f4: 'Parent & child both continue'
+      },
+      {
+        name: 'exec()', tag: 'PROGRAM RUN', code: 'execve("/bin/ls", ["ls"], env)',
+        purpose: 'Replaces the currently running process image with a completely new program.',
+        example: 'Running ls inside the child process right after fork().',
+        f1: 'Child process is still bash', f2: 'exec()', f3: 'Memory Mgr loads /bin/ls', f4: 'Child is now running ls'
+      },
+      {
+        name: 'send()', tag: 'NETWORKING', code: 'send(sock_fd, "GET /", 5, 0)',
+        purpose: 'Sends data bytes over an open network socket to another computer or server.',
+        example: 'Sending an Instagram DM, Snapchat snap, or HTTP request.',
+        f1: 'App queues message bytes', f2: 'send()', f3: 'Network Stack builds packets', f4: 'NIC transmits over Wi-Fi'
+      }
+    ];
 
-    function resetM3() {
-      m3Timers.forEach(t => clearTimeout(t));
-      m3Timers = [];
-
-      document.getElementById('monoPill').textContent = 'Healthy';
-      document.getElementById('monoPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald';
-      document.getElementById('microPill').textContent = 'Healthy';
-      document.getElementById('microPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald';
-
-      document.getElementById('monoKernelSpace').className = 'rounded-xl p-3.5 sem-violet space-y-2 transition';
-      document.getElementById('microKernelSpace').className = 'rounded-xl p-3.5 sem-amber space-y-2 transition';
-
-      ['mono-fs', 'mono-wifi', 'mono-mem', 'mono-sched'].forEach(id => {
-        document.getElementById(id).className = 'ed-card p-2.5 text-center font-mono text-xs font-bold ink-main transition';
+    function selectSyscall(idx) {
+      const s = SYSCALLS[idx];
+      document.querySelectorAll('.m3-sc-btn').forEach((btn, i) => {
+        btn.className = i === idx
+          ? 'm3-sc-btn tap-btn px-3 py-2.5 rounded-xl font-mono text-sm font-extrabold transition sem-amber text-center'
+          : 'm3-sc-btn tap-btn px-3 py-2.5 rounded-xl font-mono text-sm font-bold transition ed-subtle ink-main hover:opacity-80 text-center';
       });
-      document.getElementById('mono-wifi').textContent = '📶 Wi-Fi Driver';
-
-      ['micro-fs', 'micro-wifi', 'micro-net', 'micro-ipc'].forEach(id => {
-        document.getElementById(id).className = 'ed-card p-2 text-center font-mono text-xs font-bold ink-main transition';
-      });
-      document.getElementById('micro-wifi').textContent = '📶 Wi-Fi';
-
-      document.getElementById('monoHop').textContent = '↓ 1 Direct Call';
-      document.getElementById('monoHop').className = 'text-center font-mono text-xs font-bold ink-muted py-0.5';
-      document.getElementById('microHop').textContent = '↕ IPC Messages (Multi-Hop)';
-      document.getElementById('microHop').className = 'text-center font-mono text-xs font-bold ink-muted py-0.5';
-
-      document.getElementById('monoResult').classList.add('hidden');
-      document.getElementById('microResult').classList.add('hidden');
+      document.getElementById('scDetailTag').textContent = s.tag;
+      document.getElementById('scDetailTitle').textContent = s.name;
+      document.getElementById('scDetailCall').textContent = s.code;
+      document.getElementById('scDetailPurpose').textContent = s.purpose;
+      document.getElementById('scDetailExample').textContent = s.example;
+      document.getElementById('scFlow1').textContent = s.f1;
+      document.getElementById('scFlow2').textContent = s.f2;
+      document.getElementById('scFlow3').textContent = s.f3;
+      document.getElementById('scFlow4').textContent = s.f4;
     }
 
-    // Speed Test ("Read a File")
-    document.getElementById('m3SpeedBtn').addEventListener('click', () => {
-      resetM3();
-      // Monolithic finishes in 1 direct hop
-      document.getElementById('monoHop').textContent = '⚡ Direct Call → File System (1 Hop!)';
-      document.getElementById('monoHop').className = 'text-center font-mono text-xs font-extrabold py-0.5';
-      document.getElementById('mono-fs').className = 'p-2.5 rounded-xl text-center font-mono text-xs font-extrabold sem-emerald anim-active';
-      document.getElementById('monoPill').textContent = 'Fast (1ms)';
-      const monoR = document.getElementById('monoResult');
-      monoR.textContent = '⚡ Direct Call — Super Fast! Everything is in the same Kernel room.';
-      monoR.className = 'rounded-xl p-3 text-xs sm:text-sm font-extrabold sem-emerald anim-pop';
-
-      // Microkernel hops through IPC
-      document.getElementById('microHop').textContent = '📨 Hop 1: App → IPC → File System...';
-      document.getElementById('micro-ipc').className = 'p-2 rounded-xl text-center font-mono text-xs font-extrabold sem-amber anim-active';
-      document.getElementById('microPill').textContent = 'Hopping...';
-      document.getElementById('microPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-amber';
-
-      m3Timers.push(setTimeout(() => {
-        document.getElementById('micro-fs').className = 'p-2 rounded-xl text-center font-mono text-xs font-extrabold sem-emerald anim-active';
-        document.getElementById('microHop').textContent = '✓ Hop 2: File System → IPC → App';
-        document.getElementById('microPill').textContent = 'Done (3ms)';
-        document.getElementById('microPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald';
-        const microR = document.getElementById('microResult');
-        microR.textContent = '📨 IPC Messages — Slightly Slower due to extra User ↔ Kernel hops.';
-        microR.className = 'rounded-xl p-3 text-xs sm:text-sm font-extrabold sem-amber anim-pop';
-      }, 700));
-    });
-
-    // Crash the Wi-Fi Driver!
-    document.getElementById('m3CrashBtn').addEventListener('click', () => {
-      resetM3();
-      // Monolithic: Crash spreads to ALL blocks in Kernel Space
-      document.getElementById('mono-wifi').textContent = '💥 Wi-Fi Bug!';
-      document.getElementById('mono-wifi').className = 'p-2.5 rounded-xl text-center font-mono text-xs font-extrabold sem-rose anim-shake';
-      document.getElementById('monoKernelSpace').className = 'rounded-xl p-3.5 sem-rose space-y-2 transition anim-shake';
-
-      m3Timers.push(setTimeout(() => {
-        ['mono-fs', 'mono-mem', 'mono-sched'].forEach(id => {
-          document.getElementById(id).className = 'p-2.5 rounded-xl text-center font-mono text-xs font-extrabold sem-rose';
-        });
-        document.getElementById('monoPill').textContent = 'KERNEL PANIC';
-        document.getElementById('monoPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-rose';
-        const monoR = document.getElementById('monoResult');
-        monoR.textContent = '💥 ENTIRE OS CRASHED! (Kernel Panic / BSOD) — 1 bad driver killed everything.';
-        monoR.className = 'rounded-xl p-3 text-xs sm:text-sm font-extrabold sem-rose anim-pop';
-      }, 320));
-
-      // Microkernel: Only isolated Wi-Fi box crashes -> restarts -> recovers!
-      document.getElementById('micro-wifi').textContent = '💥 Crashed';
-      document.getElementById('micro-wifi').className = 'p-2 rounded-xl text-center font-mono text-xs font-extrabold sem-rose anim-shake';
-      document.getElementById('microKernelSpace').className = 'rounded-xl p-3.5 sem-emerald space-y-2 transition';
-      document.getElementById('microPill').textContent = 'Restarting...';
-      document.getElementById('microPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-amber';
-      const microR = document.getElementById('microResult');
-      microR.textContent = '🔄 Restarting isolated Wi-Fi Driver... Core Kernel stays 100% green!';
-      microR.className = 'rounded-xl p-3 text-xs sm:text-sm font-extrabold sem-amber anim-pop';
-
-      m3Timers.push(setTimeout(() => {
-        document.getElementById('micro-wifi').textContent = '📶 Wi-Fi ✓';
-        document.getElementById('micro-wifi').className = 'p-2 rounded-xl text-center font-mono text-xs font-extrabold sem-emerald anim-active';
-        document.getElementById('microPill').textContent = 'OS Alive ✓';
-        document.getElementById('microPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald';
-        microR.textContent = '✅ OS Stayed 100% Alive! Wi-Fi driver recovered safely in User Space.';
-        microR.className = 'rounded-xl p-3 text-xs sm:text-sm font-extrabold sem-emerald anim-pop';
-      }, 1250));
-    });
-
-    document.getElementById('m3ResetBtn').addEventListener('click', resetM3);
+    function initSyscalls() {
+      const grid = document.getElementById('m3CardGrid');
+      grid.innerHTML = SYSCALLS.map((s, idx) => `
+        <button type="button" data-idx="${idx}" class="m3-sc-btn tap-btn px-3 py-2.5 rounded-xl font-mono text-sm font-bold transition ed-subtle ink-main hover:opacity-80 text-center">
+          ${s.name}
+        </button>
+      `).join('');
+      grid.querySelectorAll('.m3-sc-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectSyscall(Number(btn.dataset.idx)));
+      });
+      selectSyscall(0);
+    }
 
     // =========================================================================
-    // MODULE 4: QUICK 3-QUESTION VISUAL CHECK
+    // MODULE 4: TABS + strace SIMULATED TERMINAL DEMO
+    // =========================================================================
+    document.querySelectorAll('.m4-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.tab;
+        document.querySelectorAll('.m4-tab').forEach(b => {
+          const active = b === btn;
+          b.setAttribute('aria-selected', String(active));
+          b.className = active
+            ? 'm4-tab tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition sem-violet text-left sm:text-center'
+            : 'm4-tab tap-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ed-subtle ink-sub hover:ink-main text-left sm:text-center';
+        });
+        document.querySelectorAll('.m4-panel').forEach(p => {
+          p.classList.toggle('hidden', p.id !== targetId);
+        });
+      });
+    });
+
+    const STRACE_DATA = {
+      ls: {
+        cmd: 'strace -c ls',
+        rows: [
+          { sys: 'openat()', calls: '12', short: 'Open directory & shared libraries', why: 'Before ls can even print file names, it opens C libraries (libc) and the current directory "." via openat().' },
+          { sys: 'read()',   calls: '9',  short: 'Read library headers & metadata', why: 'read() loads bytes from those opened files into RAM so ls can execute and inspect entries.' },
+          { sys: 'getdents64()', calls: '2', short: 'Fetch directory file names', why: 'Special Linux syscall asking the File System driver for the list of files inside the folder.' },
+          { sys: 'write()',  calls: '1',  short: 'Print file names to screen', why: 'Sends the formatted list of file names to stdout (fd 1) so you see them in your terminal.' },
+          { sys: 'close()',  calls: '14', short: 'Release open file descriptors', why: 'Cleanly returns every opened library and folder handle back to the Kernel to avoid leaks.' }
+        ]
+      },
+      cat: {
+        cmd: 'strace -c cat notes.txt',
+        rows: [
+          { sys: 'openat()', calls: '8',  short: 'Open libc & notes.txt', why: 'Opens notes.txt in read-only mode (O_RDONLY) and returns a file descriptor (usually fd = 3).' },
+          { sys: 'read()',   calls: '5',  short: 'Read bytes from notes.txt', why: 'Asks the Kernel File System driver to copy bytes from notes.txt into cat’s memory buffer.' },
+          { sys: 'write()',  calls: '1',  short: 'Print file text to terminal', why: 'Calls write(1, buf, n) to display the text on your screen (stdout).' },
+          { sys: 'close()',  calls: '9',  short: 'Close notes.txt & libraries', why: 'Releases file descriptors once EOF (end of file) is reached.' }
+        ]
+      }
+    };
+
+    let activeStrace = 'ls';
+
+    function renderStrace(key) {
+      activeStrace = key;
+      const d = STRACE_DATA[key];
+      document.getElementById('straceCmdLine').textContent = `$ ${d.cmd}`;
+      document.getElementById('straceLsBtn').className = key === 'ls'
+        ? 'tap-btn px-3.5 py-2 rounded-xl text-xs font-extrabold sem-emerald transition'
+        : 'tap-btn px-3.5 py-2 rounded-xl text-xs font-extrabold ed-subtle ink-main hover:opacity-80 transition';
+      document.getElementById('straceCatBtn').className = key === 'cat'
+        ? 'tap-btn px-3.5 py-2 rounded-xl text-xs font-extrabold sem-emerald transition'
+        : 'tap-btn px-3.5 py-2 rounded-xl text-xs font-extrabold ed-subtle ink-main hover:opacity-80 transition';
+
+      const tbody = document.getElementById('straceRows');
+      tbody.innerHTML = d.rows.map((r, i) => `
+        <tr data-row="${i}" class="strace-row cursor-pointer hover:bg-slate-800/80 transition">
+          <td class="py-2 pr-3 text-amber-300 font-bold whitespace-nowrap">${r.sys}</td>
+          <td class="py-2 pr-3 text-emerald-300 whitespace-nowrap">${r.calls}</td>
+          <td class="py-2 text-slate-200">${r.short}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('straceExplain').textContent = 'Tap any row above to see why that hidden system call ran!';
+      tbody.querySelectorAll('.strace-row').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const item = d.rows[Number(tr.dataset.row)];
+          document.getElementById('straceExplain').textContent = `${item.sys}: ${item.why}`;
+        });
+      });
+    }
+
+    document.getElementById('straceLsBtn').addEventListener('click', () => renderStrace('ls'));
+    document.getElementById('straceCatBtn').addEventListener('click', () => renderStrace('cat'));
+    document.getElementById('copyStraceBtn').addEventListener('click', () => {
+      const cmd = STRACE_DATA[activeStrace].cmd;
+      const btn = document.getElementById('copyStraceBtn');
+      const done = () => {
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => { btn.textContent = '📋 Copy'; }, 1400);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cmd).then(done).catch(done);
+      } else {
+        done();
+      }
+    });
+
+    // =========================================================================
+    // MODULE 5: QUICK SELF-CHECK QUIZ (5 QUESTIONS)
     // =========================================================================
     const QUESTIONS = [
       {
-        q: '1. Why can\'t apps like Spotify touch hardware directly?',
-        opts: ['Hardware is too slow', 'To prevent crashes & hardware collisions', 'Apps don\'t need hardware'],
+        q: '1. If Instagram crashes inside User Space while Spotify is playing, why doesn’t your phone freeze or kill Spotify?',
+        opts: ['Instagram runs directly on the SSD', 'Memory & privilege isolation trap crashes in Ring 3', 'The CPU ignores social media bugs forever'],
         ans: 1,
-        why: 'The Kernel acts as a traffic cop so apps share hardware safely without colliding or crashing the device.'
+        why: 'Apps in Ring 3 are isolated from each other and the Kernel. Only Instagram closes while Spotify and the Kernel keep running.'
       },
       {
-        q: '2. What flips the CPU Mode Bit from 1 (User) to 0 (Kernel)?',
-        opts: ['A System Call Trap', 'Lowering screen brightness', 'Closing the browser'],
+        q: '2. Which CPU privilege level does Kernel Space run in?',
+        opts: ['Ring 0 (Full privilege)', 'Ring 3 (Restricted)', 'Ring 5 (Guest)'],
         ans: 0,
-        why: 'A System Call triggers a software interrupt (Trap) at the Security Gate, flipping Mode Bit 1 → 0.'
+        why: 'Kernel Space runs in Ring 0 with unrestricted hardware access; user apps run in Ring 3.'
       },
       {
-        q: '3. Which kernel survives if the Wi-Fi driver crashes?',
-        opts: ['Monolithic Kernel', 'Microkernel', 'Neither'],
+        q: '3. When you run cat hello.txt, which system calls read the file and print it?',
+        opts: ['fork() and send()', 'open(), read(), and write()', 'ping() and ssh()'],
         ans: 1,
-        why: 'In a Microkernel, the Wi-Fi driver runs isolated in User Space and simply restarts without crashing the OS.'
+        why: 'cat opens the file with open(), fetches bytes with read(), and prints to stdout with write().'
+      },
+      {
+        q: '4. Which Linux tool lets you watch live system calls made by a command?',
+        opts: ['lsblk', 'strace', 'chmod'],
+        ans: 1,
+        why: 'strace (e.g., strace -c ls) intercepts and prints a summary of every system call made by a command.'
+      },
+      {
+        q: '5. In the Bank Vault analogy, what represents the Kernel?',
+        opts: ['Customers in the lobby', 'The cash vault inside', 'The Bank Manager holding vault keys'],
+        ans: 2,
+        why: 'Customers (apps) never enter the vault (hardware) directly; they ask the Bank Manager (Kernel) through the counter (system calls).'
       }
     ];
 
     const solved = new Set();
 
     function renderQuiz() {
-      const grid = document.getElementById('m4Grid');
+      const grid = document.getElementById('m5Grid');
       grid.innerHTML = QUESTIONS.map((item, qIdx) => `
         <div class="ed-subtle p-4 flex flex-col justify-between gap-3">
           <div class="text-sm font-extrabold ink-main leading-snug">${item.q}</div>
           <div class="flex flex-col gap-2">
             ${item.opts.map((opt, oIdx) => `
-              <button type="button" data-q="${qIdx}" data-o="${oIdx}" class="m4-opt tap-btn text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-bold ed-card ink-main hover:opacity-80 transition">
+              <button type="button" data-q="${qIdx}" data-o="${oIdx}" class="m5-opt tap-btn text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-bold ed-card ink-main hover:opacity-80 transition">
                 ${opt}
               </button>
             `).join('')}
           </div>
-          <div id="m4-fb-${qIdx}" class="hidden text-xs sm:text-sm p-2.5 rounded-xl font-semibold leading-snug"></div>
+          <div id="m5-fb-${qIdx}" class="hidden text-xs sm:text-sm p-2.5 rounded-xl font-semibold leading-snug"></div>
         </div>
       `).join('');
 
-      grid.querySelectorAll('.m4-opt').forEach(btn => {
+      grid.querySelectorAll('.m5-opt').forEach(btn => {
         btn.addEventListener('click', () => {
           const q = Number(btn.dataset.q);
           const o = Number(btn.dataset.o);
           const item = QUESTIONS[q];
-          const fb = document.getElementById(`m4-fb-${q}`);
+          const fb = document.getElementById(`m5-fb-${q}`);
           fb.classList.remove('hidden');
           if (o === item.ans) {
             solved.add(q);
@@ -1177,14 +1656,116 @@
             fb.className = 'text-xs sm:text-sm p-2.5 rounded-xl font-semibold leading-snug sem-rose anim-pop';
             fb.innerHTML = `<strong>Try again!</strong> ${item.why}`;
           }
-          document.getElementById('m4ScorePill').textContent = `${solved.size} / ${QUESTIONS.length}`;
+          document.getElementById('m5ScorePill').textContent = `${solved.size} / ${QUESTIONS.length}`;
         });
       });
     }
 
+    document.getElementById('m5ResetBtn').addEventListener('click', () => {
+      solved.clear();
+      document.getElementById('m5ScorePill').textContent = `0 / ${QUESTIONS.length}`;
+      renderQuiz();
+    });
+
+    // =========================================================================
+    // DAY 6 PEEK AHEAD: MONOLITHIC VS MICROKERNEL CRASH TEST
+    // =========================================================================
+    let d6Timers = [];
+
+    function resetD6() {
+      d6Timers.forEach(t => clearTimeout(t));
+      d6Timers = [];
+      document.getElementById('monoPill').textContent = 'Healthy';
+      document.getElementById('monoPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald';
+      document.getElementById('microPill').textContent = 'Healthy';
+      document.getElementById('microPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald';
+      document.getElementById('monoKernelSpace').className = 'rounded-xl p-3 sem-violet grid grid-cols-2 gap-2 transition';
+      document.getElementById('microKernelSpace').className = 'rounded-xl p-3 sem-amber grid grid-cols-3 gap-2 transition';
+
+      ['mono-fs', 'mono-wifi', 'mono-mem', 'mono-sched'].forEach(id => {
+        document.getElementById(id).className = 'ed-card p-2 text-center font-mono text-xs font-bold ink-main transition';
+      });
+      document.getElementById('mono-wifi').textContent = '📶 Wi-Fi Driver';
+
+      ['micro-fs', 'micro-wifi', 'micro-net', 'micro-ipc'].forEach(id => {
+        document.getElementById(id).className = 'ed-card p-2 text-center font-mono text-xs font-bold ink-main transition';
+      });
+      document.getElementById('micro-wifi').textContent = '📶 Wi-Fi';
+      document.getElementById('monoHop').textContent = '↓ 1 Direct Call';
+      document.getElementById('microHop').textContent = '↕ IPC Messages (Multi-Hop)';
+      document.getElementById('monoResult').classList.add('hidden');
+      document.getElementById('microResult').classList.add('hidden');
+    }
+
+    document.getElementById('d6SpeedBtn').addEventListener('click', () => {
+      resetD6();
+      document.getElementById('monoHop').textContent = '⚡ 1 Direct Hop!';
+      document.getElementById('mono-fs').className = 'p-2 rounded-xl text-center font-mono text-xs font-extrabold sem-emerald anim-active';
+      document.getElementById('monoPill').textContent = 'Fast (1ms)';
+      const mr = document.getElementById('monoResult');
+      mr.textContent = '⚡ Super fast — everything shares the same Kernel room.';
+      mr.className = 'rounded-xl p-2.5 text-xs sm:text-sm font-extrabold sem-emerald anim-pop';
+
+      document.getElementById('micro-ipc').className = 'p-2 rounded-xl text-center font-mono text-xs font-extrabold sem-amber anim-active';
+      document.getElementById('microPill').textContent = 'Hopping...';
+      document.getElementById('microPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-amber';
+      d6Timers.push(setTimeout(() => {
+        document.getElementById('micro-fs').className = 'p-2 rounded-xl text-center font-mono text-xs font-extrabold sem-emerald anim-active';
+        document.getElementById('microHop').textContent = '✓ IPC → File Sys → App';
+        document.getElementById('microPill').textContent = 'Done (3ms)';
+        document.getElementById('microPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald';
+        const xr = document.getElementById('microResult');
+        xr.textContent = '📨 Slightly slower due to extra IPC message hops.';
+        xr.className = 'rounded-xl p-2.5 text-xs sm:text-sm font-extrabold sem-amber anim-pop';
+      }, 650));
+    });
+
+    document.getElementById('d6CrashBtn').addEventListener('click', () => {
+      resetD6();
+      document.getElementById('mono-wifi').textContent = '💥 Wi-Fi Bug!';
+      document.getElementById('mono-wifi').className = 'p-2 rounded-xl text-center font-mono text-xs font-extrabold sem-rose anim-shake';
+      document.getElementById('monoKernelSpace').className = 'rounded-xl p-3 sem-rose grid grid-cols-2 gap-2 transition anim-shake';
+
+      d6Timers.push(setTimeout(() => {
+        ['mono-fs', 'mono-mem', 'mono-sched'].forEach(id => {
+          document.getElementById(id).className = 'p-2 rounded-xl text-center font-mono text-xs font-extrabold sem-rose';
+        });
+        document.getElementById('monoPill').textContent = 'KERNEL PANIC';
+        document.getElementById('monoPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-rose';
+        const mr = document.getElementById('monoResult');
+        mr.textContent = '💥 Whole OS crashed — one bad driver killed Kernel Space.';
+        mr.className = 'rounded-xl p-2.5 text-xs sm:text-sm font-extrabold sem-rose anim-pop';
+      }, 300));
+
+      document.getElementById('micro-wifi').textContent = '💥 Crashed';
+      document.getElementById('micro-wifi').className = 'p-2 rounded-xl text-center font-mono text-xs font-extrabold sem-rose anim-shake';
+      document.getElementById('microKernelSpace').className = 'rounded-xl p-3 sem-emerald grid grid-cols-3 gap-2 transition';
+      document.getElementById('microPill').textContent = 'Restarting...';
+      document.getElementById('microPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-amber';
+      const xr = document.getElementById('microResult');
+      xr.textContent = '🔄 Restarting isolated Wi-Fi box — Kernel stays green!';
+      xr.className = 'rounded-xl p-2.5 text-xs sm:text-sm font-extrabold sem-amber anim-pop';
+
+      d6Timers.push(setTimeout(() => {
+        document.getElementById('micro-wifi').textContent = '📶 Wi-Fi ✓';
+        document.getElementById('micro-wifi').className = 'p-2 rounded-xl text-center font-mono text-xs font-extrabold sem-emerald anim-active';
+        document.getElementById('microPill').textContent = 'OS Alive ✓';
+        document.getElementById('microPill').className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg sem-emerald';
+        xr.textContent = '✅ OS stayed alive! Wi-Fi driver recovered safely.';
+        xr.className = 'rounded-xl p-2.5 text-xs sm:text-sm font-extrabold sem-emerald anim-pop';
+      }, 1150));
+    });
+
+    document.getElementById('d6ResetBtn').addEventListener('click', resetD6);
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
     window.onload = function () {
       setM1Mode(true);
       selectM2Demo('A');
+      initSyscalls();
+      renderStrace('ls');
       renderQuiz();
     };
   </script>

@@ -7,11 +7,11 @@
     "description": "Why computers only understand binary (0 & 1), an interactive 8-bit transistor switchboard, how an OS controls hardware, and the 13-week syllabus roadmap."
   },
   {
-    "title": "Day 3: How the OS Kernel Works",
+    "title": "Day 5: Kernel vs. User Space & System Calls",
     "subject": "OS",
-    "topic": "25CS411 • Kernel, Dual Mode & Microkernel",
+    "topic": "25CS41I • Ring 0/3, System Calls & strace",
     "path": "os/how_the_os_kernel_works_visual_guide_25cs411_day_3.html",
-    "description": "Interactive hardware controller (with/without Kernel + conflict test), Dual Mode & System Call gate with Mode Bit flip, and Monolithic vs. Microkernel crash test."
+    "description": "Bank Vault kernel controller with Instagram, Snapchat, Spotify & cat (conflict + crash test), 4-layer Ring 3/Ring 0 cat notes.txt walkthrough, 6 system call tracer, strace -c ls demo, Exam Corner, and self-check quiz."
   },
   {
     "title": "Day 3: The Linux Boot Process, systemd & Boot Logs",
